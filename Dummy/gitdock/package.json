@@ -1,0 +1,25 @@
+{
+  "name": "gitdock",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run lint:ui && npm run test:api && npm run test:ui && npm run test:extra && npm run test:bulk && npm run test:repo-copy",
+    "lint:ui": "node scripts/lint-ui.js",
+    "test:api": "node scripts/selftest.js",
+    "test:ui": "node scripts/uitest.js",
+    "test:extra": "node scripts/verify-extra.js",
+    "test:external": "node scripts/verify-external.js",
+    "test:bulk": "node scripts/test-bulk.js",
+    "test:repo-copy": "node scripts/test-repo-copy.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "puppeteer": "^24.43.1"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.0"
+  }
+}

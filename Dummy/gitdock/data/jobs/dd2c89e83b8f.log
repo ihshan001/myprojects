@@ -1,0 +1,5 @@
+$ git clone --progress https://github.com/ihshan001/queuepilot.git .
+Cloning into '.'...
+warning: You appear to have cloned an empty repository.
+
+=== done cloned → detected static, 0 service(s) ready in the Run bar. Open Setup to apply databases and env. ===

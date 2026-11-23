@@ -1,0 +1,5 @@
+
+=== 2026-11-11T11:49:03.694Z starting website (static) from /home/user/gitdock/data/projects/ui-test-wtju on :8100 ===
+[gitdock] limits: 256 processes, 4096 open files (no memory cap — node/wasm reserve large virtual address space)
+static server: /home/user/gitdock/data/projects/ui-test-wtju on http://0.0.0.0:8100
+=== exited code=null signal=SIGTERM 2026-11-11T11:49:17.037Z ===
