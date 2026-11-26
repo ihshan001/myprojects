@@ -1,0 +1,132 @@
+2026-08-10 13:31:40 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:31:47 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:31:47 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:31:47 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:31:47 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:31:47 | ::1 | -> LOGIN OK (admin)
+2026-08-10 13:31:48 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:31:48 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:31:48 | ::1 | -> LOGIN OK (client)
+2026-08-10 13:31:54 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:31:54 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:31:55 | ::1 | -> bad credentials
+2026-08-10 13:32:19 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:32:22 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:32:22 | ::1 | -> LOGIN OK (admin)
+2026-08-10 13:32:28 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:32:30 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:32:31 | ::1 | -> LOGIN OK (client)
+2026-08-10 13:33:35 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:33:37 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:33:38 | ::1 | -> LOGIN OK (admin)
+2026-08-10 13:34:03 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:34:06 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:34:06 | ::1 | -> LOGIN OK (admin)
+2026-08-10 13:34:27 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:34:30 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 13:34:30 | ::1 | -> LOGIN OK (admin)
+2026-08-10 13:37:07 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:37:07 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:37:07 | ::1 | -> LOGIN OK (client)
+2026-08-10 13:37:07 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:37:07 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:37:08 | ::1 | -> LOGIN OK (admin)
+2026-08-10 13:37:16 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:37:16 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:37:17 | ::1 | -> LOGIN OK (client)
+2026-08-10 13:37:37 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:37:37 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 13:37:37 | ::1 | -> LOGIN OK (client)
+2026-08-10 14:02:29 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:02:29 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:02:29 | ::1 | -> LOGIN OK (client)
+2026-08-10 14:02:29 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:02:29 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:02:30 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:03:04 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:04 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:04 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:04 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:04 | ::1 | -> LOGIN OK (client)
+2026-08-10 14:03:04 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:04 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:04 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:03:04 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:04 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:05 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:03:05 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:05 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:05 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:03:23 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:23 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:23 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:03:47 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:47 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:48 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:03:48 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:48 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:48 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:48 | ::1 | -> bad credentials
+2026-08-10 14:03:48 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:48 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:48 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:03:55 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:55 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:55 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:03:55 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:55 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:56 | ::1 | -> bad credentials
+2026-08-10 14:03:56 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:56 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:03:56 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:04:17 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:04:26 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:04:28 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:04:28 | ::1 | -> LOGIN OK (client)
+2026-08-10 14:04:50 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:04:52 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:04:52 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:05:39 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:05:41 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:05:41 | ::1 | -> LOGIN OK (client)
+2026-08-10 14:06:02 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:06:04 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:06:04 | ::1 | -> LOGIN OK (client)
+2026-08-10 14:06:15 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:06:15 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:06:15 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:06:52 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:10:33 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:10:35 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:10:35 | ::1 | -> LOGIN OK (client)
+2026-08-10 14:10:42 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:10:44 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:10:44 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:11:34 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:11:34 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:11:35 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:14:58 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:15:32 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:15:34 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
+2026-08-10 14:15:34 | ::1 | -> LOGIN OK (client)
+2026-08-10 14:56:42 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:56:48 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:56:48 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:56:48 | ::1 | -> LOGIN OK (admin)
+2026-08-10 14:56:48 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:56:48 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:56:48 | ::1 | -> LOGIN OK (client)
+2026-08-10 14:56:49 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:56:49 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 14:56:49 | ::1 | -> bad credentials
+2026-08-10 15:03:58 | 10.12.24.26 | GET login | host=8082-i2guxnzw2qk6sgf7hk1bl.e2b.app | https=yes | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
+2026-08-10 15:04:12 | 10.12.24.26 | POST login | host=8082-i2guxnzw2qk6sgf7hk1bl.e2b.app | https=yes | session_cookie_back=NO | fwd_proto= | ua=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
+2026-08-10 15:04:12 | 10.12.24.26 | -> session cookie missing (embedded/cross-site context likely)
+2026-08-10 15:06:37 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 15:14:47 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-08-10 15:14:47 | ::1 | POST login | host=localhost:8082 | https=no | session_cookie_back=yes | fwd_proto= | ua=curl/8.14.1
+2026-08-10 15:14:48 | ::1 | -> LOGIN OK (admin)
+2026-08-10 15:16:48 | ::1 | GET login | host=localhost:8082 | https=no | session_cookie=absent | fwd_proto= | ua=curl/8.14.1
+2026-09-12 07:15:54 | ::1 | GET login | host=localhost:8080 | https=no | session_cookie=absent | fwd_proto= | ua=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
+2026-09-12 07:16:02 | ::1 | POST login | host=localhost:8080 | https=no | session_cookie_back=yes | fwd_proto= | ua=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
+2026-09-12 07:16:02 | ::1 | -> LOGIN OK (admin)

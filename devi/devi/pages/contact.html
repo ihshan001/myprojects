@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Us — Devi Bangles</title>
+<link rel="icon" href="../images/logo/favicon.svg">
+<link rel="stylesheet" href="../css/style.css?v=58">
+</head>
+<body>
+<div id="site-loader" class="site-loader" aria-hidden="true">
+  <div class="loader-inner">
+    <div class="loader-ring-wrap">
+      <div class="loader-ring"></div>
+      <div class="loader-monogram">DB</div>
+    </div>
+    <div class="loader-line"></div>
+    <p class="loader-text">DEVI BANGLES</p>
+  </div>
+</div>
+<script>
+  (function(){
+    try {
+      if (sessionStorage.getItem("devi_bangles_loader_shown")) {
+        var l = document.getElementById("site-loader");
+        if (l) l.style.display = "none";
+      }
+    } catch(e) {}
+  })();
+</script>
+
+
+<div id="site-header"></div>
+<div id="mobile-menu"></div>
+<div id="cart-drawer"></div>
+
+<main>
+  <!-- Content is rendered from the database (editable in the CMS) -->
+  <div class="container static-page" id="page-content"></div>
+</main>
+
+<div id="site-footer"></div>
+
+<script>window.BASE_PATH = "../";</script>
+<script src="../js/config.js?v=42"></script>
+<script src="../js/storage.js?v=40"></script>
+<script src="../js/cart.js?v=41"></script>
+<script src="../js/main.js?v=58"></script>
+<script>
+  window.onSiteReady(() => {
+    const mount = document.getElementById("page-content");
+    if (!mount) return;
+    const page = (window.SITE_CONFIG.pages || {})["contact"];
+    const contact = window.SITE_CONFIG.contact || {};
+    const whatsapp = String(contact.whatsappNumber || "").replace(/\D/g, "");
+
+    // If no CMS page content exists yet, fall back to a minimal layout so the
+    // page never looks broken.
+    const body = page && page.body ? page.body : `
+      <p class="t-body-lg">Have a question about a piece, an existing order, or a custom request? Reach us any of the ways below — WhatsApp is usually fastest.</p>
+      <h3>WhatsApp</h3>
+      <p><a id="waLink" href="#" style="color:var(--primary); font-weight:600;">Chat with us on WhatsApp</a></p>
+      <h3>Phone</h3>
+      <p data-contact-phone></p>
+      <h3>Email</h3>
+      <p data-contact-email></p>
+      <h3>Visit Us</h3>
+      <p data-contact-address></p>`;
+
+    document.title = (page && page.title ? page.title + " — " : "") + window.SITE_CONFIG.shop.name;
+    mount.innerHTML = `
+      <span class="eyebrow">${escapeHtml(page && page.eyebrow ? page.eyebrow : "")}</span>
+      <h1 class="t-display-md" style="margin-top:12px;">${escapeHtml(page && page.title ? page.title : "Contact Us")}</h1>
+      ${body}`;
+
+    // Fill contact details from the CMS settings (also inside the page body).
+    const fill = (sel, val) => {
+      document.querySelectorAll(sel).forEach((el) => { if (val) el.textContent = val; });
+    };
+    fill("[data-contact-phone]", contact.phoneDisplay || "");
+    fill("[data-contact-email]", contact.email || "");
+    fill("[data-contact-address]", contact.address || "");
+    const waEl = document.getElementById("waLink");
+    if (whatsapp) {
+      if (waEl) waEl.href = "https://wa.me/" + whatsapp;
+      // Also update any WhatsApp link inside the CMS page body
+      document.querySelectorAll('a[href*="wa.me"]').forEach((a) => { a.href = "https://wa.me/" + whatsapp; });
+    }
+  });
+</script>
+</body>
+</html>

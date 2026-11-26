@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product — Devi Bangles</title>
+<link rel="icon" href="../images/logo/favicon.svg">
+<link rel="stylesheet" href="../css/style.css?v=58">
+</head>
+<body>
+<div id="site-loader" class="site-loader" aria-hidden="true">
+  <div class="loader-inner">
+    <div class="loader-ring-wrap">
+      <div class="loader-ring"></div>
+      <div class="loader-monogram">DB</div>
+    </div>
+    <div class="loader-line"></div>
+    <p class="loader-text">DEVI BANGLES</p>
+  </div>
+</div>
+<script>
+  (function(){
+    try {
+      if (sessionStorage.getItem("devi_bangles_loader_shown")) {
+        var l = document.getElementById("site-loader");
+        if (l) l.style.display = "none";
+      }
+    } catch(e) {}
+  })();
+</script>
+
+
+<div id="site-header"></div>
+<div id="mobile-menu"></div>
+<div id="cart-drawer"></div>
+
+<main>
+  <section class="pdp" id="pdp-mount"></section>
+  <div id="related-products"></div>
+</main>
+
+<div id="site-footer"></div>
+
+<script>window.BASE_PATH = "../";</script>
+<script src="../js/config.js?v=42"></script>
+<script src="../js/storage.js?v=40"></script>
+<script src="../js/cart.js?v=41"></script>
+<script src="../js/main.js?v=58"></script>
+<script src="../js/product.js?v=40"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+# ============================================================================
+#  DEVI BANGLES — APACHE CONFIG
+#  Caching, compression and a few hardening headers so the site stays fast
+#  when 100s of visitors are on it at once.
+# ============================================================================
+
+Options -Indexes
+
+# --- Compression (text-based responses) ---
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/json
+  AddOutputFilterByType DEFLATE application/javascript application/x-javascript
+  AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# --- Browser caching (static assets) ---
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png  "access plus 1 year"
+  ExpiresByType image/gif  "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType text/css  "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType application/json "access plus 0 seconds"
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Never cache HTML/API so CMS edits appear instantly
+  <FilesMatch "\.(html|php)$">
+    Header set Cache-Control "no-store, must-revalidate"
+  </FilesMatch>
+  # Static assets: long cache + immutable (safe because filenames change on re-upload)
+  <FilesMatch "\.(webp|jpg|jpeg|png|gif|svg|css|js)$">
+    Header set Cache-Control "public, max-age=2592000, immutable"
+  </FilesMatch>
+
+  # Basic security headers
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# --- Hide the cache folder from direct access ---
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^cache/ - [F,L]
+</IfModule>
+
+# --- Never serve secrets / sources -----------------------------------------
+# IMPORTANT on shared hosting (InfinityFree, cPanel, …): everything inside
+# htdocs is web-reachable and Apache only blocks .ht* files by default — so
+# .env would be downloadable at https://your-site/.env. Block it, plus the SQL
+# dumps and the log folder.
+<FilesMatch "(^\.env(\..*)?$|^\.git|\.(sql|log)$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Runtime folders + build tools are not web assets either (comment out the
+# `tools` line only while you run tools/build-shared-sql.php in the browser).
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(cache|logs|sql|tools)(/|$) - [F,L]
+</IfModule>
+
+# --- Default document ---
+DirectoryIndex index.html index.php
