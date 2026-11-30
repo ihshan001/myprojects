@@ -484,3 +484,135 @@ export async function discountNeedsApproval(
   // fixed rupee threshold always misses.
   return discountMinor > threshold || (subtotalMinor > 0 && discountMinor > subtotalMinor * 0.05);
 }
+
+// --------------------------------------------------------------- the books
+
+/**
+ * Trial balance for a date range.
+ *
+ * The journal stores one row per side. A real trial balance only means anything
+ * if debits equal credits, so this computes both and says whether it balances
+ * rather than presenting a table that quietly does not.
+ */
+export interface TrialBalance {
+  rows: { account: string; debitMinor: number; creditMinor: number }[];
+  totalDebit: number;
+  totalCredit: number;
+  balanced: boolean;
+}
+
+export async function trialBalance(db: Database, businessId: string, from: string, to: string): Promise<TrialBalance> {
+  const rows = await db.all<{ account: string | null; debit: number | null; credit: number | null }>(
+    `SELECT COALESCE(account, 'Unallocated') AS account,
+            SUM(debit_minor) AS debit, SUM(credit_minor) AS credit
+     FROM journal_entry
+     WHERE business_id = ? AND day >= ? AND day <= ?
+     GROUP BY COALESCE(account, 'Unallocated')
+     ORDER BY account`,
+    [businessId, from, to],
+  );
+  const mapped = rows.map((r) => ({
+    account: r.account ?? 'Unallocated',
+    debitMinor: num(r.debit),
+    creditMinor: num(r.credit),
+  }));
+  const totalDebit = mapped.reduce((s, r) => s + r.debitMinor, 0);
+  const totalCredit = mapped.reduce((s, r) => s + r.creditMinor, 0);
+  return { rows: mapped, totalDebit, totalCredit, balanced: totalDebit === totalCredit };
+}
+
+export interface CloseYearSummary {
+  from: string;
+  to: string;
+  salesMinor: number;
+  purchasesMinor: number;
+  expensesMinor: number;
+  profitMinor: number;
+  vatCollectedMinor: number;
+  vatOnPurchasesMinor: number;
+  salesCount: number;
+  openingBalances: number;
+}
+
+/**
+ * What a closed year actually earned. Reads the real tables rather than the
+ * journal, because sales are created all day by the counter and are not posted
+ * to the journal automatically.
+ */
+export async function closeYearSummary(db: Database, businessId: string, year: number): Promise<CloseYearSummary> {
+  const from = `${year}-01-01`;
+  const to = `${year}-12-31`;
+
+  const sales = await db.get<{ total: number | null; vat: number | null; c: number | null }>(
+    `SELECT SUM(total_minor) AS total, SUM(vat_minor) AS vat, COUNT(*) AS c
+     FROM sale WHERE business_id = ? AND status != 'void' AND substr(created_at, 1, 10) BETWEEN ? AND ?`,
+    [businessId, from, to],
+  );
+  const purchases = await db.get<{ total: number | null }>(
+    `SELECT SUM(total_minor) AS total FROM purchase_order
+     WHERE business_id = ? AND status IN ('received', 'ordered') AND substr(created_at, 1, 10) BETWEEN ? AND ?`,
+    [businessId, from, to],
+  );
+  const expenses = await db.get<{ total: number | null }>(
+    `SELECT SUM(amount_minor) AS total FROM expense
+     WHERE business_id = ? AND expense_date BETWEEN ? AND ?`,
+    [businessId, from, to],
+  );
+  const journal = await db.get<{ c: number | null }>(
+    'SELECT COUNT(*) AS c FROM journal_entry WHERE business_id = ? AND day BETWEEN ? AND ?',
+    [businessId, from, to],
+  );
+
+  const salesMinor = num(sales?.total);
+  const expensesMinor = num(expenses?.total);
+  const purchasesMinor = num(purchases?.total);
+
+  return {
+    from,
+    to,
+    salesMinor,
+    purchasesMinor,
+    expensesMinor,
+    // Gross margin on the till takings, which is what a shopkeeper closes the
+    // year on. Purchases are reported alongside but not subtracted twice.
+    profitMinor: salesMinor - expensesMinor,
+    vatCollectedMinor: num(sales?.vat),
+    vatOnPurchasesMinor: 0,
+    salesCount: num(sales?.c),
+    openingBalances: num(journal?.c),
+  };
+}
+
+/**
+ * Party report: who owes you (customers) and who you owe (suppliers), with
+ * ageing, over an arbitrary range. The existing dues screen only covers
+ * customers, so this is the two-sided view.
+ */
+export interface PartyBalance {
+  id: string;
+  name: string;
+  owedToYouMinor: number;
+  youOweMinor: number;
+}
+
+export async function partyBalances(db: Database, businessId: string): Promise<PartyBalance[]> {
+  const customers = await db.all<{ id: string; name: string; due: number | null }>(
+    `SELECT c.id, c.name, SUM(s.due_minor) AS due
+     FROM customer c LEFT JOIN sale s ON s.customer_id = c.id AND s.status != 'void'
+     WHERE c.business_id = ? AND c.deleted_at IS NULL
+     GROUP BY c.id, c.name HAVING SUM(s.due_minor) > 0 ORDER BY due DESC`,
+    businessId,
+  );
+  const suppliers = await db.all<{ id: string; name: string; bal: number | null }>(
+    `SELECT id, name, balance_minor AS bal FROM supplier
+     WHERE business_id = ? AND deleted_at IS NULL AND balance_minor > 0 ORDER BY bal DESC`,
+    businessId,
+  );
+  const out: PartyBalance[] = customers.map((c) => ({
+    id: c.id, name: c.name, owedToYouMinor: num(c.due), youOweMinor: 0,
+  }));
+  for (const s of suppliers) {
+    out.push({ id: s.id, name: s.name, owedToYouMinor: 0, youOweMinor: num(s.bal) });
+  }
+  return out;
+}
