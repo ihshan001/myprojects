@@ -61,12 +61,12 @@ first principles (see `docs/decisions.md`).
 ## 3. Screen inventory and coverage
 
 The reference exposes **146 screens** (extracted from the Hermes bytecode route
-table). Arro POS implements **62 of them as real screens** and covers the job of
+table). Arro POS implements **64 of them as real screens** and covers the job of
 **26 more** through a different screen. **58 are still not built.**
 
 | | Count | Share |
 | --- | ---: | ---: |
-| Implemented as its own screen — 62 built / 26 partial / 58 not built | 62 | 42% |
+| Implemented as its own screen — 64 built / 26 partial / 56 not built | 64 | 44% |
 | Job doable, but through another screen with less depth | 26 | 18% |
 | Not implemented | 58 | 40% |
 
@@ -86,11 +86,11 @@ route table.
 | Reports & accounting | 12 | 6 | 1 | 5 |
 | Tax / e-invoicing | 6 | 0 | 0 | 6 |
 | Printing & hardware | 10 | 0 | 5 | 5 |
-| Staff & access | 6 | 2 | 0 | 4 |
-| Business & settings | 18 | 9 | 3 | 6 |
+| Staff & access | 6 | 3 | 0 | 3 |
+| Business & settings | 18 | 10 | 3 | 5 |
 | Integrations & cloud | 12 | 2 | 0 | 10 |
 | Commercial & misc | 13 | 3 | 0 | 10 |
-| **Total** | **146** | **62** | **26** | **58** |
+| **Total** | **146** | **64** | **26** | **56** |
 
 **What is still missing** (the honest remainder): online/marketplace and sync
 (storefront, Shopify/Woo/Amazon import, Google Sheets, CA portal, join-by-token),

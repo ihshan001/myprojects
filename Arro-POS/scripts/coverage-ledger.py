@@ -129,7 +129,7 @@ COVERAGE = {
     # ---------------------------------------------------------- staff/access
     './staff.tsx': ('Staff & access', 'full', '/staff'),
     './staff-attendance.tsx': ('Staff & access', 'full', '/staff attendance'),
-    './app-lock.tsx':              ('Staff & access', 'none', ''),
+    './app-lock.tsx': ('Staff & access', 'full', '/lock (PIN gate, not encryption)'),
     './login.tsx':                 ('Staff & access', 'none', 'offline-first, no account'),
     './auth/email.tsx':            ('Staff & access', 'none', ''),
     './approvals.tsx':             ('Staff & access', 'none', ''),
@@ -142,7 +142,7 @@ COVERAGE = {
     './settings-receipt.tsx': ('Business & settings', 'full', '/templates'),
     './settings-payments.tsx':     ('Business & settings', 'none',    ''),
     './settings-billing.tsx':      ('Business & settings', 'none',    ''),
-    './settings-fields.tsx':       ('Business & settings', 'none',    ''),
+    './settings-fields.tsx': ('Business & settings', 'full', '/custom-fields'),
     './settings-places.tsx':       ('Business & settings', 'none',    ''),
     './settings-price-lists.tsx': ('Business & settings', 'full', '/price-lists'),
     './settings-whatsapp.tsx':     ('Business & settings', 'partial', 'share sheet, no templates'),

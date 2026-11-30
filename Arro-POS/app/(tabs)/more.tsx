@@ -55,6 +55,8 @@ const groups: { title: string; items: { key: string; icon: string; href: string 
       { key: 'import', icon: 'cloud-upload-outline', href: '/import' },
       { key: 'backup', icon: 'save-outline', href: '/backup' },
       { key: 'activity', icon: 'time-outline', href: '/activity' },
+      { key: 'customFields', icon: 'options-outline', href: '/custom-fields' },
+      { key: 'lock', icon: 'lock-closed-outline', href: '/lock' },
       { key: 'settings', icon: 'settings-outline', href: '/settings' },
     ],
   },
