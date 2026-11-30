@@ -226,3 +226,41 @@ Short version: **the till is the same, the shop office is not.**
 | Tax filing (GST/GSTR-2B, MyInvois, ZATCA) | ✖ not built — out of market scope |
 | Screen coverage | 22 built / 28 partial / 96 not built, of 146 |
 | Brand assets, copy, code | ✖ none reused |
+
+## How the coverage numbers are checked
+
+The ledger is hand-written, which makes it easy to overstate. Four automated
+guards keep it honest, all inside `npm run check`:
+
+| Guard | Catches |
+| --- | --- |
+| `check-coverage.mjs` | Docs and ledger disagreeing about the totals |
+| `check-routes.mjs` | A navigation target pointing at a route that does not exist |
+| `check-reachable.mjs` | A route that exists but **nothing links to** |
+| `check-write-paths.mjs` | A screen that writes to the database with no way to report failure |
+
+The third one was added after a real failure. The ledger claimed
+`./sale/[id].tsx` was fully built, and the screen worked — returns and voids
+both functioned. But no view in the app ever navigated to it, so no cashier
+could reach it. The feature existed and was unusable, which is the same thing
+as not built. The same audit found `paySupplier` and the three delete functions
+(`deleteCustomer`, `deleteSupplier`, `deleteStaff`) sitting unused: suppliers
+could accrue a payable that nothing could clear.
+
+Verifying the mapping against the APK itself is a manual step, done once per
+round with the extracted route table:
+
+```bash
+# 146 screens from the Khazana APK vs 146 ledger keys vs 53 routes on disk
+python3 - <<'PY'
+import re, pathlib
+apk = [l.strip() for l in open('/home/user/apkwork/routes.txt') if l.strip()]
+apk = [r for r in apk if '_layout' not in r]
+led = re.findall(r"^\s*'([^']+\.tsx)':\s*\(",
+                 pathlib.Path('scripts/coverage-ledger.py').read_text(), re.M)
+print(len(apk), len(led), len(set(apk) - set(led)), len(set(led) - set(apk)))
+PY
+```
+
+The last run printed `146 146 0 0`: every screen in the reference APK has
+exactly one ledger row, and no row was invented.
