@@ -11,11 +11,12 @@ import { listBatches } from '../src/db/repositories/stock';
 import { listProducts } from '../src/db/repositories';
 import { parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen, SectionTitle } from '../src/ui/components';
+import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen, SectionTitle } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import { formatDate } from '../src/lib/format';
 import type { Batch, Product } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 const WINDOWS = [7, 30, 90];
 
 export default function ExpiryScreen() {
@@ -33,6 +34,7 @@ export default function ExpiryScreen() {
   const [expiry, setExpiry] = useState('');
   const [qty, setQty] = useState('');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -58,8 +60,7 @@ export default function ExpiryScreen() {
 
   const submit = async () => {
     if (!business || !productId || !qty) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       const { saveBatch } = await import('../src/db/repositories/stock');
       await saveBatch(db, {
@@ -71,9 +72,10 @@ export default function ExpiryScreen() {
       });
       setCode(''); setExpiry(''); setQty(''); setProductId(null);
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -85,6 +87,7 @@ export default function ExpiryScreen() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8 }}>
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         {WINDOWS.map((w) => (
           <Chip key={w} label={t('expiry.within', { n: w })} selected={window === w} onPress={() => setWindow(w)} />
         ))}

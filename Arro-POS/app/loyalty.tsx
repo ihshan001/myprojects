@@ -9,10 +9,11 @@ import { getDatabase } from '../src/db';
 import { listLoyaltyRules, saveLoyaltyRule } from '../src/db/repositories/backoffice';
 import { formatMoney, parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import type { LoyaltyRule } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 export default function LoyaltyScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function LoyaltyScreen() {
   const [redeem, setRedeem] = useState('1');
   const [minSpend, setMinSpend] = useState('0');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -38,8 +40,7 @@ export default function LoyaltyScreen() {
 
   const add = async () => {
     if (!business || !name.trim()) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await saveLoyaltyRule(db, {
         businessId: business.id, name: name.trim(),
@@ -48,9 +49,10 @@ export default function LoyaltyScreen() {
         minSpendMinor: parseMoney(minSpend),
       });
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -61,6 +63,7 @@ export default function LoyaltyScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textSoft }}>{t('loyalty.new')}</Text>
           <Field label={t('loyalty.ruleName')} value={name} onChangeText={setName} />

@@ -729,6 +729,7 @@ export const en = {
   'customFields.emptyBody': 'Add extra fields your business needs beyond the defaults.',
   'more.customFields': 'Custom fields',
   'more.lock': 'App lock',
+  'ui.dismiss': 'Dismiss',
 } as const;
 
 export type TranslationKey = keyof typeof en;

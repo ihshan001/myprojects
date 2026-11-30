@@ -10,10 +10,11 @@ import { getDatabase } from '../src/db';
 import { listCustomers, saveCustomer } from '../src/db/repositories';
 import { formatMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, EmptyState, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, EmptyState, ErrorBanner, IconButton, Row, Screen } from '../src/ui/components';
 import { radius, spacing, useTheme } from '../src/theme';
 import type { Customer } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 export default function CustomerPicker() {
   const theme = useTheme();
   const router = useRouter();
@@ -24,6 +25,7 @@ export default function CustomerPicker() {
   const currency = business?.currency ?? 'LKR';
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [query, setQuery] = useState('');
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -46,9 +48,11 @@ export default function CustomerPicker() {
 
   const createQuick = async () => {
     if (!business || !query.trim()) return;
-    const db = await getDatabase();
-    const created = await saveCustomer(db, { businessId: business.id, name: query.trim() });
-    choose(created);
+    await runAction(async () => {
+      const db = await getDatabase();
+      const created = await saveCustomer(db, { businessId: business.id, name: query.trim() });
+      choose(created);
+    }, { onError: setErr });
   };
 
   return (
@@ -58,6 +62,7 @@ export default function CustomerPicker() {
         <Text style={{ fontSize: 19, fontWeight: '900', color: theme.text, flex: 1 }}>{t('billing.addCustomer')}</Text>
         <IconButton icon="person-add-outline" tone="primary" onPress={() => router.push('/customer/new')} />
       </View>
+      <View style={{ paddingHorizontal: spacing.lg }}><ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} /></View>
       <View style={{ padding: spacing.lg, gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: theme.surface }}>
           <Ionicons name="search" size={18} color={theme.textMuted} />

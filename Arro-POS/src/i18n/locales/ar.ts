@@ -725,4 +725,5 @@ export const ar = {
   'customFields.emptyBody': 'أضف حقولاً إضافية.',
   'more.customFields': 'حقول مخصصة',
   'more.lock': 'قفل التطبيق',
+  'ui.dismiss': 'إغلاق',
 } as const;

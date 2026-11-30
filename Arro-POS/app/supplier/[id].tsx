@@ -8,9 +8,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDatabase } from '../../src/db';
 import { getSupplier, saveSupplier } from '../../src/db/repositories/procurement';
 import { useAppStore } from '../../src/state/useAppStore';
-import { Button, Card, Field, IconButton, Row, Screen } from '../../src/ui/components';
+import { Button, Card, ErrorBanner, Field, IconButton, Row, Screen } from '../../src/ui/components';
 import { radius, spacing, useTheme } from '../../src/theme';
 
+import { runAction } from '../../src/lib/runAction';
 export default function SupplierFormScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function SupplierFormScreen() {
   const [terms, setTerms] = useState('0');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (isNew || !business) return;
@@ -53,8 +55,7 @@ export default function SupplierFormScreen() {
       Alert.alert(t('error.title'), t('suppliers.nameRequired'));
       return;
     }
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       const saved = await saveSupplier(db, {
         id: isNew ? undefined : id,
@@ -69,9 +70,10 @@ export default function SupplierFormScreen() {
         notes: notes.trim() || null,
       });
       router.replace(`/supplier/${saved.id}`);
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -84,6 +86,7 @@ export default function SupplierFormScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 12, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 12 }}>
           <Field label={t('common.name')} value={name} onChangeText={setName} autoFocus={isNew} placeholder="ABC Wholesale" />
           <Field label={t('suppliers.contactPerson')} value={contactName} onChangeText={setContactName} placeholder="Nimal" />

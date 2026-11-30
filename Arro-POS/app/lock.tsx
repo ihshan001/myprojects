@@ -19,6 +19,7 @@ import { hashPin, verifyPin } from '../src/lib/pin';
 import { Button, Card, Field, IconButton, KeyValue, Row, Screen, TextButton } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 
+import { runAction } from '../src/lib/runAction';
 const PIN_KEY = 'security.pin_hash';
 const LOCK_KEY = 'security.lock_enabled';
 
@@ -46,24 +47,29 @@ export default function LockScreen() {
   const savePin = async () => {
     if (pin.length < 4) { setStatus(t('lock.tooShort')); return; }
     if (pin !== confirm) { setStatus(t('lock.mismatch')); return; }
-    const db = await getDatabase();
     // Changing an existing PIN requires the old one.
     if (hasPin) {
-      const stored = await getSetting(db, PIN_KEY);
+      const db0 = await getDatabase();
+      const stored = await getSetting(db0, PIN_KEY);
       if (!stored || !(await verifyPin(current, stored))) { setStatus(t('lock.wrongPin')); return; }
     }
-    await setSetting(db, PIN_KEY, await hashPin(pin));
-    await setSetting(db, LOCK_KEY, 'true');
-    setEnabled(true); setHasPin(true);
-    setPin(''); setConfirm(''); setCurrent('');
-    setStatus(t('lock.saved'));
+    await runAction(async () => {
+      const db = await getDatabase();
+      await setSetting(db, PIN_KEY, await hashPin(pin));
+      await setSetting(db, LOCK_KEY, 'true');
+      setEnabled(true); setHasPin(true);
+      setPin(''); setConfirm(''); setCurrent('');
+      setStatus(t('lock.saved'));
+    }, { onError: setStatus });
   };
 
   const toggle = async (value: boolean) => {
-    const db = await getDatabase();
     if (value && !hasPin) { setStatus(t('lock.setPinFirst')); return; }
-    await setSetting(db, LOCK_KEY, value ? 'true' : 'false');
-    setEnabled(value);
+    await runAction(async () => {
+      const db = await getDatabase();
+      await setSetting(db, LOCK_KEY, value ? 'true' : 'false');
+      setEnabled(value);
+    }, { onError: setStatus });
   };
 
   return (

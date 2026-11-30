@@ -25,6 +25,7 @@
     "src/db/repositories/documents.ts",
     "src/db/repositories/stock.ts",
     "src/db/repositories/backoffice.ts",
-    "src/lib/pin.ts"
+    "src/lib/pin.ts",
+    "src/lib/runAction.ts"
   ]
 }

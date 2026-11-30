@@ -143,6 +143,29 @@ export function MoneyText({
   );
 }
 
+/**
+ * Shows a failed write. Screens used to fail silently: the spinner cleared but
+ * nothing told the cashier the sale or the supplier never saved.
+ */
+export function ErrorBanner({ message, onDismiss, dismissLabel = 'Dismiss' }: { message?: string | null; onDismiss?: () => void; dismissLabel?: string }) {
+  const theme = useTheme();
+  if (!message) return null;
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{
+        flexDirection: 'row', alignItems: 'center', gap: 8,
+        backgroundColor: theme.dangerSoft, borderRadius: 12,
+        paddingVertical: 10, paddingHorizontal: 12, marginBottom: 12,
+      }}
+    >
+      <Ionicons name="alert-circle" size={18} color={theme.danger} />
+      <Text style={{ flex: 1, fontSize: 13, color: theme.danger }}>{message}</Text>
+      {onDismiss ? <Pressable onPress={onDismiss} accessibilityLabel={dismissLabel}><Ionicons name="close" size={18} color={theme.danger} /></Pressable> : null}
+    </View>
+  );
+}
+
 export function Badge({ label, tone = 'neutral', icon }: { label: string; tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'primary'; icon?: IconName }) {
   const theme = useTheme();
   const map = {

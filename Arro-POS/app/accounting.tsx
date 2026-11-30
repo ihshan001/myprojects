@@ -15,11 +15,12 @@ import {
 import { daySummary } from '../src/db/repositories';
 import { formatMoney, parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, KeyValue, Row, Screen, SectionTitle } from '../src/ui/components';
+import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, KeyValue, Row, Screen, SectionTitle } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import { formatDate } from '../src/lib/format';
 import type { Asset, JournalEntry } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 type Tab = 'pnl' | 'journal' | 'assets';
 const TABS: Tab[] = ['pnl', 'journal', 'assets'];
 
@@ -46,6 +47,7 @@ export default function AccountingScreen() {
   const [assetCost, setAssetCost] = useState('');
   const [assetLife, setAssetLife] = useState('60');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const from = useMemo(() => {
     const d = new Date();
@@ -70,8 +72,7 @@ export default function AccountingScreen() {
 
   const addJournal = async () => {
     if (!business || !memo.trim()) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await saveJournalEntry(db, {
         businessId: business.id,
@@ -82,15 +83,15 @@ export default function AccountingScreen() {
       });
       setMemo(''); setDebit(''); setCredit('');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   const addAsset = async () => {
     if (!business || !assetName.trim()) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await saveAsset(db, {
         businessId: business.id, name: assetName.trim(),
@@ -99,9 +100,10 @@ export default function AccountingScreen() {
       });
       setAssetName(''); setAssetCost('');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -112,6 +114,7 @@ export default function AccountingScreen() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, paddingBottom: 4 }}>
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         {TABS.map((x) => (
           <Chip key={x} label={t(`accounting.tab.${x}`)} selected={tab === x} onPress={() => setTab(x)} />
         ))}

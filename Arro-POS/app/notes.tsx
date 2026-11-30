@@ -9,11 +9,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { getDatabase } from '../src/db';
 import { deleteNote, listNotes, saveNote } from '../src/db/repositories/backoffice';
 import { useAppStore } from '../src/state/useAppStore';
-import { Button, Card, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Button, Card, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { radius, spacing, useTheme } from '../src/theme';
 import { formatDate } from '../src/lib/format';
 import type { Note } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 export default function NotesScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function NotesScreen() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -36,15 +38,15 @@ export default function NotesScreen() {
 
   const add = async () => {
     if (!business || !title.trim()) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await saveNote(db, { businessId: business.id, title: title.trim(), body: body.trim() || undefined });
       setTitle(''); setBody('');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   const pin = async (n: Note) => {
@@ -61,6 +63,7 @@ export default function NotesScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Field label={t('notes.newTitle')} value={title} onChangeText={setTitle} placeholder={t('notes.titlePlaceholder')} />
           <TextInput

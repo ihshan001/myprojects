@@ -725,4 +725,5 @@ export const ta = {
   'customFields.emptyBody': 'கூடுதல் புலங்களைச் சேர்க்கவும்.',
   'more.customFields': 'தனிப்பயன் புலங்கள்',
   'more.lock': 'ஆப் பூட்டு',
+  'ui.dismiss': 'மூடு',
 } as const;

@@ -725,4 +725,5 @@ export const si = {
   'customFields.emptyBody': 'අවශ්‍ය අමතර ක්ෂේත්‍ර එකතු කරන්න.',
   'more.customFields': 'අභිරුචි ක්ෂේත්‍ර',
   'more.lock': 'යෙදුම් අගුල',
+  'ui.dismiss': 'වසන්න',
 } as const;

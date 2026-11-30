@@ -10,10 +10,11 @@ import {
   deleteCustomField, listCustomFields, saveCustomField,
 } from '../src/db/repositories/backoffice';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import type { CustomField } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 const ENTITIES: CustomField['entity'][] = ['product', 'customer', 'supplier'];
 const KINDS: CustomField['kind'][] = ['text', 'number', 'date', 'select'];
 
@@ -29,6 +30,7 @@ export default function CustomFieldsScreen() {
   const [entity, setEntity] = useState<CustomField['entity']>('product');
   const [kind, setKind] = useState<CustomField['kind']>('text');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -40,8 +42,7 @@ export default function CustomFieldsScreen() {
 
   const add = async () => {
     if (!business || !label.trim()) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await saveCustomField(db, {
         businessId: business.id, entity, label: label.trim(), kind,
@@ -49,9 +50,10 @@ export default function CustomFieldsScreen() {
       });
       setLabel('');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -62,6 +64,7 @@ export default function CustomFieldsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Field label={t('customFields.label')} value={label} onChangeText={setLabel} placeholder={t('customFields.labelPlaceholder')} />
           <Row gap={8}>

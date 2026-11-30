@@ -12,11 +12,12 @@ import {
 import { listProducts } from '../src/db/repositories';
 import { formatMoney, parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import { formatDate } from '../src/lib/format';
 import type { Product, RecurringFrequency, RecurringInvoice } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 const FREQ: RecurringFrequency[] = ['daily', 'weekly', 'monthly', 'quarterly', 'yearly'];
 
 export default function RecurringScreen() {
@@ -33,6 +34,7 @@ export default function RecurringScreen() {
   const [frequency, setFrequency] = useState<RecurringFrequency>('monthly');
   const [lines, setLines] = useState<{ product: Product; qty: string }[]>([]);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -55,8 +57,7 @@ export default function RecurringScreen() {
 
   const save = async () => {
     if (!business || lines.length === 0) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await saveRecurring(db, {
         businessId: business.id,
@@ -74,9 +75,10 @@ export default function RecurringScreen() {
       });
       setLines([]); setCustomer('');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -87,6 +89,7 @@ export default function RecurringScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textSoft }}>{t('recurring.new')}</Text>
           <Field label={t('documents.customer')} value={customer} onChangeText={setCustomer} placeholder={t('documents.customerPlaceholder')} />

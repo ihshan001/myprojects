@@ -10,10 +10,11 @@ import { getDatabase } from '../src/db';
 import { listAttendance, listStaff, saveStaff, toggleAttendance } from '../src/db/repositories/backoffice';
 import { formatMoney, parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { radius, spacing, useTheme } from '../src/theme';
 import type { Attendance, Staff, StaffRole } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 const ROLES: StaffRole[] = ['owner', 'manager', 'cashier', 'accountant'];
 
 export default function StaffScreen() {
@@ -32,6 +33,7 @@ export default function StaffScreen() {
   const [pin, setPin] = useState('');
   const [salary, setSalary] = useState('');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -49,8 +51,7 @@ export default function StaffScreen() {
 
   const add = async () => {
     if (!business || !name.trim()) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await saveStaff(db, {
         businessId: business.id, name: name.trim(), role,
@@ -58,9 +59,10 @@ export default function StaffScreen() {
       });
       setName(''); setPin(''); setSalary('');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   const clock = async (s: Staff) => {
@@ -77,6 +79,7 @@ export default function StaffScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textSoft }}>{t('staff.add')}</Text>
           <Field label={t('common.name')} value={name} onChangeText={setName} placeholder="Kamal Perera" />

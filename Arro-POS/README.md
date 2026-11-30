@@ -200,3 +200,12 @@ Play-ready); add the four `ANDROID_*` repository secrets for a store build.
 
 MIT. No code, artwork, wording or data from the reference application is
 included.
+
+### Failure reporting
+
+Every screen that writes to the database goes through `src/lib/runAction`, which
+guarantees the busy flag clears and the error reaches the cashier as an
+`ErrorBanner`. A SQLite constraint used to be able to leave a button spinning
+forever with no message; a check in `npm run check` now fails the build if a
+write path grows back without it.
+

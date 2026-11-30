@@ -9,11 +9,12 @@ import { getDatabase } from '../src/db';
 import { deleteOffer, listOffers, saveOffer } from '../src/db/repositories/backoffice';
 import { formatMoney, parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import { formatDate } from '../src/lib/format';
 import type { Offer, OfferKind } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 const KINDS: OfferKind[] = ['percent', 'amount'];
 
 export default function OffersScreen() {
@@ -31,6 +32,7 @@ export default function OffersScreen() {
   const [minSpend, setMinSpend] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -42,8 +44,7 @@ export default function OffersScreen() {
 
   const add = async () => {
     if (!business || !name.trim() || !value) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await saveOffer(db, {
         businessId: business.id, name: name.trim(), kind,
@@ -54,9 +55,10 @@ export default function OffersScreen() {
       });
       setName(''); setValue(''); setMinSpend(''); setEndsAt('');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   const describe = (o: Offer) => (o.kind === 'percent'
@@ -71,6 +73,7 @@ export default function OffersScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textSoft }}>{t('offers.new')}</Text>
           <Field label={t('offers.name')} value={name} onChangeText={setName} placeholder={t('offers.namePlaceholder')} />

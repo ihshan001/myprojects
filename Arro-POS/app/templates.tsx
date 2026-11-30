@@ -13,10 +13,11 @@ import {
   deleteTemplate, listTemplates, saveTemplate, setDefaultTemplate,
 } from '../src/db/repositories/backoffice';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { radius, spacing, useTheme } from '../src/theme';
 import type { PrintTemplate } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 const WIDTHS: PrintTemplate['width'][] = ['58', '80', 'a4'];
 
 export default function TemplatesScreen() {
@@ -32,6 +33,7 @@ export default function TemplatesScreen() {
   const [header, setHeader] = useState('');
   const [footer, setFooter] = useState('');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -43,8 +45,7 @@ export default function TemplatesScreen() {
 
   const add = async () => {
     if (!business || !name.trim()) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await saveTemplate(db, {
         businessId: business.id, name: name.trim(), width,
@@ -52,9 +53,10 @@ export default function TemplatesScreen() {
       });
       setName(''); setHeader(''); setFooter('');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -65,6 +67,7 @@ export default function TemplatesScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textSoft }}>{t('templates.new')}</Text>
           <Field label={t('templates.name')} value={name} onChangeText={setName} placeholder="Default" />

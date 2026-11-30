@@ -9,11 +9,12 @@ import { getDatabase } from '../../src/db';
 import { createReturn, getSale, voidSale } from '../../src/db/repositories';
 import { formatMoney } from '../../src/core/money';
 import { useAppStore } from '../../src/state/useAppStore';
-import { Badge, Button, Card, Field, IconButton, KeyValue, Row, Screen, SectionTitle } from '../../src/ui/components';
+import { Badge, Button, Card, ErrorBanner, Field, IconButton, KeyValue, Row, Screen, SectionTitle } from '../../src/ui/components';
 import { spacing, useTheme } from '../../src/theme';
 import { formatDateTime } from '../../src/lib/format';
 import type { Sale } from '../../src/core/types';
 
+import { runAction } from '../../src/lib/runAction';
 export default function SaleDetail() {
   const theme = useTheme();
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function SaleDetail() {
   const [sale, setSale] = useState<Sale | null>(null);
   const [returnQty, setReturnQty] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -41,21 +43,23 @@ export default function SaleDetail() {
       .map(([saleItemId, v]) => ({ saleItemId, qtyMilli: Math.round(Number(v.replace(/[^\d.]/g, '')) * 1000) || 0 }))
       .filter((i) => i.qtyMilli > 0);
     if (items.length === 0) return;
-    setBusy(true);
-    const db = await getDatabase();
-    await createReturn(db, { saleId: sale.id, items, reason: 'customer return' });
-    setBusy(false);
-    setReturnQty({});
-    bumpHome();
-    await load();
+    await runAction(async () => {
+      const db = await getDatabase();
+      await createReturn(db, { saleId: sale.id, items, reason: 'customer return' });
+      setReturnQty({});
+      bumpHome();
+      await load();
+    }, { setBusy, onError: setErr });
   };
 
   const doVoid = () => {
     const run = async () => {
-      const db = await getDatabase();
-      await voidSale(db, sale!.id, 'voided by owner');
-      bumpHome();
-      await load();
+      await runAction(async () => {
+        const db = await getDatabase();
+        await voidSale(db, sale!.id, 'voided by owner');
+        bumpHome();
+        await load();
+      }, { setBusy, onError: setErr });
     };
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.confirm(t('sales.voidConfirm'))) void run();
@@ -82,6 +86,7 @@ export default function SaleDetail() {
         <Badge tone={sale.status === 'paid' ? 'success' : sale.status === 'credit' ? 'warning' : sale.status === 'void' ? 'danger' : 'info'} label={sale.status.toUpperCase()} />
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 12 }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 4 }}>
           <KeyValue label={t('common.date')} value={formatDateTime(sale.createdAt)} />
           <KeyValue label={t('common.customer')} value={sale.customerName ?? t('common.walkIn')} />

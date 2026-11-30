@@ -10,11 +10,12 @@ import { createTransfer, listTransfers } from '../src/db/repositories/stock';
 import { listProducts } from '../src/db/repositories';
 import { parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import { formatDate } from '../src/lib/format';
 import type { Product, StockTransfer } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 export default function TransfersScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function TransfersScreen() {
   const [dest, setDest] = useState('');
   const [lines, setLines] = useState<{ product: Product; qty: string }[]>([]);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -44,8 +46,7 @@ export default function TransfersScreen() {
 
   const send = async () => {
     if (!business || lines.length === 0) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await createTransfer(db, {
         businessId: business.id,
@@ -58,9 +59,10 @@ export default function TransfersScreen() {
       });
       setLines([]); setDest('');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -71,6 +73,7 @@ export default function TransfersScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Field label={t('transfers.destination')} value={dest} onChangeText={setDest} placeholder={t('transfers.destinationPlaceholder')} />
           <Text style={{ fontSize: 12, color: theme.textMuted }}>{t('transfers.pickProducts')}</Text>

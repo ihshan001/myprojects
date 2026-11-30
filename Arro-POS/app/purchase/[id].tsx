@@ -15,11 +15,12 @@ import {
 } from '../../src/db/repositories/procurement';
 import { parseMoney, formatMoney } from '../../src/core/money';
 import { useAppStore } from '../../src/state/useAppStore';
-import { Badge, Button, Card, IconButton, KeyValue, Row, Screen, SectionTitle, TextButton } from '../../src/ui/components';
+import { Badge, Button, Card, ErrorBanner, IconButton, KeyValue, Row, Screen, SectionTitle, TextButton } from '../../src/ui/components';
 import { radius, spacing, useTheme } from '../../src/theme';
 import { formatDate } from '../../src/lib/format';
 import type { PurchaseItem, PurchaseOrder } from '../../src/core/types';
 
+import { runAction } from '../../src/lib/runAction';
 export default function PurchaseDetailScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -34,6 +35,7 @@ export default function PurchaseDetailScreen() {
   const [receiving, setReceiving] = useState(false);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business || !id) return;
@@ -56,8 +58,7 @@ export default function PurchaseDetailScreen() {
 
   const confirmReceive = async () => {
     if (!order) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       const lines = Object.entries(qty)
         .map(([itemId, v]) => ({ itemId, qtyMilli: Math.round(parseMoney(v) * 1000) }))
@@ -70,9 +71,10 @@ export default function PurchaseDetailScreen() {
         t('purchases.received'),
         t('purchases.receivedBody', { status: t(`purchases.status.${res.status}`) }),
       );
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   const remove = () => {
@@ -108,6 +110,7 @@ export default function PurchaseDetailScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 12, paddingBottom: insets.bottom + 100 }}>
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 8 }}>
           <KeyValue label={t('purchases.supplier')} value={order.supplierName ?? t('purchases.noSupplier')} strong />
           {order.expectedAt ? <KeyValue label={t('purchases.expected')} value={formatDate(order.expectedAt)} /> : null}

@@ -14,10 +14,11 @@ import { createPurchaseOrder, listSuppliers } from '../../src/db/repositories/pr
 import { listProducts } from '../../src/db/repositories';
 import { formatMoney, parseMoney } from '../../src/core/money';
 import { useAppStore } from '../../src/state/useAppStore';
-import { Badge, Button, Card, EmptyState, Field, IconButton, Row, Screen, SectionTitle } from '../../src/ui/components';
+import { Badge, Button, Card, EmptyState, ErrorBanner, Field, IconButton, Row, Screen, SectionTitle } from '../../src/ui/components';
 import { radius, spacing, useTheme } from '../../src/theme';
 import type { Product, Supplier, Unit } from '../../src/core/types';
 
+import { runAction } from '../../src/lib/runAction';
 interface DraftLine { key: string; productId: string | null; name: string; unit: Unit; qty: string; cost: string }
 
 export default function NewPurchaseScreen() {
@@ -35,6 +36,7 @@ export default function NewPurchaseScreen() {
   const [query, setQuery] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
     void (async () => {
@@ -70,8 +72,7 @@ export default function NewPurchaseScreen() {
 
   const save = async (status: 'draft' | 'ordered') => {
     if (!business || lines.length === 0) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       const po = await createPurchaseOrder(db, {
         businessId: business.id,
@@ -87,9 +88,10 @@ export default function NewPurchaseScreen() {
         })),
       });
       router.replace(`/purchase/${po.id}`);
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -100,6 +102,7 @@ export default function NewPurchaseScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 12, paddingBottom: insets.bottom + 120 }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <SectionTitle title={t('purchases.supplier')} icon="business-outline" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           <PressableChip label={t('purchases.noSupplier')} selected={supplierId === null} onPress={() => setSupplierId(null)} />

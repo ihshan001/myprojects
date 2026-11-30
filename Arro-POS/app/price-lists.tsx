@@ -8,10 +8,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDatabase } from '../src/db';
 import { deletePriceList, listPriceLists, savePriceList } from '../src/db/repositories/backoffice';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import type { PriceList } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 export default function PriceListsScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -24,6 +25,7 @@ export default function PriceListsScreen() {
   const [kind, setKind] = useState<PriceList['kind']>('retail');
   const [markup, setMarkup] = useState('0');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -35,8 +37,7 @@ export default function PriceListsScreen() {
 
   const add = async () => {
     if (!business || !name.trim()) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       await savePriceList(db, {
         businessId: business.id, name: name.trim(), kind,
@@ -44,9 +45,10 @@ export default function PriceListsScreen() {
       });
       setName(''); setMarkup('0');
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -57,6 +59,7 @@ export default function PriceListsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textSoft }}>{t('priceLists.new')}</Text>
           <Field label={t('priceLists.name')} value={name} onChangeText={setName} placeholder="Wholesale" />

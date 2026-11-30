@@ -15,12 +15,13 @@ import {
 import { createSale } from '../../src/db/repositories';
 import { formatMoney } from '../../src/core/money';
 import { useAppStore } from '../../src/state/useAppStore';
-import { Badge, Button, Card, IconButton, KeyValue, Row, Screen, SectionTitle, TextButton } from '../../src/ui/components';
+import { Badge, Button, Card, ErrorBanner, IconButton, KeyValue, Row, Screen, SectionTitle, TextButton } from '../../src/ui/components';
 import { spacing, useTheme } from '../../src/theme';
 import { formatDate } from '../../src/lib/format';
 import type { BusinessDocument, DocumentItem } from '../../src/core/types';
 import type { CartLine } from '../../src/core/cart';
 
+import { runAction } from '../../src/lib/runAction';
 export default function DocumentDetailScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -33,6 +34,7 @@ export default function DocumentDetailScreen() {
   const [doc, setDoc] = useState<BusinessDocument | null>(null);
   const [items, setItems] = useState<DocumentItem[]>([]);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -46,8 +48,7 @@ export default function DocumentDetailScreen() {
   /** Turn the document lines into a paid sale at the document's prices. */
   const convert = async () => {
     if (!business || !doc) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       const costs = new Map<string, number>();
       for (const it of items) {
@@ -82,9 +83,10 @@ export default function DocumentDetailScreen() {
       await markDocumentConverted(db, doc.id, sale.id);
       await load();
       router.push(`/receipt/${sale.id}?fresh=1`);
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   const remove = () => {
@@ -117,6 +119,7 @@ export default function DocumentDetailScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 12, paddingBottom: insets.bottom + 110 }}>
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 8 }}>
           <KeyValue label={t('documents.customer')} value={doc.customerName ?? t('common.walkIn')} strong />
           {doc.validUntil ? <KeyValue label={t('documents.validUntil')} value={formatDate(doc.validUntil)} /> : null}

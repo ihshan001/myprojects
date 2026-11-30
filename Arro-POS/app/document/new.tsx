@@ -11,10 +11,11 @@ import { createDocument } from '../../src/db/repositories/documents';
 import { listProducts } from '../../src/db/repositories';
 import { formatMoney, parseMoney } from '../../src/core/money';
 import { useAppStore } from '../../src/state/useAppStore';
-import { Badge, Button, Card, EmptyState, Field, IconButton, Row, Screen, SectionTitle } from '../../src/ui/components';
+import { Badge, Button, Card, EmptyState, ErrorBanner, Field, IconButton, Row, Screen, SectionTitle } from '../../src/ui/components';
 import { radius, spacing, useTheme } from '../../src/theme';
 import type { DocumentKind, Product, Unit } from '../../src/core/types';
 
+import { runAction } from '../../src/lib/runAction';
 interface Line { key: string; productId: string | null; name: string; unit: Unit; qty: string; price: string }
 
 export default function NewDocumentScreen() {
@@ -34,6 +35,7 @@ export default function NewDocumentScreen() {
   const [note, setNote] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
     void (async () => {
@@ -63,8 +65,7 @@ export default function NewDocumentScreen() {
 
   const save = async () => {
     if (!business || lines.length === 0) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       const doc = await createDocument(db, {
         businessId: business.id,
@@ -81,9 +82,10 @@ export default function NewDocumentScreen() {
         })),
       });
       router.replace(`/document/${doc.id}`);
-    } finally {
-      setBusy(false);
-    }
+    }, {
+      setBusy,
+      onError: setErr,
+    });
   };
 
   return (
@@ -94,6 +96,7 @@ export default function NewDocumentScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 12, paddingBottom: insets.bottom + 110 }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Field label={t('documents.customer')} value={customer} onChangeText={setCustomer} placeholder={t('documents.customerPlaceholder')} />
           {kind === 'estimate' ? (
