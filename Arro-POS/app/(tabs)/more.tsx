@@ -70,6 +70,7 @@ const groups: { title: string; items: { key: string; icon: string; href: string 
       { key: 'bulkEdit', icon: 'pricetag-outline', href: '/bulk-edit' },
       { key: 'recycle', icon: 'trash-bin-outline', href: '/recycle-bin' },
       { key: 'login', icon: 'finger-print-outline', href: '/login' },
+      { key: 'stockHistory', icon: 'time-outline', href: '/stock-history' },
       { key: 'cashBank', icon: 'wallet-outline', href: '/cash-bank' },
       { key: 'services', icon: 'construct-outline', href: '/services' },
       { key: 'distributors', icon: 'people-circle-outline', href: '/distributors' },

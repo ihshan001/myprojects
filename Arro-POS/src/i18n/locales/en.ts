@@ -1025,6 +1025,23 @@ export const en = {
   'menu.recycle': 'Recycle bin',
   'menu.bulkEdit': 'Bulk prices',
   'menu.login': 'Staff sign-in',
+  'stockHistory.title': 'Stock history',
+  'stockHistory.intro': 'Every movement for a product: sales, receipts, wastage and adjustments, newest first.',
+  'stockHistory.pick': 'Pick a product',
+  'stockHistory.none': 'No movements recorded',
+  'stockHistory.noneBody': 'This product has not moved since it was added.',
+  'stockHistory.kind.sale': 'Sale',
+  'stockHistory.kind.return': 'Return',
+  'stockHistory.kind.purchase': 'Received',
+  'stockHistory.kind.wastage': 'Wastage',
+  'stockHistory.kind.stocktake': 'Stocktake',
+  'stockHistory.kind.transfer': 'Transfer',
+  'stockHistory.kind.adjust': 'Adjustment',
+  'stockHistory.kind.initial': 'Opening stock',
+  'stockHistory.kind.edited': 'Edited',
+  'stockHistory.kind.void': 'Voided sale',
+  'stockHistory.kind.product': 'Product change',
+  'menu.stockHistory': 'Stock history',
 } as const;
 
 export type TranslationKey = keyof typeof en;
