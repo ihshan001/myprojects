@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Button, Row } from './components';
 import { radius, spacing } from '../theme';
+import { ALL_BARCODE_TYPES, readScannerFormats, type BarcodeType } from '../lib/scannerConfig';
 
 export function BarcodeScanner({
   visible, onClose, onScanned, message,
@@ -22,9 +23,19 @@ export function BarcodeScanner({
   const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
   const [locked, setLocked] = useState(false);
+  const [formats, setFormats] = useState<BarcodeType[]>([...ALL_BARCODE_TYPES]);
 
   useEffect(() => {
     if (!visible) setLocked(false);
+  }, [visible]);
+
+  // Cheap formats make scanning slower and misread more often, so the sheet
+  // only listens to what the shop actually sells.
+  useEffect(() => {
+    if (!visible) return;
+    let alive = true;
+    void readScannerFormats().then((f) => { if (alive) setFormats(f); });
+    return () => { alive = false; };
   }, [visible]);
 
   const handleScan = (data: string) => {
@@ -41,7 +52,7 @@ export function BarcodeScanner({
           <CameraView
             style={StyleSheet.absoluteFill}
             facing="back"
-            barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'qr', 'itf14'] }}
+            barcodeScannerSettings={{ barcodeTypes: formats }}
             onBarcodeScanned={({ data }) => handleScan(data)}
           />
         ) : (

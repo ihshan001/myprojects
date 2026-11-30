@@ -11,7 +11,7 @@ Arro POS is an independent implementation of the **daily billing workflow** of
 the reference Khazana POS app (v3.7.0), under its own name, brand, code and
 copy. LKR (`Rs`) is the default currency.
 
-It is **not a full clone of Khazana.** Of the reference's 146 screens: 64 built / 26 partial / 56 not built. 64 of them are real screens; the rest are
+It is **not a full clone of Khazana.** Of the reference's 146 screens: 68 built / 26 partial / 52 not built. 68 of them are real screens; the rest are
 covered indirectly or absent. What exists is the counter loop (bill → take payment →
 print or share → chase dues → close the day) plus the catalogue, stock and
 reporting around it. Procurement, stocktake, batches/expiry, estimates/challans, offers, staff,
@@ -182,19 +182,20 @@ Set `expo.extra.eas.projectId` to your own project id first (the value in
 
 ## Building the APK
 
-The binary cannot be produced inside the development sandbox (no JDK compiler,
-no Android SDK, and neither is reachable — see `docs/decisions.md` ADR-015).
-`.github/workflows/android-apk.yml` builds it on GitHub's runners instead:
+The binary cannot be produced inside the development sandbox — no JDK compiler,
+no Android SDK, and neither is reachable (see `docs/decisions.md` ADR-015).
+GitHub's runners have both, so the build is a workflow:
 
-1. Actions → **Android APK** → **Run workflow**
-2. Download the `arro-pos-apk` artifact
+1. In the repository, open **Actions → New workflow → set up a workflow yourself**
+   and paste the contents of `docs/android-apk.yml` (kept there because this
+   account's git token cannot push files under `.github/workflows/`).
+2. **Run workflow**, then download the `arro-pos-apk` artifact.
 3. `adb install app-release.apk`
 
 The workflow runs the full `npm run check` gate first, so a red build never
 produces an APK. It signs with the debug key by default (installs fine, not
 Play-ready); add the four `ANDROID_*` repository secrets for a store build.
 
----
 
 ## Licence
 

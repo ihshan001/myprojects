@@ -271,9 +271,13 @@ sandbox was probed thoroughly and cannot produce one:
 | npm `android-sdk-tools-linux` | Ships `platform-tools` only (adb/fastboot), no build-tools or compiler |
 | Push a workflow to this repo | Rejected: the GitHub App token lacks the `workflows` scope |
 
-**Decision.** Ship `.github/workflows/android-apk.yml`, which runs on
+**Decision.** Ship the workflow as `docs/android-apk.yml`, which runs on
 `ubuntu-latest` (real JDK 17 + full Android SDK), executes `npm run check`,
 runs `expo prebuild`, then `./gradlew assembleRelease` and uploads the APK.
+It lives in `docs/` rather than `.github/workflows/` because the same missing
+`workflows` scope blocks *committing* it there: an agent cannot publish a
+workflow file at all. The owner pastes it into the Actions editor once, after
+which it runs from the repository like any other workflow.
 `expo-doctor` reports 18/20 checks passing locally; the two failures are Expo
 API network calls, not project faults — evidence the prebuild will succeed.
 

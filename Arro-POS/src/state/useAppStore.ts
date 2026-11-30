@@ -7,7 +7,7 @@
 
 import { create } from 'zustand';
 import { getDatabase } from '../db';
-import { getBusiness, listCategories, listProducts, updateBusiness, type ProductQuery } from '../db/repositories';
+import { getBusiness, listCategories, listProducts, setActiveBusiness, updateBusiness, type ProductQuery } from '../db/repositories';
 import type { Business, Category, Product } from '../core/types';
 import type { CartLine } from '../core/cart';
 import { uuid } from '../lib/format';
@@ -40,6 +40,8 @@ interface AppState {
   reloadCatalog: (query?: Omit<ProductQuery, 'businessId'>) => Promise<void>;
   reloadCategories: () => Promise<void>;
   setLanguage: (code: string) => Promise<void>;
+  /** Switches the open shop and reloads everything scoped to it. */
+  switchBusiness: (id: string) => Promise<void>;
   bumpHome: () => void;
   // cart actions
   addLine: (product: Product, qtyMilli?: number) => void;
@@ -102,6 +104,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     const db = await getDatabase();
     const business = await getBusiness(db);
     set({ business });
+  },
+
+  switchBusiness: async (id) => {
+    const db = await getDatabase();
+    await setActiveBusiness(db, id);
+    // The cart belonged to the shop being left, so it must not follow.
+    set({ cart: { ...emptyCart }, products: [], categories: [] });
+    await get().reloadBusiness();
+    await get().reloadCategories();
+    await get().reloadCatalog();
+    set((st) => ({ homeRefresh: st.homeRefresh + 1 }));
   },
 
   reloadCatalog: async (query) => {

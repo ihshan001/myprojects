@@ -46,9 +46,72 @@ function toBusiness(r: BusinessRow): Business {
   };
 }
 
+/**
+ * Which shop is open. Stored as a setting so it survives restarts; when it is
+ * unset, or points at a shop that has been deleted, the first shop is used so an
+ * existing install keeps working untouched.
+ */
+const ACTIVE_BUSINESS_KEY = 'active_business_id';
+
 export async function getBusiness(db: Database): Promise<Business | null> {
+  const active = await db.get<{ value_json: string }>(
+    'SELECT value_json FROM setting WHERE key = ?', ACTIVE_BUSINESS_KEY,
+  );
+  if (active?.value_json) {
+    const chosen = await db.get<BusinessRow>('SELECT * FROM business WHERE id = ?', active.value_json);
+    if (chosen) return toBusiness(chosen);
+  }
   const row = await db.get<BusinessRow>('SELECT * FROM business ORDER BY created_at LIMIT 1');
   return row ? toBusiness(row) : null;
+}
+
+/** Every shop on this device, oldest first. */
+export async function listBusinesses(db: Database): Promise<Business[]> {
+  const rows = await db.all<BusinessRow>('SELECT * FROM business ORDER BY created_at');
+  return rows.map(toBusiness);
+}
+
+/** Switches the open shop. Callers must reload the store afterwards. */
+export async function setActiveBusiness(db: Database, id: string): Promise<void> {
+  await db.run(
+    `INSERT INTO setting (key, value_json) VALUES (?, ?)
+     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`,
+    [ACTIVE_BUSINESS_KEY, id],
+  );
+}
+
+/**
+ * Removing a shop deletes its own rows and nothing else. Refuses the last shop
+ * (the app has no meaningful empty state) and the shop currently open.
+ *
+ * The 30 tables carrying `business_id` are discovered from the schema rather
+ * than hard-coded, because a list written into this file would silently skip
+ * tables added by later migrations and leave orphaned rows behind. Child rows
+ * that inherit the shop through a parent (sale_item through sale, for example)
+ * are removed by the parents' own delete rules first.
+ */
+export async function deleteBusiness(db: Database, id: string): Promise<{ ok: boolean; reason?: 'last' | 'active' }> {
+  const all = await listBusinesses(db);
+  if (all.length <= 1) return { ok: false, reason: 'last' };
+  const active = await getBusiness(db);
+  if (active?.id === id) return { ok: false, reason: 'active' };
+
+  const owned = await db.all<{ name: string }>(
+    `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`,
+  );
+  const withBusinessId: string[] = [];
+  for (const { name } of owned) {
+    const cols = await db.all<{ name: string }>(`PRAGMA table_info('${name}')`);
+    if (cols.some((c) => c.name === 'business_id')) withBusinessId.push(name);
+  }
+
+  await db.transaction(async (tx) => {
+    for (const t of withBusinessId) {
+      await tx.run(`DELETE FROM "${t}" WHERE business_id = ?`, id);
+    }
+    await tx.run('DELETE FROM business WHERE id = ?', id);
+  });
+  return { ok: true };
 }
 
 export async function createBusiness(db: Database, input: Partial<Business> & { name: string }): Promise<Business> {

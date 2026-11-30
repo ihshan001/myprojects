@@ -26,6 +26,8 @@
     "src/db/repositories/stock.ts",
     "src/db/repositories/backoffice.ts",
     "src/lib/pin.ts",
-    "src/lib/runAction.ts"
+    "src/lib/runAction.ts",
+    "src/lib/labels.ts",
+    "src/lib/geo.ts"
   ]
 }
