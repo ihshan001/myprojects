@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDatabase } from '../../src/db';
 import { daySummary } from '../../src/db/repositories';
-import { endOfDayIso, startOfDayIso } from '../../src/lib/format';
+import { endOfDayIso, parseLocalDay, startOfDayIso } from '../../src/lib/format';
 import { closeDay, getDayClosing, type DayClosing } from '../../src/db/repositories/operations';
 import { formatMoney, parseMoney } from '../../src/core/money';
 import { useAppStore } from '../../src/state/useAppStore';
@@ -47,7 +47,8 @@ export default function ClosingScreen() {
     const db = await getDatabase();
     // Expected cash is what the day actually collected, not what it billed -
     // credit sales put nothing in the till.
-    const summary = await daySummary(db, business.id, startOfDayIso(new Date(day)), endOfDayIso(new Date(day)));
+    const localDay = parseLocalDay(day);
+    const summary = await daySummary(db, business.id, startOfDayIso(localDay), endOfDayIso(localDay));
     setExpected(summary.collectedMinor);
     setSales(summary.salesCount);
 

@@ -86,3 +86,17 @@ export function whatsappNumber(phone: string | null | undefined, defaultCountry 
   if (digits.length === 9 && !digits.startsWith(defaultCountry)) digits = defaultCountry + digits;
   return digits;
 }
+
+/**
+ * Parse a YYYY-MM-DD as a LOCAL calendar day.
+ *
+ * `new Date('2026-11-30')` is parsed as UTC midnight, which in any timezone
+ * behind UTC (or ahead of it, near the end of a month) resolves to a different
+ * calendar day entirely. Constructing from the parts keeps the day the user
+ * meant - verified: in New York, the UTC parse lands on Nov 29 at 19:00.
+ */
+export function parseLocalDay(day: string): Date {
+  const [y, m, d] = day.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return new Date(day);
+  return new Date(y, m - 1, d);
+}
