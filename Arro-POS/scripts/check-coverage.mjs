@@ -28,6 +28,7 @@ const sources = ['README.md', 'docs/reference-analysis.md'];
 let failures = 0;
 for (const file of sources) {
   const text = readFileSync(file, 'utf8');
+  // Accept the phrase anywhere, including inside a markdown table cell.
   if (!text.includes(expect)) {
     console.error(`${file}: does not state the current coverage (expected "${expect}")`);
     failures += 1;

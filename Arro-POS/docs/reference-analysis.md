@@ -61,15 +61,14 @@ first principles (see `docs/decisions.md`).
 ## 3. Screen inventory and coverage
 
 The reference exposes **146 screens** (extracted from the Hermes bytecode route
-table, `/home/user/apkwork/routes.txt` in the analysis workspace). Arro POS
-implements **22 of them fully** and covers the job of **28 more** through a
-different screen. **96 are not built.**
+table). Arro POS implements **62 of them as real screens** and covers the job of
+**26 more** through a different screen. **58 are still not built.**
 
 | | Count | Share |
 | --- | ---: | ---: |
-| Implemented as its own screen | 22 | 15% |
-| Job doable, but through another screen with less depth | 28 | 19% |
-| Not implemented | 96 | 66% |
+| Implemented as its own screen — 62 built / 26 partial / 58 not built | 62 | 42% |
+| Job doable, but through another screen with less depth | 26 | 18% |
+| Not implemented | 58 | 40% |
 
 ### 3.0 Coverage ledger
 
@@ -80,25 +79,26 @@ route table.
 | Area | Reference | Built | Partial | Not built |
 | --- | ---: | ---: | ---: | ---: |
 | Billing & sales | 17 | 7 | 7 | 3 |
-| Catalogue & stock | 21 | 5 | 7 | 9 |
-| Customers & dues | 8 | 1 | 2 | 5 |
-| Purchasing | 11 | 0 | 0 | 11 |
-| Documents | 12 | 0 | 2 | 10 |
-| Reports & accounting | 12 | 1 | 2 | 9 |
+| Catalogue & stock | 21 | 11 | 7 | 3 |
+| Customers & dues | 8 | 4 | 2 | 2 |
+| Purchasing | 11 | 8 | 0 | 3 |
+| Documents | 12 | 10 | 1 | 1 |
+| Reports & accounting | 12 | 6 | 1 | 5 |
 | Tax / e-invoicing | 6 | 0 | 0 | 6 |
-| Printing & hardware | 10 | 0 | 1 | 9 |
-| Staff & access | 6 | 0 | 0 | 6 |
-| Business & settings | 18 | 5 | 6 | 7 |
-| Integrations & cloud | 12 | 0 | 1 | 11 |
+| Printing & hardware | 10 | 0 | 5 | 5 |
+| Staff & access | 6 | 2 | 0 | 4 |
+| Business & settings | 18 | 9 | 3 | 6 |
+| Integrations & cloud | 12 | 2 | 0 | 10 |
 | Commercial & misc | 13 | 3 | 0 | 10 |
-| **Total** | **146** | **22** | **28** | **96** |
+| **Total** | **146** | **62** | **26** | **58** |
 
-**What this means.** Arro POS is a working billing counter, not a clone. A shop
-can sell, take cash or credit, print/share, chase dues, track stock and read
-today's numbers. It cannot buy stock, count stock, quote, deliver on challans,
-run a loyalty scheme, manage staff, sync between devices, or file any tax
-return. The reference is a full ERP for several markets (India GST, Malaysia
-MyInvois, Saudi ZATCA); that footprint was never in scope.
+**What is still missing** (the honest remainder): online/marketplace and sync
+(storefront, Shopify/Woo/Amazon import, Google Sheets, CA portal, join-by-token),
+paid-tier screens (pro, subscription, addon, refer, account), multi-business,
+app lock/auth, distributors, print labels and ESC/POS hardware transports,
+scales, advanced scanner config, shop location, custom fields UI, diagnostics,
+help/support, and the GST/MyInvois/ZATCA tax APIs (these are per-country e-invoice
+rails; Arro computes local VAT instead — see `/tax`).
 
 ### 3.1 Billing core — implemented
 ### 3.1 Billing core — implemented

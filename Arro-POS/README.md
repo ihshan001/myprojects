@@ -11,11 +11,14 @@ Arro POS is an independent implementation of the **daily billing workflow** of
 the reference Khazana POS app (v3.7.0), under its own name, brand, code and
 copy. LKR (`Rs`) is the default currency.
 
-It is **not a full clone of Khazana.** Of the reference's 146 screens: 22 built / 28 partial / 96 not built. 22 of them are real screens; the rest are
+It is **not a full clone of Khazana.** Of the reference's 146 screens: 62 built / 26 partial / 58 not built. 62 of them are real screens; the rest are
 covered indirectly or absent. What exists is the counter loop (bill → take payment →
 print or share → chase dues → close the day) plus the catalogue, stock and
-reporting around it. Procurement, stocktake, estimates/challans, offers, staff,
-multi-user and sync are **not built**. See
+reporting around it. Procurement, stocktake, batches/expiry, estimates/challans, offers, staff,
+loyalty, tax returns, accounting and templates **are built**. Still absent:
+multi-device sync, online storefronts and marketplace imports, multi-business,
+app lock/auth, ESC/POS hardware transports, label printing and per-country
+e-invoice APIs (MyInvois / ZATCA / GSTR). See
 [`docs/reference-analysis.md`](docs/reference-analysis.md#3-coverage-ledger)
 for the screen-by-screen ledger.
 
