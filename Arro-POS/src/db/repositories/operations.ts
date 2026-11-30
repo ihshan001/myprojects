@@ -440,3 +440,47 @@ export async function runDiagnostics(db: Database, businessId: string): Promise<
 }
 
 export type { Business };
+
+// ----------------------------------------------------- approval-gated policy
+
+/**
+ * The largest discount a cashier may give without the owner signing off.
+ * Stored as a setting so it can change without a migration; returns 0 when
+ * unset, which means every discount needs approval — a safe default.
+ */
+export async function readDiscountThreshold(db: Database): Promise<number> {
+  const row = await db.get<{ value_json: string }>(
+    "SELECT value_json FROM setting WHERE key = 'discount_threshold_minor'",
+  );
+  const n = Number(row?.value_json ?? 0);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+
+export async function writeDiscountThreshold(db: Database, minor: number): Promise<void> {
+  await db.run(
+    `INSERT INTO setting (key, value_json) VALUES ('discount_threshold_minor', ?)
+     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`,
+    String(Math.max(0, Math.round(minor))),
+  );
+}
+
+/**
+ * Whether this discount may be taken without a second pair of eyes. The caller
+ * is expected to raise an approval request and block the sale when this is
+ * false — the threshold does nothing on its own.
+ */
+export async function discountNeedsApproval(
+  db: Database,
+  discountMinor: number,
+  subtotalMinor: number,
+): Promise<boolean> {
+  if (discountMinor <= 0) return false;
+  const threshold = await readDiscountThreshold(db);
+  if (threshold === 0) return discountMinor > 0;
+  // Approve if EITHER limit is broken. Using && here would let a 30% discount
+  // through on a small bill simply because the rupee amount was under the
+  // threshold - which is exactly how a cashier would under-ring a sale.
+  // The share test also catches the "small bill, huge percentage" case a
+  // fixed rupee threshold always misses.
+  return discountMinor > threshold || (subtotalMinor > 0 && discountMinor > subtotalMinor * 0.05);
+}

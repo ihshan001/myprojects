@@ -20,6 +20,7 @@ import { Badge, Button, Card, IconButton, Row, Screen, TextButton } from '../src
 import { radius, spacing, useTheme } from '../src/theme';
 import type { PaymentMethod } from '../src/core/types';
 
+import { discountNeedsApproval, requestApproval } from '../src/db/repositories/operations';
 /** Sri Lankan cash transactions round to the nearest Rs 5 (500 minor units). */
 const CASH_STEP_MINOR = 500;
 
@@ -108,6 +109,26 @@ export default function PaymentScreen() {
       } else {
         payments = [{ method, amountMinor: grandTotal }];
       }
+      // A discount above the shop's threshold needs the owner's sign-off.
+      // This is the only place a discount becomes real, so it is the right
+      // place to stop: raising the request and refusing the sale together
+      // means a cashier cannot quietly under-ring a bill.
+      const subtotal = cart.lines.reduce(
+        (sum, l) => sum + Math.round((l.unitPriceMinor * l.qtyMilli) / 1000), 0,
+      );
+      if (await discountNeedsApproval(db, cart.billDiscountMinor, subtotal)) {
+        await requestApproval(db, {
+          businessId: business.id,
+          kind: 'discount',
+          amountMinor: cart.billDiscountMinor,
+          summary: `${formatMoney(cart.billDiscountMinor, currency)} discount needs approval`,
+          requestedBy: 'Counter',
+        });
+        setError(t('payment.discountNeedsApproval'));
+        setSaving(false);
+        return;
+      }
+
       const sale = await createSale(db, {
         businessId: business.id,
         customerId: cart.customerId,
