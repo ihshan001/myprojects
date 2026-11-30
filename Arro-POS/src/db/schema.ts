@@ -4,7 +4,7 @@
  * so the exact same SQL executes on every platform.
  */
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export const MIGRATIONS: { version: number; statements: string[] }[] = [
   {
@@ -486,6 +486,37 @@ export const MIGRATIONS: { version: number; statements: string[] }[] = [
       ,`CREATE INDEX IF NOT EXISTS idx_service_business ON service(business_id, active);`
       ,`CREATE INDEX IF NOT EXISTS idx_approval_status ON approval(business_id, status);`
       ,`CREATE INDEX IF NOT EXISTS idx_distributor_business ON distributor(business_id, active);`
+    ],
+  },
+  {
+    // v7 — reconciling against a bank statement, and moving a balance from one
+    // party to another. Both were listed as separate screens; both are real and
+    // both need somewhere to put their rows.
+    version: 7,
+    statements: [
+      // One line from a bank or cash statement, with the cash_movement it was
+      // matched to. matched_movement_id stays NULL until a human or an exact
+      // amount match pairs them, so an unmatched line is visible rather than
+      // silently assumed correct.
+      `CREATE TABLE IF NOT EXISTS statement_line (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL,
+        account_id TEXT NOT NULL, on_date TEXT NOT NULL,
+        description TEXT, amount_minor INTEGER NOT NULL,
+        matched_movement_id TEXT, created_at TEXT NOT NULL
+      );`,
+
+      // A balance moved between two parties: supplier debt paid out of a
+      // customer's advance, say. Recording it stops the two ledgers from each
+      // claiming the money was settled in cash.
+      `CREATE TABLE IF NOT EXISTS party_transfer (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL,
+        from_type TEXT NOT NULL, from_id TEXT NOT NULL,
+        to_type TEXT NOT NULL, to_id TEXT NOT NULL,
+        amount_minor INTEGER NOT NULL, note TEXT, created_at TEXT NOT NULL
+      );`,
+
+      `CREATE INDEX IF NOT EXISTS idx_statement_account ON statement_line(account_id, on_date);`,
+      `CREATE INDEX IF NOT EXISTS idx_partytransfer_business ON party_transfer(business_id, created_at);`,
     ],
   },
 ];

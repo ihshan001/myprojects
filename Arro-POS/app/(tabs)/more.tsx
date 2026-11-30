@@ -73,6 +73,8 @@ const groups: { title: string; items: { key: string; icon: string; href: string 
       { key: 'stockHistory', icon: 'time-outline', href: '/stock-history' },
       { key: 'purchaseReturn', icon: 'return-down-back-outline', href: '/purchase-return' },
       { key: 'places', icon: 'location-outline', href: '/settings-places' },
+      { key: 'bankRec', icon: 'git-compare-outline', href: '/bank-rec' },
+      { key: 'partyTransfer', icon: 'swap-horizontal-outline', href: '/party-transfer' },
       { key: 'cashBank', icon: 'wallet-outline', href: '/cash-bank' },
       { key: 'services', icon: 'construct-outline', href: '/services' },
       { key: 'distributors', icon: 'people-circle-outline', href: '/distributors' },

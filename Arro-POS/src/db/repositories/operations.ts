@@ -616,3 +616,185 @@ export async function partyBalances(db: Database, businessId: string): Promise<P
   }
   return out;
 }
+
+/* ------------------------------------------------------------------ *
+ * Bank reconciliation
+ * ------------------------------------------------------------------ */
+
+export interface StatementLine {
+  id: string;
+  accountId: string;
+  onDate: string;
+  description: string | null;
+  amountMinor: number; // signed: + money in, - money out
+  matchedMovementId: string | null;
+}
+
+/**
+ * Reconcile a bank statement against cash movements.
+ *
+ * The point is to find the gap between what the bank says and what the books
+ * say, not to make the gap disappear. Auto-matching only pairs a line when the
+ * amount matches exactly and the movement is unused and on the same account;
+ * anything ambiguous is left for a human, which is the honest behaviour.
+ */
+export async function matchStatementLine(
+  db: Database,
+  input: { businessId: string; accountId: string; onDate: string; description?: string | null; amountMinor: number; statementLineId?: string },
+): Promise<{ id: string; matchedMovementId: string | null }> {
+  const signed = Math.round(input.amountMinor);
+  const lineId = input.statementLineId ?? uuid();
+
+  if (input.statementLineId) {
+    await db.run(
+      `UPDATE statement_line SET on_date = ?, description = ?, amount_minor = ? WHERE id = ?`,
+      [input.onDate, input.description ?? null, signed, lineId],
+    );
+  } else {
+    await db.run(
+      `INSERT INTO statement_line (id, business_id, account_id, on_date, description, amount_minor, matched_movement_id, created_at)
+       VALUES (?,?,?,?,?,?,NULL,?)`,
+      [lineId, input.businessId, input.accountId, input.onDate, input.description ?? null, signed, dt()],
+    );
+  }
+
+  const direction = signed >= 0 ? 'in' : 'out';
+  const candidate = await db.get<{ id: string }>(
+    `SELECT m.id FROM cash_movement m
+     WHERE m.business_id = ? AND m.account_id = ? AND m.direction = ? AND m.amount_minor = ?
+       AND NOT EXISTS (SELECT 1 FROM statement_line s WHERE s.matched_movement_id = m.id)
+     ORDER BY m.created_at LIMIT 1`,
+    [input.businessId, input.accountId, direction, Math.abs(signed)],
+  );
+
+  if (!candidate) return { id: lineId, matchedMovementId: null };
+  await db.run('UPDATE statement_line SET matched_movement_id = ? WHERE id = ?', [candidate.id, lineId]);
+  return { id: lineId, matchedMovementId: candidate.id };
+}
+
+export async function unmatchStatementLine(db: Database, lineId: string): Promise<void> {
+  await db.run('UPDATE statement_line SET matched_movement_id = NULL WHERE id = ?', lineId);
+}
+
+export async function listStatementLines(db: Database, businessId: string, accountId: string): Promise<StatementLine[]> {
+  const rows = await db.all<{
+    id: string; account_id: string; on_date: string; description: string | null;
+    amount_minor: number; matched_movement_id: string | null;
+  }>(
+    'SELECT * FROM statement_line WHERE business_id = ? AND account_id = ? ORDER BY on_date DESC, created_at DESC',
+    [businessId, accountId],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    accountId: r.account_id,
+    onDate: r.on_date,
+    description: r.description,
+    amountMinor: r.amount_minor,
+    matchedMovementId: r.matched_movement_id,
+  }));
+}
+
+/** Statement total minus book total. Zero means the two agree. */
+export async function reconciliationGap(db: Database, businessId: string, accountId: string): Promise<{ statementMinor: number; bookMinor: number; gapMinor: number; unmatched: number }> {
+  const s = await db.get<{ v: number | null; n: number | null }>(
+    'SELECT SUM(amount_minor) AS v, SUM(CASE WHEN matched_movement_id IS NULL THEN 1 ELSE 0 END) AS n FROM statement_line WHERE business_id = ? AND account_id = ?',
+    [businessId, accountId],
+  );
+  const b = await db.get<{ v: number | null }>(
+    `SELECT SUM(CASE WHEN direction = 'in' THEN amount_minor ELSE -amount_minor END) AS v
+     FROM cash_movement WHERE business_id = ? AND account_id = ?`,
+    [businessId, accountId],
+  );
+  const statementMinor = s?.v ?? 0;
+  const bookMinor = b?.v ?? 0;
+  return { statementMinor, bookMinor, gapMinor: statementMinor - bookMinor, unmatched: s?.n ?? 0 };
+}
+
+/* ------------------------------------------------------------------ *
+ * Party transfer
+ * ------------------------------------------------------------------ */
+
+/**
+ * Offset one party's balance against another's - a contra settlement.
+ *
+ * A customer owes us, and we owe a supplier. Rather than the customer paying
+ * cash that we then hand over, the two obligations cancel: BOTH balances fall
+ * by the same amount. My first version added the amount to the destination,
+ * which turned a settlement into a payment nobody made; the test caught it.
+ *
+ * This does not pretend cash moved. If cash did move, record a cash movement.
+ */
+export async function transferPartyBalance(
+  db: Database,
+  input: {
+    businessId: string;
+    fromType: 'customer' | 'supplier';
+    fromId: string;
+    toType: 'customer' | 'supplier';
+    toId: string;
+    amountMinor: number;
+    note?: string | null;
+  },
+): Promise<{ id: string; amountMinor: number }> {
+  const amount = Math.round(input.amountMinor);
+  if (amount <= 0) throw new Error('Amount must be greater than zero');
+  if (input.fromType === input.toType && input.fromId === input.toId) {
+    throw new Error('Cannot transfer a balance to itself');
+  }
+
+  const fromTable = input.fromType === 'customer' ? 'customer' : 'supplier';
+  const toTable = input.toType === 'customer' ? 'customer' : 'supplier';
+  const from = await db.get<{ balance_minor: number | null }>(`SELECT balance_minor FROM ${fromTable} WHERE id = ?`, input.fromId);
+  const to = await db.get<{ balance_minor: number | null }>(`SELECT balance_minor FROM ${toTable} WHERE id = ?`, input.toId);
+  if (!from || !to) throw new Error('Party not found');
+
+  const id = uuid();
+  await db.transaction(async (tx) => {
+    // Both sides fall: a receivable and a payable cancelling each other out.
+    await tx.run(`UPDATE ${fromTable} SET balance_minor = COALESCE(balance_minor,0) - ? WHERE id = ?`, [amount, input.fromId]);
+    await tx.run(`UPDATE ${toTable} SET balance_minor = COALESCE(balance_minor,0) - ? WHERE id = ?`, [amount, input.toId]);
+    await tx.run(
+      `INSERT INTO party_transfer (id, business_id, from_type, from_id, to_type, to_id, amount_minor, note, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      [id, input.businessId, input.fromType, input.fromId, input.toType, input.toId, amount, input.note ?? null, dt()],
+    );
+  });
+  return { id, amountMinor: amount };
+}
+
+export async function listPartyTransfers(
+  db: Database,
+  businessId: string,
+  limit = 50,
+): Promise<Array<{ id: string; fromType: string; fromName: string | null; toType: string; toName: string | null; amountMinor: number; note: string | null; createdAt: string }>> {
+  const rows = await db.all<{
+    id: string; from_type: string; from_id: string; to_type: string; to_id: string;
+    amount_minor: number; note: string | null; created_at: string;
+  }>(
+    'SELECT * FROM party_transfer WHERE business_id = ? ORDER BY created_at DESC LIMIT ?',
+    [businessId, limit],
+  );
+
+  // Resolve names in separate lookups. Joining customer and supplier with
+  // conditional ON clauses read correctly but returned NULL names, because the
+  // join was silently dropped; two plain queries cannot be ambiguous.
+  const names = new Map<string, string>();
+  for (const type of ['customer', 'supplier'] as const) {
+    const table = type === 'customer' ? 'customer' : 'supplier';
+    const parties = await db.all<{ id: string; name: string }>(
+      `SELECT id, name FROM ${table} WHERE business_id = ?`, businessId,
+    );
+    for (const p of parties) names.set(`${type}:${p.id}`, p.name);
+  }
+
+  return rows.map((r) => ({
+    id: r.id,
+    fromType: r.from_type,
+    fromName: names.get(`${r.from_type}:${r.from_id}`) ?? null,
+    toType: r.to_type,
+    toName: names.get(`${r.to_type}:${r.to_id}`) ?? null,
+    amountMinor: r.amount_minor,
+    note: r.note,
+    createdAt: r.created_at,
+  }));
+}
