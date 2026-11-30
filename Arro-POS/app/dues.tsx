@@ -10,10 +10,11 @@ import { getDatabase } from '../src/db';
 import { agingBuckets, customerDues, recordCustomerPayment } from '../src/db/repositories';
 import { formatMoney, parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import { daysBetween, whatsappNumber } from '../src/lib/format';
 
+import { runAction } from '../src/lib/runAction';
 type DueRow = Awaited<ReturnType<typeof customerDues>>[number];
 
 export default function DuesScreen() {
@@ -28,6 +29,7 @@ export default function DuesScreen() {
   const [paying, setPaying] = useState<DueRow | null>(null);
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -54,13 +56,13 @@ export default function DuesScreen() {
     if (!business || !paying) return;
     const minor = parseMoney(amount);
     if (minor <= 0) return;
-    setBusy(true);
-    const db = await getDatabase();
-    await recordCustomerPayment(db, { businessId: business.id, customerId: paying.id, amountMinor: minor, method: 'cash' });
-    setBusy(false);
-    setPaying(null);
-    setAmount('');
-    await load();
+    await runAction(async () => {
+      const db = await getDatabase();
+      await recordCustomerPayment(db, { businessId: business.id, customerId: paying.id, amountMinor: minor, method: 'cash' });
+      setPaying(null);
+      setAmount('');
+      await load();
+    }, { setBusy, onError: setErr });
   };
 
   return (
@@ -71,6 +73,7 @@ export default function DuesScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + 40 }}>
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ backgroundColor: theme.warningSoft, borderColor: theme.warning, gap: 4 }}>
           <Text style={{ fontSize: 12, fontWeight: '700', color: theme.textSoft }}>{t('dues.total')}</Text>
           <Text style={{ fontSize: 32, fontWeight: '900', color: theme.text, fontVariant: ['tabular-nums'] }}>{formatMoney(total, currency)}</Text>

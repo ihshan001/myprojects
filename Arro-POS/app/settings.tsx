@@ -15,9 +15,10 @@ import { getBusiness, updateBusiness } from '../src/db/repositories';
 import { CURRENCIES } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
 import { LANGUAGES } from '../src/i18n';
-import { Badge, Button, Card, Chip, Divider, Field, IconButton, Row, Screen, SectionTitle } from '../src/ui/components';
+import { Badge, Button, Card, Chip, Divider, ErrorBanner, Field, IconButton, Row, Screen, SectionTitle } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 
+import { runAction } from '../src/lib/runAction';
 export default function SettingsScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -45,6 +46,7 @@ export default function SettingsScreen() {
   const [logoUri, setLogoUri] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const db = await getDatabase();
@@ -71,9 +73,9 @@ export default function SettingsScreen() {
 
   const save = async () => {
     if (!business) return;
-    setBusy(true);
-    const db = await getDatabase();
-    await updateBusiness(db, business.id, {
+    await runAction(async () => {
+      const db = await getDatabase();
+      await updateBusiness(db, business.id, {
       name: name.trim() || business.name,
       legalName: legalName.trim() || undefined,
       address: address.trim() || undefined,
@@ -89,10 +91,10 @@ export default function SettingsScreen() {
       receiptWidth,
       logoUri: logoUri ?? undefined,
     });
-    await reloadBusiness();
-    setBusy(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+      await reloadBusiness();
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    }, { setBusy, onError: setErr });
   };
 
   const pickLogo = async () => {
@@ -124,6 +126,7 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + 90 }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <SectionTitle title={t('settings.business')} icon="storefront-outline" />
         <Card style={{ gap: spacing.md }}>
           <Row gap={12}>

@@ -11,11 +11,12 @@ import {
 } from '../src/db/repositories/stock';
 import { parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, EmptyState, IconButton, Row, Screen } from '../src/ui/components';
+import { Badge, Button, Card, EmptyState, ErrorBanner, IconButton, Row, Screen } from '../src/ui/components';
 import { radius, spacing, useTheme } from '../src/theme';
 import { formatDate } from '../src/lib/format';
 import type { Stocktake, StocktakeItem } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 export default function StocktakeScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function StocktakeScreen() {
   const [active, setActive] = useState<Stocktake | null>(null);
   const [items, setItems] = useState<StocktakeItem[]>([]);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -74,18 +76,13 @@ export default function StocktakeScreen() {
         { text: t('action.cancel'), style: 'cancel' },
         {
           text: t('stocktake.post'),
-          onPress: () => void (async () => {
-            setBusy(true);
-            try {
-              const db = await getDatabase();
-              await postStocktake(db, active.id, 'Owner');
-              setActive(null);
-              setItems([]);
-              await load();
-            } finally {
-              setBusy(false);
-            }
-          })(),
+          onPress: () => void runAction(async () => {
+            const db = await getDatabase();
+            await postStocktake(db, active.id, 'Owner');
+            setActive(null);
+            setItems([]);
+            await load();
+          }, { setBusy, onError: setErr }),
         },
       ],
     );
@@ -102,6 +99,7 @@ export default function StocktakeScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + 110 }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         {active ? (
           <>
             <Card style={{ gap: 6 }}>

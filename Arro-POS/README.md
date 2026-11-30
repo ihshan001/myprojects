@@ -206,6 +206,8 @@ included.
 Every screen that writes to the database goes through `src/lib/runAction`, which
 guarantees the busy flag clears and the error reaches the cashier as an
 `ErrorBanner`. A SQLite constraint used to be able to leave a button spinning
-forever with no message; a check in `npm run check` now fails the build if a
-write path grows back without it.
+forever with no message, on operations that move money and stock: returns,
+voids, goods receipt, stocktake posting, customer payments, PIN setup. All 24
+screens that write are converted, and `scripts/check-write-paths.mjs` runs inside
+`npm run check` so a new screen cannot reintroduce the bug.
 

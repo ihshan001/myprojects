@@ -9,11 +9,12 @@ import { getDatabase } from '../src/db';
 import { addExpense, deleteExpense, listExpenses } from '../src/db/repositories';
 import { formatMoney, parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import { formatDate } from '../src/lib/format';
 import type { Expense } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 export default function ExpensesScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function ExpensesScreen() {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [category, setCategory] = useState('Supplies');
+  const [err, setErr] = useState<string | null>(null);
 
   const { from, to } = useMemo(() => {
     const f = new Date();
@@ -44,11 +46,13 @@ export default function ExpensesScreen() {
     if (!business) return;
     const minor = parseMoney(amount);
     if (minor <= 0) return;
-    const db = await getDatabase();
-    await addExpense(db, { businessId: business.id, category, amountMinor: minor, note: note || undefined, expenseDate: new Date().toISOString().slice(0, 10) });
-    setAmount('');
-    setNote('');
-    await load();
+    await runAction(async () => {
+      const db = await getDatabase();
+      await addExpense(db, { businessId: business.id, category, amountMinor: minor, note: note || undefined, expenseDate: new Date().toISOString().slice(0, 10) });
+      setAmount('');
+      setNote('');
+      await load();
+    }, { onError: setErr });
   };
 
   return (
@@ -58,6 +62,7 @@ export default function ExpensesScreen() {
         <Text style={{ fontSize: 20, fontWeight: '900', color: theme.text, flex: 1 }}>{t('home.expenses')}</Text>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 12 }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 10 }}>
           <Field label={t('common.amount')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
           <Field label={t('common.notes')} value={note} onChangeText={setNote} />
@@ -77,11 +82,11 @@ export default function ExpensesScreen() {
                 <Text style={{ fontSize: 11, color: theme.textMuted }}>{formatDate(e.expenseDate)} · {e.note ?? '—'}</Text>
               </View>
               <Text style={{ fontSize: 14, fontWeight: '800', color: theme.danger }}>−{formatMoney(e.amountMinor, currency)}</Text>
-              <IconButton icon="trash-outline" size={16} tone="danger" onPress={() => void (async () => {
+              <IconButton icon="trash-outline" size={16} tone="danger" onPress={() => void runAction(async () => {
                 const db = await getDatabase();
                 await deleteExpense(db, e.id);
                 await load();
-              })()} />
+              }, { onError: setErr })} />
             </Row>
           </Card>
         ))}

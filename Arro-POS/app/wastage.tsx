@@ -10,11 +10,12 @@ import { listWastage, recordWastage } from '../src/db/repositories/stock';
 import { listProducts } from '../src/db/repositories';
 import { formatMoney, parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../src/ui/components';
+import { Button, Card, Chip, EmptyState, ErrorBanner, Field, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import { formatDate } from '../src/lib/format';
 import type { Product, Wastage } from '../src/core/types';
 
+import { runAction } from '../src/lib/runAction';
 const REASONS = ['expired', 'damaged', 'stolen', 'other'];
 
 export default function WastageScreen() {
@@ -31,6 +32,7 @@ export default function WastageScreen() {
   const [qty, setQty] = useState('');
   const [reason, setReason] = useState('expired');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -46,8 +48,7 @@ export default function WastageScreen() {
 
   const submit = async () => {
     if (!business || !product || !qty) return;
-    setBusy(true);
-    try {
+    await runAction(async () => {
       const db = await getDatabase();
       const qtyMilli = Math.round(parseMoney(qty) * 1000);
       await recordWastage(db, {
@@ -56,9 +57,7 @@ export default function WastageScreen() {
       });
       setQty(''); setProductId(null);
       await load();
-    } finally {
-      setBusy(false);
-    }
+    }, { setBusy, onError: setErr });
   };
 
   return (
@@ -69,6 +68,7 @@ export default function WastageScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 10, paddingBottom: insets.bottom + spacing.lg }} keyboardShouldPersistTaps="handled">
+        <ErrorBanner message={err} onDismiss={() => setErr(null)} dismissLabel={t('ui.dismiss')} />
         <Card style={{ gap: 4 }}>
           <Text style={{ fontSize: 12, color: theme.textMuted }}>{t('wastage.totalLoss')}</Text>
           <Text style={{ fontSize: 24, fontWeight: '900', color: totalLoss > 0 ? theme.danger : theme.text, fontVariant: ['tabular-nums'] }}>
