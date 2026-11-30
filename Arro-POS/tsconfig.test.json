@@ -18,6 +18,7 @@
     "src/core/**/*.ts",
     "src/db/schema.ts",
     "src/db/index.ts",
+    "src/db/backup.ts",
     "src/db/repositories.ts",
     "src/lib/format.ts"
   ]

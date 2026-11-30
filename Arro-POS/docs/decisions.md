@@ -221,7 +221,7 @@ before the assertions run. The database suites implement the app's own
 repositories are exercised for real — no ORM mocks, no native toolchain.
 
 **Consequences.**
-- ~4 seconds for 45 tests.
+- ~4 seconds for 50 tests.
 - A bad column name or aggregate fails in CI rather than on a customer's phone.
 - Behaviour that needs a device (camera, printing, share sheet) is verified
   manually; that boundary is explicit.

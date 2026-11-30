@@ -21,11 +21,23 @@ compiler. No schema changes; existing databases are unaffected.
   rendered Arabic text left-to-right. The document `dir`/`lang` are now set on
   web; native keeps the existing `I18nManager` path.
 
+- **Restore could destroy all data.** `app/backup.tsx` cleared every table and
+  re-opened the connection *before* inserting a single row, and did the inserts
+  outside a transaction (the schema has no foreign keys). One malformed or
+  truncated row therefore emptied the shop with no way back — verified against
+  a real SQLite database before fixing. Restore now validates the whole file
+  (format, version, table names, column names, no nested values) while the
+  existing data is still untouched, then deletes and re-inserts inside one
+  transaction, so any failure rolls back to the previous contents. The logic
+  moved out of the screen into `src/db/backup.ts` with 5 tests, including the
+  rollback case.
+
 ### Changed
 - Dead code removed across 30 files: 28 unused import specifiers, 6 unused
   locals, 2 unused type aliases and 2 unused helpers. `noUnusedLocals` is now
   enabled in `tsconfig.json` so this cannot regress. Added
   `scripts/clean-unused.mjs` to automate the import half of that pass.
+- Test count 44 → 50 (rounding + backup safety).
 
 ## [1.0.0] — 2026-11-30
 

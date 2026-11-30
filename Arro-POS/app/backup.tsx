@@ -12,13 +12,12 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Ionicons } from '@expo/vector-icons';
-import { getDatabase, resetDatabase } from '../src/db';
+import { getDatabase } from '../src/db';
+import { exportBackup, importBackup, validateBackup } from '../src/db/backup';
 import { useAppStore } from '../src/state/useAppStore';
 import { Badge, Button, Card, IconButton, Row, Screen } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 import { nowIso } from '../src/lib/format';
-
-const TABLES = ['business', 'category', 'product', 'customer', 'sale', 'sale_item', 'payment', 'stock_movement', 'expense', 'contact_payment', 'supplier', 'held_bill', 'activity_log', 'setting'];
 
 export default function BackupScreen() {
   const theme = useTheme();
@@ -36,10 +35,7 @@ export default function BackupScreen() {
     setBusy(true);
     try {
       const db = await getDatabase();
-      const payload: Record<string, unknown> = { format: 'arro-pos-backup', version: 1, exportedAt: nowIso() };
-      for (const table of TABLES) {
-        payload[table] = await db.all(`SELECT * FROM ${table}`);
-      }
+      const payload = await exportBackup(db, nowIso());
       const json = JSON.stringify(payload, null, 2);
       const name = `arro-pos-backup-${new Date().toISOString().slice(0, 10)}.json`;
       if (Platform.OS === 'web') {
@@ -79,22 +75,17 @@ export default function BackupScreen() {
         ? await (await fetch(asset.uri)).text()
         : await new FileSystem.File(asset.uri).text();
       const data = JSON.parse(text) as Record<string, unknown>;
-      if (data.format !== 'arro-pos-backup') {
+      const db = await getDatabase();
+      // Validate first so a wrong or damaged file is refused before anything is
+      // touched; importBackup() then swaps the contents in one transaction.
+      try {
+        await validateBackup(db, data);
+      } catch {
         setStatus(t('export.invalid'));
         setBusy(false);
         return;
       }
-      await resetDatabase();
-      const db = await getDatabase();
-      for (const table of TABLES) {
-        const rows = data[table];
-        if (!Array.isArray(rows) || rows.length === 0) continue;
-        for (const row of rows as Record<string, unknown>[]) {
-          const keys = Object.keys(row);
-          const sql = `INSERT OR REPLACE INTO ${table} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`;
-          await db.run(sql, keys.map((k) => (row[k] === null || row[k] === undefined ? null : (row[k] as string | number))));
-        }
-      }
+      await importBackup(db, data);
       await reloadBusiness();
       await reloadCategories();
       await reloadCatalog();
