@@ -1042,6 +1042,22 @@ export const en = {
   'stockHistory.kind.void': 'Voided sale',
   'stockHistory.kind.product': 'Product change',
   'menu.stockHistory': 'Stock history',
+  'purchaseReturn.title': 'Return to supplier',
+  'purchaseReturn.supplier': 'Which supplier',
+  'purchaseReturn.product': 'What are you returning',
+  'purchaseReturn.choose': 'Choose',
+  'purchaseReturn.qty': 'Quantity to return',
+  'purchaseReturn.inStock': '{{n}} in stock right now',
+  'purchaseReturn.reason': 'Reason',
+  'purchaseReturn.reasonPlaceholder': 'Damaged in transit',
+  'purchaseReturn.refund': 'Credit from supplier',
+  'purchaseReturn.submit': 'Record the return',
+  'purchaseReturn.done': 'Return {{number}} recorded. Stock and supplier balance updated.',
+  'purchaseReturn.pickProduct': 'Choose the product you are returning.',
+  'purchaseReturn.qtyRequired': 'Enter a quantity greater than zero.',
+  'purchaseReturn.notEnough': 'You only have {{have}} in stock.',
+  'purchaseReturn.note': 'The stock leaves the shelf and the amount you owe that supplier drops in the same step.',
+  'menu.purchaseReturn': 'Return to supplier',
 } as const;
 
 export type TranslationKey = keyof typeof en;

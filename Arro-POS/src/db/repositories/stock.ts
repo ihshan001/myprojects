@@ -331,3 +331,64 @@ export async function markSerialSold(
     [saleId, dt(), businessId, serial],
   );
 }
+
+// ------------------------------------------------------- supplier returns
+
+/**
+ * Returning goods to a supplier. The stock physically leaves the shop, so the
+ * movement must be recorded as well as the paperwork — otherwise the shelf and
+ * the system disagree within a week.
+ *
+ * The return also reduces what is owed to that supplier, because you are not
+ * going to pay for goods you sent back.
+ */
+export async function createPurchaseReturn(
+  db: Database,
+  input: {
+    businessId: string;
+    supplierId?: string | null;
+    purchaseId?: string | null;
+    reason?: string | null;
+    items: { productId: string; name: string; qtyMilli: number; unitCostMinor: number }[];
+  },
+): Promise<{ id: string; number: string; totalMinor: number }> {
+  if (input.items.length === 0) throw new Error('A return needs at least one item');
+  const ts = dt();
+  const totalMinor = input.items.reduce(
+    (s, i) => s + Math.round((i.unitCostMinor * i.qtyMilli) / 1000), 0,
+  );
+
+  return db.transaction(async (tx) => {
+    const id = uuid();
+    const number = `PR-${ts.slice(0, 10).replace(/-/g, '')}-${Math.floor(Math.random() * 900 + 100)}`;
+    await tx.run(
+      `INSERT INTO purchase_return (id, business_id, purchase_id, supplier_id, number, total_minor, reason, created_at)
+       VALUES (?,?,?,?,?,?,?,?)`,
+      [id, input.businessId, input.purchaseId ?? null, input.supplierId ?? null, number, totalMinor,
+        input.reason ?? null, ts],
+    );
+
+    for (const item of input.items) {
+      if (item.qtyMilli <= 0) continue;
+      await adjustStock(tx, {
+        businessId: input.businessId,
+        productId: item.productId,
+        deltaMilli: -Math.abs(item.qtyMilli),
+        reason: 'return',
+        refType: 'purchase_return',
+        refId: id,
+        note: `Returned: ${item.name}`,
+        at: ts,
+      });
+    }
+
+    if (input.supplierId && totalMinor > 0) {
+      await tx.run(
+        'UPDATE supplier SET balance_minor = balance_minor - ?, updated_at = ? WHERE id = ?',
+        [totalMinor, ts, input.supplierId],
+      );
+    }
+
+    return { id, number, totalMinor };
+  });
+}
