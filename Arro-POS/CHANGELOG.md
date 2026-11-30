@@ -38,6 +38,20 @@ compiler. No schema changes; existing databases are unaffected.
   transaction, and a failed import reports the error instead of silently
   stopping with a spinner reset.
 
+### Docs — corrected scope claims
+Three claims in the shipped docs were false and are now fixed:
+- README and CHANGELOG said "feature parity with Khazana". The reference has
+  146 screens; Arro POS has 22 built, 28 partial, 96 not built. Both now say so.
+- The changelog advertised "estimate/quote saving" in the cart. The `estimate`
+  value exists in `SaleStatus` and is filtered out of reports, but no screen
+  ever creates one. The claim is removed.
+- `docs/reference-analysis.md` §3.2 is now a generated, screen-by-screen ledger
+  (`scripts/coverage-ledger.py`) whose totals must equal the route count, and
+  §7 replaces the "same app" table with a per-dimension reality check.
+
+`scripts/check-coverage.mjs` runs in `npm run check` and fails if the documented
+numbers drift from the ledger.
+
 ### Changed
 - Dead code removed across 30 files: 28 unused import specifiers, 6 unused
   locals, 2 unused type aliases and 2 unused helpers. `noUnusedLocals` is now
@@ -47,15 +61,18 @@ compiler. No schema changes; existing databases are unaffected.
 
 ## [1.0.0] — 2026-11-30
 
-First complete release: a fully offline point-of-sale for Sri Lankan shops,
-built as a feature-parity re-implementation of the reference POS app under a new
-brand, with LKR as the default currency.
+First release: a fully offline point-of-sale for Sri Lankan shops, built as an
+independent re-implementation of the reference POS app's billing workflow under
+a new brand, with LKR as the default currency.
+
+**Scope, stated plainly:** of the reference's 146 screens, 22 are implemented,
+28 are covered by a different screen with less depth, and 96 are not built. This
+is a counter, not a clone — see `docs/reference-analysis.md` §3 for the ledger.
 
 ### Added — billing
 - Live bill screen with product search, barcode scan (expo-camera), category
   chips, quantity step, per-line discount, line notes and price override.
-- Cart screen with bill-level discount, extra charges, customer attach and
-  estimate/quote saving.
+- Cart screen with bill-level discount, extra charges and customer attach.
 - Payment screen: cash, card, QR/LankaQR, bank transfer and credit, with split
   payments, tendered amount and change display.
 - Hold & recall of parked bills, persisted across restarts.

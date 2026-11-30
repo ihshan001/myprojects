@@ -7,9 +7,17 @@ seconds, take cash or put it on the book, print or WhatsApp the receipt, and see
 at a glance who owes you money. Everything works with **no account and no
 internet** — the data lives on your phone.
 
-Arro POS is an independent implementation built for feature parity with the
-reference Khazana POS app, under its own name, brand, code and copy. LKR (`Rs`)
-is the default currency.
+Arro POS is an independent implementation of the **daily billing workflow** of
+the reference Khazana POS app (v3.7.0), under its own name, brand, code and
+copy. LKR (`Rs`) is the default currency.
+
+It is **not a full clone of Khazana.** Of the reference's 146 screens: 22 built / 28 partial / 96 not built. 22 of them are real screens; the rest are
+covered indirectly or absent. What exists is the counter loop (bill → take payment →
+print or share → chase dues → close the day) plus the catalogue, stock and
+reporting around it. Procurement, stocktake, estimates/challans, offers, staff,
+multi-user and sync are **not built**. See
+[`docs/reference-analysis.md`](docs/reference-analysis.md#3-coverage-ledger)
+for the screen-by-screen ledger.
 
 ---
 

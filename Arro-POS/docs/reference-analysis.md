@@ -60,9 +60,47 @@ first principles (see `docs/decisions.md`).
 
 ## 3. Screen inventory and coverage
 
-The reference has 148 routes. Many are SaaS/cloud surfaces that conflict with
-the "no account, offline-first" requirement. Below is the mapping.
+The reference exposes **146 screens** (extracted from the Hermes bytecode route
+table, `/home/user/apkwork/routes.txt` in the analysis workspace). Arro POS
+implements **22 of them fully** and covers the job of **28 more** through a
+different screen. **96 are not built.**
 
+| | Count | Share |
+| --- | ---: | ---: |
+| Implemented as its own screen | 22 | 15% |
+| Job doable, but through another screen with less depth | 28 | 19% |
+| Not implemented | 96 | 66% |
+
+### 3.0 Coverage ledger
+
+Generated from `scripts/coverage-ledger.py`, which asserts that every route in
+the reference list has exactly one status — the totals cannot drift from the
+route table.
+
+| Area | Reference | Built | Partial | Not built |
+| --- | ---: | ---: | ---: | ---: |
+| Billing & sales | 17 | 7 | 7 | 3 |
+| Catalogue & stock | 21 | 5 | 7 | 9 |
+| Customers & dues | 8 | 1 | 2 | 5 |
+| Purchasing | 11 | 0 | 0 | 11 |
+| Documents | 12 | 0 | 2 | 10 |
+| Reports & accounting | 12 | 1 | 2 | 9 |
+| Tax / e-invoicing | 6 | 0 | 0 | 6 |
+| Printing & hardware | 10 | 0 | 1 | 9 |
+| Staff & access | 6 | 0 | 0 | 6 |
+| Business & settings | 18 | 5 | 6 | 7 |
+| Integrations & cloud | 12 | 0 | 1 | 11 |
+| Commercial & misc | 13 | 3 | 0 | 10 |
+| **Total** | **146** | **22** | **28** | **96** |
+
+**What this means.** Arro POS is a working billing counter, not a clone. A shop
+can sell, take cash or credit, print/share, chase dues, track stock and read
+today's numbers. It cannot buy stock, count stock, quote, deliver on challans,
+run a loyalty scheme, manage staff, sync between devices, or file any tax
+return. The reference is a full ERP for several markets (India GST, Malaysia
+MyInvois, Saudi ZATCA); that footprint was never in scope.
+
+### 3.1 Billing core — implemented
 ### 3.1 Billing core — implemented
 
 | Reference route | Arro POS route | Notes |
@@ -99,16 +137,20 @@ the "no account, offline-first" requirement. Below is the mapping.
 | `sync`, `gst-api`, `zatca`, `myinvois`, `tds`, `vat-return`, `send-to-ca` | online compliance integrations; Arro POS is offline-first with local VAT reporting |
 | `online-orders`, storefront, `join/[token]`, `distributors` | marketplace/network features requiring a server |
 | `purchase-orders`, `purchase-return`, `receive-stock`, `suppliers`, `pay-claims` | supplier procurement — planned for v2 (schema already has `supplier` + `contact_payment`) |
-| `challans`, `estimates`, `offers`, `recurring`, `loyalty`, `greetings`, `templates` | estimates *are* supported (status `estimate`); rest planned |
+| `challans`, `estimates`, `offers`, `recurring`, `loyalty`, `greetings`, `templates` | **not supported.** The `estimate` value exists in `SaleStatus` and is excluded from reports, but no screen ever creates one — there is no quote flow |
 | `challans`, `print-labels`, `print-kit`, `serials`, `wastage`, `stocktake`, `expiry`, batch tracking | specialist retail flows, planned |
 | `staff` + PIN, `app-lock`, `biometric` | single-operator shops in v1 |
 | `languages` screen (23) | language picker lives inside Settings and Onboarding |
 | `help`, `support`, `soon`, `alerts`, `diagnostics`, `recycle-bin` | not needed offline |
 
-> **UX parity, not checklist parity.** Everything a shopkeeper needs to open
-> the app, bill a customer, take cash or credit, print/share a receipt, chase
-> dues, and close the day exists. The removed items are either network-dependent
-> or paid-tier features, and both are excluded by the spec.
+> **What "in scope" does and does not excuse.** The counter loop is genuinely
+> complete: open the app, bill a customer, take cash or credit, print/share a
+> receipt, chase dues, see the day's numbers. Most of the 96 unbuilt screens are
+> network, multi-user or paid-tier features that an offline single-operator shop
+> does not need — but not all of them. Procurement, stocktake, estimates,
+> challans, offers and staff are ordinary shop work that simply is not built.
+> Calling the whole set "by design" would be dishonest; only the network and
+> paid-tier rows are excluded by the spec.
 
 ---
 
@@ -165,12 +207,22 @@ enforces that every locale has exactly the same keys and the same
 
 ## 7. What "same app" means here
 
-| Dimension | Target |
+Short version: **the till is the same, the shop office is not.**
+
+| Dimension | Reality |
 | --- | --- |
-| Screens a shopkeeper uses daily | ✔ parity |
-| Billing rules (VAT, discounts, credit, rounding) | ✔ parity, independently implemented and unit-tested |
-| Receipt formats | ✔ 58/80mm/A4 + WhatsApp |
+| Selling at the counter | ✔ parity — search, scan, discount, charge, VAT, split payment, change, hold/recall |
+| Billing rules (VAT, discounts, credit) | ✔ parity, independently implemented and unit-tested (51 tests) |
+| Cash rounding | ✔ implemented for cash tender (round up to Rs 5, surplus as change) |
+| Receipt formats | ✔ 58/80mm/A4 as PDF + WhatsApp share; ✖ no direct ESC/POS Bluetooth |
 | Currency | LKR default (`Rs`), 20+ currencies selectable |
 | Offline behaviour | ✔ stronger — no network calls at all |
 | Money model | integer minor units (the reference stores floats in places; Arro POS does not) |
+| Catalogue, stock levels, low stock | ✔ parity for the basics; ✖ no batches, expiry, serials, stocktake or transfers |
+| Dues, credit limits, statements | ✔ core; ✖ no loyalty, offers or reminders scheduling |
+| Buying stock from suppliers | ✖ not built (schema only) |
+| Estimates, challans, recurring invoices | ✖ not built (the `estimate` status exists but nothing creates one) |
+| Staff, roles, app lock, multi-device sync | ✖ not built (single operator, offline) |
+| Tax filing (GST/GSTR-2B, MyInvois, ZATCA) | ✖ not built — out of market scope |
+| Screen coverage | 22 built / 28 partial / 96 not built, of 146 |
 | Brand assets, copy, code | ✖ none reused |
