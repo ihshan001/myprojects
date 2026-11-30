@@ -880,3 +880,165 @@ export async function getDayClosing(db: Database, businessId: string, day: strin
     note: r.note, closedBy: r.closed_by, createdAt: r.created_at,
   };
 }
+
+/* ------------------------------------------------------------------ *
+ * Categories
+ * ------------------------------------------------------------------ */
+
+export interface Category {
+  id: string;
+  name: string;
+  color: string | null;
+  sortOrder: number;
+  active: boolean;
+  productCount: number;
+}
+
+/**
+ * Categories could always be picked on a product, but nothing ever created
+ * one - so on a fresh install the picker was permanently empty. This is the
+ * missing half.
+ */
+export async function listCategories(db: Database, businessId: string): Promise<Category[]> {
+  const rows = await db.all<{
+    id: string; name: string; color: string | null; sort_order: number; active: number; n: number | null;
+  }>(
+    `SELECT c.*, (SELECT COUNT(*) FROM product p WHERE p.category_id = c.id AND p.deleted_at IS NULL) AS n
+     FROM category c WHERE c.business_id = ? ORDER BY c.sort_order, c.name`,
+    businessId,
+  );
+  return rows.map((r) => ({
+    id: r.id, name: r.name, color: r.color, sortOrder: r.sort_order,
+    active: r.active === 1, productCount: r.n ?? 0,
+  }));
+}
+
+export async function saveCategory(
+  db: Database,
+  input: { id?: string; businessId: string; name: string; color?: string | null; sortOrder?: number; active?: boolean },
+): Promise<string> {
+  const name = input.name.trim();
+  if (!name) throw new Error('Category needs a name');
+
+  // Two categories with the same name are a data-entry trap: the product
+  // picker shows two identical chips and nobody can tell them apart.
+  const clash = await db.get<{ id: string }>(
+    'SELECT id FROM category WHERE business_id = ? AND LOWER(name) = LOWER(?) AND id <> ?',
+    [input.businessId, name, input.id ?? ''],
+  );
+  if (clash) throw new Error('A category with that name already exists');
+
+  const ts = dt();
+  if (input.id) {
+    await db.run(
+      'UPDATE category SET name = ?, color = ?, sort_order = ?, active = ?, updated_at = ? WHERE id = ?',
+      [name, input.color ?? null, input.sortOrder ?? 0, input.active === false ? 0 : 1, ts, input.id],
+    );
+    return input.id;
+  }
+  const id = uuid();
+  await db.run(
+    `INSERT INTO category (id, business_id, name, color, sort_order, active, created_at, updated_at)
+     VALUES (?,?,?,?,?,?,?,?)`,
+    [id, input.businessId, name, input.color ?? null, input.sortOrder ?? 0, input.active === false ? 0 : 1, ts, ts],
+  );
+  return id;
+}
+
+/**
+ * Deleting a category must not orphan its products.
+ *
+ * The products are detached (category_id = NULL) rather than deleted, and the
+ * caller is told how many moved so the screen can say so. Silently deleting
+ * products because a category was removed would be catastrophic.
+ */
+export async function deleteCategory(db: Database, id: string): Promise<{ detached: number }> {
+  return db.transaction(async (tx) => {
+    const n = await tx.get<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM product WHERE category_id = ? AND deleted_at IS NULL', id,
+    );
+    await tx.run('UPDATE product SET category_id = NULL WHERE category_id = ?', id);
+    await tx.run('DELETE FROM category WHERE id = ?', id);
+    return { detached: n?.n ?? 0 };
+  });
+}
+
+export async function reorderCategory(db: Database, id: string, sortOrder: number): Promise<void> {
+  await db.run('UPDATE category SET sort_order = ?, updated_at = ? WHERE id = ?', [sortOrder, dt(), id]);
+}
+
+/* ------------------------------------------------------------------ *
+ * Catalogue overview
+ * ------------------------------------------------------------------ */
+
+export interface CatalogueRow {
+  id: string;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  categoryName: string | null;
+  priceMinor: number;
+  costMinor: number;
+  stockMilli: number;
+  lowStockMilli: number;
+  trackStock: boolean;
+  active: boolean;
+  marginBp: number; // gross margin in basis points, 0 when price is zero
+}
+
+/**
+ * The whole catalogue in one query, with the figures a shopkeeper actually
+ * compares: price, cost, what is on the shelf, and the margin between them.
+ *
+ * Margin is computed here rather than in the screen because the division has a
+ * zero-price trap: a free or unpriced item would otherwise render as NaN%.
+ */
+export async function catalogueOverview(
+  db: Database,
+  businessId: string,
+  opts: { search?: string; onlyLow?: boolean; limit?: number } = {},
+): Promise<CatalogueRow[]> {
+  const where = ['p.business_id = ?', 'p.deleted_at IS NULL'];
+  const args: (string | number)[] = [businessId];
+
+  if (opts.search?.trim()) {
+    where.push('(LOWER(p.name) LIKE ? OR LOWER(COALESCE(p.sku,\'\')) LIKE ? OR COALESCE(p.barcode,\'\') LIKE ?)');
+    const q = `%${opts.search.trim().toLowerCase()}%`;
+    args.push(q, q, `%${opts.search.trim()}%`);
+  }
+  if (opts.onlyLow) {
+    // Low means "tracked and at or below its own threshold" - an untracked
+    // service line is never low, however little stock it has.
+    where.push('p.track_stock = 1 AND p.stock_milli <= p.low_stock_milli');
+  }
+
+  const rows = await db.all<{
+    id: string; name: string; sku: string | null; barcode: string | null; category_name: string | null;
+    price_minor: number; cost_minor: number; stock_milli: number; low_stock_milli: number;
+    track_stock: number; active: number;
+  }>(
+    `SELECT p.id, p.name, p.sku, p.barcode, c.name AS category_name, p.price_minor, p.cost_minor,
+            p.stock_milli, p.low_stock_milli, p.track_stock, p.active
+     FROM product p LEFT JOIN category c ON c.id = p.category_id
+     WHERE ${where.join(' AND ')}
+     ORDER BY p.name LIMIT ?`,
+    [...args, opts.limit ?? 500],
+  );
+
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    sku: r.sku,
+    barcode: r.barcode,
+    categoryName: r.category_name,
+    priceMinor: r.price_minor,
+    costMinor: r.cost_minor,
+    stockMilli: r.stock_milli,
+    lowStockMilli: r.low_stock_milli,
+    trackStock: r.track_stock === 1,
+    active: r.active === 1,
+    marginBp: r.price_minor > 0
+      ? Math.round(((r.price_minor - r.cost_minor) / r.price_minor) * 10000)
+      : 0,
+  }));
+}

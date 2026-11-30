@@ -202,6 +202,16 @@ export default function ProductEditor() {
               <Chip key={c.id} label={c.name} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
             ))}
           </View>
+          {/* Without this, a fresh install shows an empty picker and no way out
+              of it. The screen re-reads categories on focus, so a new one is
+              here by the time the shopkeeper comes back. */}
+          <Button
+            compact
+            variant="ghost"
+            title={t('categories.title')}
+            icon="pricetags-outline"
+            onPress={() => router.push('/categories')}
+          />
         </Card>
 
         <Card style={{ gap: spacing.md }}>
