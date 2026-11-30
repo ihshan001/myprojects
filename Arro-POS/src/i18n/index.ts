@@ -57,9 +57,18 @@ export async function initI18n(saved?: string | null): Promise<string> {
   };
   await i18n.use(initReactI18next).init(options as never);
   initialised = true;
-  if (Platform.OS !== 'web') {
-    // RTL script support without a rebuild: RN reads this at layout time.
-    const rtl = isRtl(language);
+  const rtl = isRtl(language);
+  if (Platform.OS === 'web') {
+    // On web, react-native-web reads the document direction; RN's I18nManager
+    // does nothing here, so the document itself has to be flipped or Arabic
+    // renders with correct text but a left-to-right layout.
+    if (typeof document !== 'undefined') {
+      document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+      document.documentElement.lang = language;
+    }
+  } else {
+    // Native: RN reads this at layout time. A restart is needed to re-lay out
+    // already-mounted trees, which is why the setting applies on next launch.
     if (I18nManager.isRTL !== rtl) {
       I18nManager.allowRTL(rtl);
       I18nManager.forceRTL(rtl);

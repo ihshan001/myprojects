@@ -18,8 +18,6 @@ export interface RunResult {
   changes: number;
 }
 
-/** Params may be passed as an array or as varargs, mirroring expo-sqlite. */
-type ParamsArg = SqlParams | SqlValue[];
 
 export interface Database {
   run(sql: string, ...params: SqlValue[] | [SqlParams]): Promise<RunResult>;

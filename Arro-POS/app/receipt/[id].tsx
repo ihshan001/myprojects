@@ -4,7 +4,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,7 +13,7 @@ import { getDatabase } from '../../src/db';
 import { getSale } from '../../src/db/repositories';
 import { useAppStore } from '../../src/state/useAppStore';
 import { renderReceiptHtml, renderReceiptText, type ReceiptInput } from '../../src/core/receipt';
-import { createPdf, printHtml, sharePdf, shareViaWhatsApp } from '../../src/lib/printing';
+import { printHtml, sharePdf, shareViaWhatsApp } from '../../src/lib/printing';
 import { formatMoney } from '../../src/core/money';
 import { Badge, Button, Card, KeyValue, Row, Screen, TextButton } from '../../src/ui/components';
 import { spacing, useTheme } from '../../src/theme';

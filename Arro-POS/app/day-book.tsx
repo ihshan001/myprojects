@@ -1,10 +1,10 @@
 /** Day book — the end-of-day check: collections per method, expenses, net cash. */
 
-import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDatabase } from '../src/db';
 import {
@@ -15,7 +15,7 @@ import { endOfDayIso, formatTime, startOfDayIso } from '../src/lib/format';
 import { saleStatusLabel } from '../src/lib/saleStatus';
 import { useAppStore } from '../src/state/useAppStore';
 import { Badge, Button, Card, Chip, Divider, EmptyState, Field, IconButton, KeyValue, Row, Screen, SectionTitle } from '../src/ui/components';
-import { radius, spacing, useTheme } from '../src/theme';
+import { spacing, useTheme } from '../src/theme';
 import type { Expense, Sale } from '../src/core/types';
 
 const RANGES = [

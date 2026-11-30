@@ -3,7 +3,7 @@
  * Users can save to Files / Google Drive / share it; restore is confirm-gated.
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';

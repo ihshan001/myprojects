@@ -3,13 +3,13 @@
  * Uses expo-camera's native scanner (Google ML Kit under the hood on Android).
  */
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Button, Row } from './components';
-import { radius, spacing, useTheme } from '../theme';
+import { radius, spacing } from '../theme';
 
 export function BarcodeScanner({
   visible, onClose, onScanned, message,
@@ -19,7 +19,6 @@ export function BarcodeScanner({
   onScanned: (code: string) => void;
   message?: string | null;
 }) {
-  const theme = useTheme();
   const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
   const [locked, setLocked] = useState(false);

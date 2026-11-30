@@ -3,8 +3,8 @@
  * Shares one screen for new / edit so behaviour can never drift.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +14,7 @@ import { Image } from 'react-native';
 import { getDatabase } from '../../src/db';
 import { deleteProduct, getProduct, listStockMovements, saveProduct } from '../../src/db/repositories';
 import { useAppStore } from '../../src/state/useAppStore';
-import { formatMoney, formatRate, parseMoney } from '../../src/core/money';
+import { formatRate, parseMoney } from '../../src/core/money';
 import { Button, Card, Chip, Divider, Field, IconButton, KeyValue, Row, Screen, TextButton } from '../../src/ui/components';
 import { radius, spacing, useTheme } from '../../src/theme';
 import { formatDateTime } from '../../src/lib/format';
@@ -32,7 +32,6 @@ export default function ProductEditor() {
   const business = useAppStore((s) => s.business);
   const categories = useAppStore((s) => s.categories);
   const reloadCatalog = useAppStore((s) => s.reloadCatalog);
-  const currency = business?.currency ?? 'LKR';
   const isNew = id === 'new';
 
   const [name, setName] = useState('');
@@ -262,5 +261,3 @@ export default function ProductEditor() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({});

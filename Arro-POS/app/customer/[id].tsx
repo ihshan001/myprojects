@@ -3,7 +3,7 @@
  * customer's ledger so shopkeepers never lose context.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ import { getDatabase } from '../../src/db';
 import { customerStatement, getCustomer, saveCustomer } from '../../src/db/repositories';
 import { formatMoney, parseMoney } from '../../src/core/money';
 import { useAppStore } from '../../src/state/useAppStore';
-import { Badge, Button, Card, Field, IconButton, KeyValue, Row, Screen, SectionTitle } from '../../src/ui/components';
+import { Badge, Button, Card, Field, IconButton, Row, Screen, SectionTitle } from '../../src/ui/components';
 import { spacing, useTheme } from '../../src/theme';
 import { formatDate, whatsappNumber } from '../../src/lib/format';
 

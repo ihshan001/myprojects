@@ -5,9 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View,
-} from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,9 +15,9 @@ import { useAppStore } from '../../src/state/useAppStore';
 import { useCartTotals } from '../../src/hooks/useCartTotals';
 import { findByBarcode } from '../../src/db/repositories';
 import { getDatabase } from '../../src/db';
-import { formatMoney, lineAmount } from '../../src/core/money';
+import { formatMoney } from '../../src/core/money';
 import { formatMinor } from '../../src/core/money';
-import { Badge, Button, Card, Chip, EmptyState, IconButton, Row, Screen, TextButton } from '../../src/ui/components';
+import { Badge, Chip, EmptyState, IconButton, Row, Screen, TextButton } from '../../src/ui/components';
 import { radius, spacing, useTheme } from '../../src/theme';
 import type { Product } from '../../src/core/types';
 import { CartPanel, CartBar } from '../../src/ui/cart';

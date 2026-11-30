@@ -4,13 +4,13 @@
  */
 
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../state/useAppStore';
 import type { CartTotals } from '../core/cart';
-import { formatMoney, formatMinor, parseMoney } from '../core/money';
-import { Badge, Button, Card, Divider, EmptyState, IconButton, Row, TextButton } from './components';
+import { formatMoney, parseMoney } from '../core/money';
+import { Badge, Button, Divider, EmptyState, IconButton, Row, TextButton } from './components';
 import { radius, spacing, useTheme } from '../theme';
 import type { CartLine } from '../core/cart';
 import type { Unit } from '../core/types';

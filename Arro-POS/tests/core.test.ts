@@ -16,7 +16,7 @@ import {
   percentOf, roundHalfUp, vatForAmount,
 } from '../.test-build/core/money.js';
 import {
-  computeCart, discountFromPercent, remainingDue, roundCash,
+  computeCart, discountFromPercent, remainingDue, roundCash, roundCashUp,
 } from '../.test-build/core/cart.js';
 import { renderReceiptHtml, renderReceiptText } from '../.test-build/core/receipt.js';
 import type { CartLine } from '../.test-build/core/cart.js';
@@ -176,6 +176,16 @@ test('cost is what the goods cost, independent of discounts', () => {
 test('discountFromPercent rounds to the cent', () => {
   assert.equal(discountFromPercent(100_000, 10), 10_000);
   assert.equal(discountFromPercent(33_333, 7.5), 2_500);
+});
+
+test('roundCashUp always yields a tender amount at or above the total', () => {
+  // 1,012 -> next Rs 5 is 1,500 (never below the bill, so no phantom credit).
+  assert.equal(roundCashUp(1_012, 500), 1_500);
+  assert.equal(roundCashUp(1_000, 500), 1_000);
+  assert.equal(roundCashUp(1_001, 500), 1_500);
+  // Guard rails: a non-positive step or total must not distort the bill.
+  assert.equal(roundCashUp(1_234, 0), 1_234);
+  assert.equal(roundCashUp(0, 500), 0);
 });
 
 test('roundCash returns only the adjustment to the nearest cash step', () => {

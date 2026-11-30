@@ -10,7 +10,7 @@ import { getDatabase, type Database } from './index';
 import {
   createSale, getBusiness, listCategories, saveCategory, saveCustomer, saveProduct,
 } from './repositories';
-import { uuid } from '../lib/format';
+
 import { computeCart } from '../core/cart';
 
 interface SeedProduct {
@@ -49,11 +49,6 @@ const STARTER_LIBRARY: SeedProduct[] = [
   { name: 'Paper Bags (10 pcs)', category: 'Other', price: 60, cost: 40, stock: 100 },
   { name: 'Delivery charge', category: 'Other', price: 200, cost: 0, stock: 0 },
 ];
-
-async function categoryIdByName(db: Database, businessId: string, name: string): Promise<string | null> {
-  const existing = await listCategories(db, businessId);
-  return existing.find((c) => c.name.toLowerCase() === name.toLowerCase())?.id ?? null;
-}
 
 async function ensureCategories(db: Database, businessId: string, names: string[]): Promise<void> {
   const existing = await listCategories(db, businessId);

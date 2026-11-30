@@ -1,4 +1,3 @@
-import React from 'react';
 import { Platform, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';

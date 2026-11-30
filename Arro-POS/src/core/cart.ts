@@ -150,6 +150,16 @@ export function roundCash(totalMinor: number, stepMinor: number): number {
   return Math.round(totalMinor / stepMinor) * stepMinor - totalMinor;
 }
 
+/**
+ * Cash tender rounding: the amount a customer hands over, rounded *up* to the
+ * next step (e.g. Rs 5). Always >= total, so the sale is never left short and
+ * the till always balances; the surplus is returned as change.
+ */
+export function roundCashUp(totalMinor: number, stepMinor: number): number {
+  if (stepMinor <= 0 || totalMinor <= 0) return totalMinor;
+  return Math.ceil(totalMinor / stepMinor) * stepMinor;
+}
+
 /** Split a total across payments; returns the remaining balance (0 when settled). */
 export function remainingDue(totalMinor: number, paidPayments: number[]): number {
   return totalMinor - paidPayments.reduce((s, p) => s + p, 0);

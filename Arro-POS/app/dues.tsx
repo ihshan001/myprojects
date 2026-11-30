@@ -1,6 +1,6 @@
 /** Dues — a focused list of everyone who owes money, with ageing and reminders. */
 
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -128,8 +128,6 @@ export default function DuesScreen() {
 }
 
 function PressablePill({ icon, label, onPress, tone }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; tone: 'success' | 'primary' | 'muted' }) {
-  const theme = useTheme();
-  const color = tone === 'success' ? theme.success : tone === 'primary' ? theme.primary : theme.textMuted;
   return (
     <View style={{ flexDirection: 'row' }}>
       <Badge tone={tone === 'muted' ? 'neutral' : tone} icon={icon} label={label} />

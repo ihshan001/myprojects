@@ -4,10 +4,7 @@
  */
 
 import { computeCart, type CartLine } from '../core/cart';
-import type {
-  Business, Category, ContactPayment, Customer, Expense, HeldBill, Payment, PaymentMethod,
-  Product, Sale, SaleItem, SaleStatus, StockMovement, Supplier, Unit, VatMode,
-} from '../core/types';
+import type { Business, Category, Customer, Expense, HeldBill, Payment, PaymentMethod, Product, Sale, SaleItem, SaleStatus, StockMovement, Supplier, Unit, VatMode } from '../core/types';
 import { nowIso, uuid } from '../lib/format';
 import type { Database } from './index';
 

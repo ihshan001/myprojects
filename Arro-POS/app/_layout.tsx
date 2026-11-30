@@ -3,13 +3,13 @@
  * No splash spinner blocks billing: once SQLite opens we render immediately.
  */
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View, Platform } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useTranslation } from 'react-i18next';
+
 import '../src/i18n';
 import { useAppStore } from '../src/state/useAppStore';
 import { useTheme } from '../src/theme';
@@ -23,7 +23,6 @@ export default function RootLayout() {
   const [bootError, setBootError] = useState<string | null>(null);
   const router = useRouter();
   const segments = useSegments();
-  const language = useAppStore((s) => s.language);
 
   useEffect(() => {
     init().catch((e) => setBootError(String(e)));

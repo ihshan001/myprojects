@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatMoney } from '../core/money';
-import { radius, spacing, type, useTheme, type Theme } from '../theme';
+import { radius, spacing, useTheme, type Theme } from '../theme';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 

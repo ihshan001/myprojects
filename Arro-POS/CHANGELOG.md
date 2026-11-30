@@ -3,6 +3,30 @@
 All notable changes to Arro POS. Format follows Keep a Changelog; versions follow
 SemVer. Every milestone ships code + tests + docs together.
 
+## [1.0.1] — 2026-11-30
+
+Audit fixes found by re-reading the shipped code rather than trusting the
+compiler. No schema changes; existing databases are unaffected.
+
+### Fixed
+- **Cash rounding was unreachable.** `payment.tsx` computed a rounded total from
+  a state flag that no control ever set, so the feature advertised in 1.0.0
+  could never be switched on. There is now a visible toggle on the cash card;
+  it rounds the amount *handed over* up to the next Rs 5 and returns the
+  surplus as change. The bill total is never altered, so the sale always
+  settles in full and the till never records a phantom customer balance.
+  Added `roundCashUp()` in `src/core/cart.ts` with unit tests.
+- **Arabic had no right-to-left layout on web.** `initI18n` deliberately
+  skipped `I18nManager` on web but set nothing in its place, so the web build
+  rendered Arabic text left-to-right. The document `dir`/`lang` are now set on
+  web; native keeps the existing `I18nManager` path.
+
+### Changed
+- Dead code removed across 30 files: 28 unused import specifiers, 6 unused
+  locals, 2 unused type aliases and 2 unused helpers. `noUnusedLocals` is now
+  enabled in `tsconfig.json` so this cannot regress. Added
+  `scripts/clean-unused.mjs` to automate the import half of that pass.
+
 ## [1.0.0] — 2026-11-30
 
 First complete release: a fully offline point-of-sale for Sri Lankan shops,
@@ -15,7 +39,7 @@ brand, with LKR as the default currency.
 - Cart screen with bill-level discount, extra charges, customer attach and
   estimate/quote saving.
 - Payment screen: cash, card, QR/LankaQR, bank transfer and credit, with split
-  payments, tendered amount, change display and cash rounding.
+  payments, tendered amount and change display.
 - Hold & recall of parked bills, persisted across restarts.
 - Sale detail with reprint, return (partial quantities) and void.
 

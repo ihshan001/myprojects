@@ -1,6 +1,6 @@
 /** Reports — sales trend, top sellers, profit & loss, VAT and stock value. */
 
-import React, { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import { getDatabase } from '../src/db';
 import {
   daySummary, salesTrend, stockValue, topProducts, type DaySummary, type TopProduct,
 } from '../src/db/repositories';
-import { formatMoney, formatRate } from '../src/core/money';
+import { formatMoney } from '../src/core/money';
 import { endOfDayIso, startOfDayIso } from '../src/lib/format';
 import { useAppStore } from '../src/state/useAppStore';
 import { Badge, Card, Chip, EmptyState, IconButton, KeyValue, Row, Screen, SectionTitle } from '../src/ui/components';

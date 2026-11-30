@@ -1,7 +1,7 @@
 /** Quick customer picker used from the bill and payment screens. */
 
-import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,7 +24,6 @@ export default function CustomerPicker() {
   const currency = business?.currency ?? 'LKR';
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [query, setQuery] = useState('');
-  const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
     if (!business) return;

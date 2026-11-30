@@ -63,7 +63,7 @@ right MIME type, and falls back to `index.html` for deep links.
 ```bash
 npm run check   # everything below, in order
 npm run typecheck                 # the whole app, TypeScript strict
-npm test                          # compile → typecheck tests → 44 node:test cases
+npm test                          # compile → typecheck tests → 45 node:test cases
 node scripts/check-i18n.mjs       # no missing keys, no placeholder drift (4 locales)
 node scripts/check-routes.mjs     # every router.push/Link target resolves to a file
 ```
@@ -102,7 +102,7 @@ src/
   ui/                    shared components, cart panel, barcode scanner
   hooks/                 derived cart totals
 tests/                   node:test suite for src/core
-scripts/                 i18n checker, web server
+scripts/                 i18n checker, route checker, dead-import cleaner, web server
 docs/                    reference analysis + architecture decisions
 ```
 

@@ -1,6 +1,6 @@
 /** Inventory — stock value, item counts and quick jumps to product maintenance. */
 
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import { getDatabase } from '../src/db';
 import { lowStockProducts, stockValue } from '../src/db/repositories';
 import { formatMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { Badge, Button, Card, IconButton, KeyValue, Row, Screen, StatTile } from '../src/ui/components';
+import { Button, Card, IconButton, KeyValue, Row, Screen, StatTile } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 
 export default function InventoryScreen() {

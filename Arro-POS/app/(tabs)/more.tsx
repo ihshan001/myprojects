@@ -1,12 +1,11 @@
 /** More — a menu of every secondary surface. */
 
-import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Badge, Card, Row, Screen } from '../../src/ui/components';
+import { Card, Row, Screen } from '../../src/ui/components';
 import { radius, spacing, useTheme } from '../../src/theme';
 import { useAppStore } from '../../src/state/useAppStore';
 

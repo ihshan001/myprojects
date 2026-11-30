@@ -3,19 +3,17 @@
  * WhatsApp reminders, statements and payment recording.
  */
 
-import React, { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDatabase } from '../../src/db';
-import {
-  agingBuckets, customerDues, duesSummary, listCustomers, recordCustomerPayment,
-} from '../../src/db/repositories';
+import { agingBuckets, duesSummary, listCustomers, recordCustomerPayment } from '../../src/db/repositories';
 import { formatMoney, parseMoney } from '../../src/core/money';
 import { useAppStore } from '../../src/state/useAppStore';
-import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen, StatTile, TextButton } from '../../src/ui/components';
+import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, Row, Screen } from '../../src/ui/components';
 import { radius, spacing, useTheme } from '../../src/theme';
 import { whatsappNumber } from '../../src/lib/format';
 import type { Customer } from '../../src/core/types';

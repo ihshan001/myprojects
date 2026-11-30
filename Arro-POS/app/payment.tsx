@@ -4,7 +4,7 @@
  */
 
 import React, { useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,9 +15,13 @@ import { useCartTotals } from '../src/hooks/useCartTotals';
 import { getDatabase } from '../src/db';
 import { createSale, holdBill, logActivity } from '../src/db/repositories';
 import { formatMoney, parseMoney } from '../src/core/money';
+import { roundCashUp } from '../src/core/cart';
 import { Badge, Button, Card, IconButton, Row, Screen, TextButton } from '../src/ui/components';
 import { radius, spacing, useTheme } from '../src/theme';
 import type { PaymentMethod } from '../src/core/types';
+
+/** Sri Lankan cash transactions round to the nearest Rs 5 (500 minor units). */
+const CASH_STEP_MINOR = 500;
 
 const METHODS: { key: PaymentMethod; icon: keyof typeof Ionicons.glyphMap; tone: string }[] = [
   { key: 'cash', icon: 'cash-outline', tone: 'success' },
@@ -46,7 +50,7 @@ export default function PaymentScreen() {
   const [showSplit, setShowSplit] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [roundCash, setRoundCash] = useState(false);
+  const [cashRounding, setCashRounding] = useState(false);
   const tenderedRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const labels: MethodLabel = {
@@ -58,17 +62,22 @@ export default function PaymentScreen() {
     other: t('payment.other'),
   };
 
-  const grandTotal = useMemo(() => {
-    const rounded = roundCash ? Math.round(totals.totalMinor / 100) * 100 : totals.totalMinor;
-    return rounded;
-  }, [totals.totalMinor, roundCash]);
+  // The bill total is never altered. For cash, the amount the customer hands
+  // over is snapped *up* to the next Rs 5 and the surplus is given as change, so
+  // the sale is always fully paid and the till never falls short.
+  const grandTotal = totals.totalMinor;
+  const cashDue = cashRounding ? roundCashUp(grandTotal, CASH_STEP_MINOR) : grandTotal;
+  const roundingMinor = cashDue - grandTotal;
 
   const tenderMinor = parseMoney(tendered);
   const splitTotal = splits.reduce((s, p) => s + p.amountMinor, 0);
   const alreadyPaid = splitTotal;
   const remaining = Math.max(0, grandTotal - alreadyPaid);
 
-  const change = method === 'cash' && !showSplit ? Math.max(0, tenderMinor - grandTotal) : Math.max(0, (splits.find((s) => s.method === 'cash')?.amountMinor ?? 0) - 0);
+  // Change is measured against what the customer actually owes, not the rounded
+  // figure — otherwise the drawer ends up a few rupees over or short every day.
+  const cashInHand = showSplit ? splitTotal : method === 'cash' ? tenderMinor : 0;
+  const change = Math.max(0, cashInHand - grandTotal);
 
   const save = async () => {
     if (!business) { setError(t('error.noBusiness')); return; }
@@ -90,8 +99,12 @@ export default function PaymentScreen() {
       } else if (method === 'credit') {
         payments = [];
       } else if (method === 'cash') {
-        const paid = Math.min(grandTotal, tenderMinor > 0 ? tenderMinor : grandTotal);
-        payments = [{ method: 'cash', amountMinor: paid, tenderedMinor: tenderMinor > 0 ? tenderMinor : paid }];
+        // Never record more than the bill: a rounded-up cash amount is still a
+        // full settlement, and the few rupees of difference must not become a
+        // phantom credit balance on the customer or an overpaid bill.
+        const handed = tenderMinor > 0 ? tenderMinor : cashDue;
+        const paid = Math.min(grandTotal, Math.max(handed, grandTotal));
+        payments = [{ method: 'cash', amountMinor: paid, tenderedMinor: handed }];
       } else {
         payments = [{ method, amountMinor: grandTotal }];
       }
@@ -197,6 +210,26 @@ export default function PaymentScreen() {
                     placeholderTextColor={theme.textMuted}
                     style={{ fontSize: 28, fontWeight: '900', color: theme.text, textAlign: 'center', borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, paddingVertical: 12, backgroundColor: theme.surfaceAlt, fontVariant: ['tabular-nums'] }}
                   />
+                  <Row gap={8} style={{ justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>
+                      {t('payment.roundedTotal')}
+                    </Text>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textSoft, fontVariant: ['tabular-nums'] }}>
+                      {formatMoney(cashDue, currency)}
+                      {roundingMinor !== 0 ? `  (${roundingMinor > 0 ? '+' : '−'}${formatMoney(Math.abs(roundingMinor), currency, { compact: true })})` : ''}
+                    </Text>
+                  </Row>
+                  <Pressable
+                    onPress={() => setCashRounding((v) => !v)}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}
+                  >
+                    <Ionicons
+                      name={cashRounding ? 'checkbox' : 'square-outline'}
+                      size={18}
+                      color={cashRounding ? theme.primary : theme.textMuted}
+                    />
+                    <Text style={{ fontSize: 12, color: theme.textSoft }}>{t('payment.roundCash')}</Text>
+                  </Pressable>
                   <Row gap={8}>
                     {quickAmounts.map((amt) => (
                       <Pressable key={amt} onPress={() => setTendered((amt / 100).toString())} style={{ flex: 1, backgroundColor: theme.surfaceAlt, borderRadius: radius.md, paddingVertical: 9, alignItems: 'center', borderWidth: 1, borderColor: theme.border }}>
@@ -207,7 +240,7 @@ export default function PaymentScreen() {
                     ))}
                   </Row>
                   <Row style={{ justifyContent: 'space-between' }}>
-                    <TextButton title={t('payment.exact')} tone="primary" onPress={() => setTendered((grandTotal / 100).toString())} />
+                    <TextButton title={t('payment.exact')} tone="primary" onPress={() => setTendered((cashDue / 100).toString())} />
                     <Row gap={6}>
                       <Text style={{ fontSize: 13, color: theme.textMuted }}>{t('payment.change')}</Text>
                       <Text style={{ fontSize: 19, fontWeight: '800', color: change > 0 ? theme.success : theme.textMuted, fontVariant: ['tabular-nums'] }}>
