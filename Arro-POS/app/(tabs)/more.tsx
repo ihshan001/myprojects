@@ -9,17 +9,55 @@ import { Card, Row, Screen } from '../../src/ui/components';
 import { radius, spacing, useTheme } from '../../src/theme';
 import { useAppStore } from '../../src/state/useAppStore';
 
-const items = [
-  { key: 'dayBook', icon: 'book-outline' as const, href: '/day-book' },
-  { key: 'reports', icon: 'stats-chart-outline' as const, href: '/reports' },
-  { key: 'heldBills', icon: 'pause-circle-outline' as const, href: '/held' },
-  { key: 'expenses', icon: 'wallet-outline' as const, href: '/expenses' },
-  { key: 'customers', icon: 'people-outline' as const, href: '/dues' },
-  { key: 'products', icon: 'cube-outline' as const, href: '/inventory' },
-  { key: 'import', icon: 'cloud-upload-outline' as const, href: '/import' },
-  { key: 'backup', icon: 'save-outline' as const, href: '/backup' },
-  { key: 'activity', icon: 'time-outline' as const, href: '/activity' },
-  { key: 'settings', icon: 'settings-outline' as const, href: '/settings' },
+const groups: { title: string; items: { key: string; icon: string; href: string }[] }[] = [
+  {
+    title: 'menu.salesTitle',
+    items: [
+      { key: 'dayBook', icon: 'book-outline', href: '/day-book' },
+      { key: 'reports', icon: 'stats-chart-outline', href: '/reports' },
+      { key: 'heldBills', icon: 'pause-circle-outline', href: '/held' },
+      { key: 'expenses', icon: 'wallet-outline', href: '/expenses' },
+      { key: 'customers', icon: 'people-outline', href: '/dues' },
+    ],
+  },
+  {
+    title: 'menu.stockTitle',
+    items: [
+      { key: 'products', icon: 'cube-outline', href: '/inventory' },
+      { key: 'purchases', icon: 'receipt-outline', href: '/purchases' },
+      { key: 'suppliers', icon: 'business-outline', href: '/suppliers' },
+      { key: 'stocktake', icon: 'clipboard-outline', href: '/stocktake' },
+      { key: 'expiry', icon: 'hourglass-outline', href: '/expiry' },
+      { key: 'wastage', icon: 'trash-outline', href: '/wastage' },
+      { key: 'transfers', icon: 'swap-horizontal-outline', href: '/transfers' },
+      { key: 'serials', icon: 'barcode-outline', href: '/serials' },
+    ],
+  },
+  {
+    title: 'menu.docsTitle',
+    items: [
+      { key: 'documents', icon: 'document-text-outline', href: '/documents' },
+      { key: 'recurring', icon: 'repeat-outline', href: '/recurring' },
+    ],
+  },
+  {
+    title: 'menu.officeTitle',
+    items: [
+      { key: 'staff', icon: 'id-card-outline', href: '/staff' },
+      { key: 'loyalty', icon: 'star-outline', href: '/loyalty' },
+      { key: 'offers', icon: 'pricetag-outline', href: '/offers' },
+      { key: 'tax', icon: 'document-attach-outline', href: '/tax' },
+      { key: 'accounting', icon: 'calculator-outline', href: '/accounting' },
+      { key: 'priceLists', icon: 'pricelist-outline', href: '/price-lists' },
+      { key: 'templates', icon: 'print-outline', href: '/templates' },
+      { key: 'notes', icon: 'create-outline', href: '/notes' },
+      { key: 'notifications', icon: 'notifications-outline', href: '/notifications' },
+      { key: 'import', icon: 'cloud-upload-outline', href: '/import' },
+      { key: 'backup', icon: 'save-outline', href: '/backup' },
+      { key: 'activity', icon: 'time-outline', href: '/activity' },
+      { key: 'settings', icon: 'settings-outline', href: '/settings' },
+    ],
+  },
 ];
 
 export default function MoreScreen() {
@@ -38,25 +76,30 @@ export default function MoreScreen() {
           <Text style={{ fontSize: 12, color: theme.textMuted }}>{business?.name} · {language.toUpperCase()}</Text>
         </View>
 
-        <View style={{ paddingHorizontal: spacing.lg, gap: 10 }}>
-          {items.map((item) => (
-            <Pressable
-              key={item.key}
-              onPress={() => router.push(item.href as never)}
-              style={({ pressed }) => ({
-                flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14,
-                borderRadius: radius.lg, borderWidth: 1, borderColor: theme.border,
-                backgroundColor: pressed ? theme.surfaceAlt : theme.surface,
-              })}
-            >
-              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: theme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={item.icon} size={19} color={theme.primary} />
-              </View>
-              <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: theme.text }}>{t(`more.${item.key}`)}</Text>
-              <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
-            </Pressable>
-          ))}
-        </View>
+        {groups.map((group) => (
+          <View key={group.title} style={{ paddingHorizontal: spacing.lg, gap: 8, marginBottom: 14 }}>
+            <Text style={{ fontSize: 11, fontWeight: '800', color: theme.textMuted, letterSpacing: 0.6, marginTop: 4 }}>
+              {t(group.title as never).toUpperCase()}
+            </Text>
+            {group.items.map((item) => (
+              <Pressable
+                key={item.key}
+                onPress={() => router.push(item.href as never)}
+                style={({ pressed }) => ({
+                  flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14,
+                  borderRadius: radius.lg, borderWidth: 1, borderColor: theme.border,
+                  backgroundColor: pressed ? theme.surfaceAlt : theme.surface,
+                })}
+              >
+                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: theme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={item.icon as never} size={19} color={theme.primary} />
+                </View>
+                <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: theme.text }}>{t(`more.${item.key}` as never)}</Text>
+                <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
+              </Pressable>
+            ))}
+          </View>
+        ))}
 
         <Card style={{ margin: spacing.lg, gap: 6, backgroundColor: theme.surfaceAlt }}>
           <Row gap={8}>
