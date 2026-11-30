@@ -32,12 +32,18 @@ compiler. No schema changes; existing databases are unaffected.
   moved out of the screen into `src/db/backup.ts` with 5 tests, including the
   rollback case.
 
+- **CSV import was not all-or-nothing.** The screen saved each product in its
+  own transaction, so a failure on row 50 left 49 rows imported — the opposite
+  of what the changelog and UI promised. The whole batch now runs in one
+  transaction, and a failed import reports the error instead of silently
+  stopping with a spinner reset.
+
 ### Changed
 - Dead code removed across 30 files: 28 unused import specifiers, 6 unused
   locals, 2 unused type aliases and 2 unused helpers. `noUnusedLocals` is now
   enabled in `tsconfig.json` so this cannot regress. Added
   `scripts/clean-unused.mjs` to automate the import half of that pass.
-- Test count 44 → 50 (rounding + backup safety).
+- Test count 44 → 51 (rounding, backup safety, batch rollback).
 
 ## [1.0.0] — 2026-11-30
 

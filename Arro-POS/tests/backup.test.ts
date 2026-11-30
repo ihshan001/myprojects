@@ -156,3 +156,25 @@ test('a backup that omits optional tables still restores', async () => {
   assert.equal((await db.get<{ n: number }>('SELECT COUNT(*) AS n FROM product'))?.n, 0);
   db.close();
 });
+
+test('a batch that fails midway leaves no imported rows behind', async () => {
+  const db = await freshDb();
+  await seedShop(db);
+
+  // Simulates the CSV import loop: two good rows, then one that breaks.
+  await assert.rejects(() =>
+    db.transaction(async (tx) => {
+      for (const name of ['Good A', 'Good B', 'BAD']) {
+        if (name === 'BAD') throw new Error('bad row');
+        await tx.run(
+          "INSERT INTO product (id, business_id, name, price_minor, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+          [name, 'b1', name, 1000, ts, ts],
+        );
+      }
+    }),
+  );
+
+  // Only the row seeded before the batch survives.
+  assert.equal((await db.get<{ n: number }>('SELECT COUNT(*) AS n FROM product'))?.n, 1);
+  db.close();
+});

@@ -52,6 +52,7 @@ export default function ImportScreen() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const rows = useMemo(() => parseCsv(text), [text]);
   const valid = rows.filter((r) => r.valid);
@@ -70,6 +71,7 @@ export default function ImportScreen() {
   const commit = async () => {
     if (!business || valid.length === 0) return;
     setBusy(true);
+    setError(null);
     const db = await getDatabase();
     const cats = await listCategories(db, business.id);
     let generalId = cats.find((c) => c.name.toLowerCase() === 'imported')?.id;
@@ -77,25 +79,35 @@ export default function ImportScreen() {
       const created = await saveCategory(db, { businessId: business.id, name: 'Imported', sortOrder: 99 });
       generalId = created.id;
     }
-    for (const row of valid) {
-      await saveProduct(db, {
-        businessId: business.id,
-        name: row.name,
-        categoryId: generalId,
-        priceMinor: row.priceMinor,
-        costMinor: 0,
-        stockMilli: row.stockMilli,
-        lowStockMilli: 5_000,
-        barcode: row.barcode ?? null,
-        vatRateBp: business.defaultVatRateBp,
-        vatMode: business.vatMode,
-        trackStock: row.stockMilli > 0,
+    try {
+      // One transaction around the whole batch: the screen promises an
+      // all-or-nothing import, so a failure on row 50 must not leave 49 rows
+      // behind. saveProduct()'s own transaction joins this one.
+      await db.transaction(async (tx) => {
+        for (const row of valid) {
+          await saveProduct(tx, {
+            businessId: business.id,
+            name: row.name,
+            categoryId: generalId,
+            priceMinor: row.priceMinor,
+            costMinor: 0,
+            stockMilli: row.stockMilli,
+            lowStockMilli: 5_000,
+            barcode: row.barcode ?? null,
+            vatRateBp: business.defaultVatRateBp,
+            vatMode: business.vatMode,
+            trackStock: row.stockMilli > 0,
+          });
+        }
       });
+      await reloadCatalog();
+      setDone(t('import.done', { n: valid.length }));
+      setText('');
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
     }
-    await reloadCatalog();
-    setBusy(false);
-    setDone(t('import.done', { n: valid.length }));
-    setText('');
   };
 
   return (
@@ -137,6 +149,7 @@ export default function ImportScreen() {
         ) : null}
 
         {done ? <Badge tone="success" label={done} /> : null}
+        {error ? <Text style={{ fontSize: 13, color: theme.danger }}>{error}</Text> : null}
       </ScrollView>
     </Screen>
   );
