@@ -172,6 +172,16 @@ export default function ReceiptScreen() {
           icon="eye-outline"
           onPress={() => setShowThermalPreview((v) => !v)}
         />
+
+        {/* Returns and voids live on the sale detail screen. Without this link
+            that screen was unreachable, so a sold item could never be refunded. */}
+        {sale.status !== 'void' && sale.status !== 'returned' ? (
+          <TextButton
+            title={t('sales.returnOrVoid')}
+            icon="arrow-undo-outline"
+            onPress={() => router.push(`/sale/${sale.id}`)}
+          />
+        ) : null}
       </ScrollView>
 
       {toast ? (

@@ -67,7 +67,7 @@ COVERAGE = {
 
     # ----------------------------------------------------------- purchasing
     './suppliers.tsx': ('Purchasing', 'full', '/suppliers'),
-    './supplier/[id].tsx': ('Purchasing', 'full', '/supplier/[id]'),
+    './supplier/[id].tsx': ('Purchasing', 'full', '/supplier/[id] (with supplier payments)'),
     './supplier-form.tsx': ('Purchasing', 'full', '/supplier/new'),
     './purchase-orders.tsx': ('Purchasing', 'full', '/purchases'),
     './purchase-order-new.tsx': ('Purchasing', 'full', '/purchase/new'),
@@ -75,7 +75,7 @@ COVERAGE = {
     './purchase-return.tsx':       ('Purchasing', 'none', ''),
     './receive-stock.tsx': ('Purchasing', 'full', 'receiving on /purchase/[id]'),
     './receive-stock-new.tsx': ('Purchasing', 'full', 'receiving on /purchase/[id]'),
-    './pay-claims.tsx':            ('Purchasing', 'none', ''),
+    './pay-claims.tsx':            ('Purchasing', 'partial', 'supplier payments on /supplier/[id] (no expense-claim workflow)'),
     './purchase-link.tsx':         ('Purchasing', 'none', ''),
 
     # ------------------------------------------------------------ documents

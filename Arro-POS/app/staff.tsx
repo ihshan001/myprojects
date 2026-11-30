@@ -1,12 +1,13 @@
 /** Staff — who works here, their role, and clocking in and out. */
 
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getDatabase } from '../src/db';
+import { deleteStaff } from '../src/db/repositories/backoffice';
 import { listAttendance, listStaff, saveStaff, toggleAttendance } from '../src/db/repositories/backoffice';
 import { formatMoney, parseMoney } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
@@ -65,6 +66,21 @@ export default function StaffScreen() {
     });
   };
 
+  const remove = async (id: string, name: string) => {
+    Alert.alert(t('staff.removeTitle'), t('staff.removeBody', { name }), [
+      { text: t('action.cancel'), style: 'cancel' },
+      {
+        text: t('action.delete'),
+        style: 'destructive',
+        onPress: () => void runAction(async () => {
+          const db = await getDatabase();
+          await deleteStaff(db, id);
+          await load();
+        }, { onError: setErr }),
+      },
+    ]);
+  };
+
   const clock = async (s: Staff) => {
     const db = await getDatabase();
     await toggleAttendance(db, s.id);
@@ -112,6 +128,7 @@ export default function StaffScreen() {
               <Row gap={8}>
                 <PressableMini icon="log-in-outline" label={t('staff.clock')} onPress={() => void clock(s)} />
                 <PressableMini icon="calendar-outline" label={t('staff.attendance')} onPress={() => void openAttendance(s)} />
+                <PressableMini icon="trash-outline" label={t('action.delete')} onPress={() => void remove(s.id, s.name)} />
               </Row>
               {selected?.id === s.id ? (
                 <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 8 }}>

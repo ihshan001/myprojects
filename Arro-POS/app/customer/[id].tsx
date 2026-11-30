@@ -4,18 +4,19 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDatabase } from '../../src/db';
-import { customerStatement, getCustomer, saveCustomer } from '../../src/db/repositories';
+import { customerStatement, deleteCustomer, getCustomer, saveCustomer } from '../../src/db/repositories';
 import { formatMoney, parseMoney } from '../../src/core/money';
 import { useAppStore } from '../../src/state/useAppStore';
 import { Badge, Button, Card, Field, IconButton, Row, Screen, SectionTitle } from '../../src/ui/components';
 import { spacing, useTheme } from '../../src/theme';
 import { formatDate, whatsappNumber } from '../../src/lib/format';
 
+import { runAction } from '../../src/lib/runAction';
 type Statement = Awaited<ReturnType<typeof customerStatement>>;
 
 export default function CustomerScreen() {
@@ -54,6 +55,21 @@ export default function CustomerScreen() {
   }, [id, isNew]);
 
   useEffect(() => { void load(); }, [load]);
+
+  const remove = () => {
+    Alert.alert(t('customers.removeTitle'), t('customers.removeBody', { name: name || t('common.customer') }), [
+      { text: t('action.cancel'), style: 'cancel' },
+      {
+        text: t('action.delete'),
+        style: 'destructive',
+        onPress: () => void runAction(async () => {
+          const db = await getDatabase();
+          await deleteCustomer(db, id);
+          router.replace('/dues');
+        }, { setBusy, onError: setError }),
+      },
+    ]);
+  };
 
   const save = async () => {
     if (!business) return;
@@ -140,6 +156,9 @@ export default function CustomerScreen() {
 
       <View style={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.md, borderTopWidth: 1, borderTopColor: theme.border, backgroundColor: theme.surface }}>
         <Button title={t('action.save')} onPress={save} loading={busy} disabled={busy} icon="checkmark-circle-outline" />
+        {!isNew ? (
+          <Button title={t('customers.remove')} variant="ghost" onPress={remove} disabled={busy} icon="trash-outline" />
+        ) : null}
       </View>
     </Screen>
   );

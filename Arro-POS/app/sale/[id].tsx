@@ -45,7 +45,7 @@ export default function SaleDetail() {
     if (items.length === 0) return;
     await runAction(async () => {
       const db = await getDatabase();
-      await createReturn(db, { saleId: sale.id, items, reason: 'customer return' });
+      await createReturn(db, { saleId: sale.id, items, reason: t('sales.returnReason') });
       setReturnQty({});
       bumpHome();
       await load();
@@ -56,7 +56,7 @@ export default function SaleDetail() {
     const run = async () => {
       await runAction(async () => {
         const db = await getDatabase();
-        await voidSale(db, sale!.id, 'voided by owner');
+        await voidSale(db, sale!.id, t('sales.voidReasonDefault'));
         bumpHome();
         await load();
       }, { setBusy, onError: setErr });
