@@ -14,7 +14,9 @@ import { spacing, useTheme } from '../../src/theme';
 import { formatDateTime } from '../../src/lib/format';
 import type { Sale } from '../../src/core/types';
 
-import { runAction } from '../../src/lib/runAction';
+import { permissionDenied, runAction } from '../../src/lib/runAction';
+import { useSession } from '../../src/state/useSession';
+import { listStaffPermissions } from '../../src/db/repositories/operations';
 export default function SaleDetail() {
   const theme = useTheme();
   const router = useRouter();
@@ -55,6 +57,17 @@ export default function SaleDetail() {
   const doVoid = () => {
     const run = async () => {
       await runAction(async () => {
+        // Voiding is the most abusable action in a POS: it removes a sale from
+        // the day's takings. If someone is signed in, it needs the grant.
+        const signedIn = useSession.getState().staff;
+        if (signedIn) {
+          const db0 = await getDatabase();
+          const grants = await listStaffPermissions(db0, signedIn.id);
+          if (permissionDenied(grants, 'void_sale', true)) {
+            setErr(t('staffPermissions.noPermission'));
+            return;
+          }
+        }
         const db = await getDatabase();
         await voidSale(db, sale!.id, t('sales.voidReasonDefault'));
         bumpHome();

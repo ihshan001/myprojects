@@ -128,6 +128,7 @@ export default function StaffScreen() {
               <Row gap={8}>
                 <PressableMini icon="log-in-outline" label={t('staff.clock')} onPress={() => void clock(s)} />
                 <PressableMini icon="calendar-outline" label={t('staff.attendance')} onPress={() => void openAttendance(s)} />
+                <PressableMini icon="key-outline" label={t('menu.permissions')} onPress={() => router.push(`/staff-permissions?staffId=${s.id}&name=${encodeURIComponent(s.name)}`)} />
                 <PressableMini icon="trash-outline" label={t('action.delete')} onPress={() => void remove(s.id, s.name)} />
               </Row>
               {selected?.id === s.id ? (

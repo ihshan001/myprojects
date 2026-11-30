@@ -39,3 +39,20 @@ export async function runAction(
     opts.setBusy?.(false);
   }
 }
+
+/**
+ * A permission gate for actions that change money or history.
+ *
+ * Deliberately permissive when nobody is signed in: the owner working alone
+ * should not be locked out of their own shop. Once staff sign in, a permission
+ * that has never been granted is treated as denied.
+ */
+export function permissionDenied(
+  grants: Record<string, boolean> | null,
+  permission: string,
+  signedIn: boolean,
+): boolean {
+  if (!signedIn) return false;
+  if (!grants) return true;
+  return grants[permission] !== true;
+}
