@@ -112,6 +112,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     // The cart belonged to the shop being left, so it must not follow.
     set({ cart: { ...emptyCart }, products: [], categories: [] });
     await get().reloadBusiness();
+    // Each shop carries its own language for its own staff. Apply it, but keep
+    // the current one when the other shop has never been configured.
+    const switched = get().business;
+    if (switched?.language && switched.language !== get().language) {
+      set({ language: await initI18n(switched.language) });
+    }
     await get().reloadCategories();
     await get().reloadCatalog();
     set((st) => ({ homeRefresh: st.homeRefresh + 1 }));
