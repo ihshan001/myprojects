@@ -25,11 +25,11 @@ COVERAGE = {
     './payment-out.tsx': ('Billing & sales', 'full', '/cash-bank (money out)'),
     './cash-bank.tsx': ('Billing & sales', 'full', '/cash-bank'),
     './held-sales.tsx':            ('Billing & sales', 'full',    '/held'),
-    './return/[id].tsx':           ('Billing & sales', 'partial', 'return action on /sale/[id]'),
+    './return/[id].tsx':           ('Billing & sales', 'partial', '/sale/[id] (return action)'),
     './first-sale.tsx':            ('Billing & sales', 'partial', '/onboarding'),
-    './scan.tsx':                  ('Billing & sales', 'partial', 'scanner inside the bill screen'),
+    './scan.tsx':                  ('Billing & sales', 'partial', '/(tabs)/bill (scanner inside the bill screen)'),
     './expenses.tsx':              ('Billing & sales', 'full',    '/expenses'),
-    './expense-form.tsx':          ('Billing & sales', 'partial', 'inline form on /expenses'),
+    './expense-form.tsx':          ('Billing & sales', 'partial', '/expenses (inline form)'),
     './sale/[id].tsx':             ('Billing & sales', 'full',    '/sale/[id]'),
 
     # -------------------------------------------------------- catalogue/stock
@@ -38,13 +38,13 @@ COVERAGE = {
     './add-product.tsx':           ('Catalogue & stock', 'full',    '/product/new (create mode)'),
     './inventory.tsx':             ('Catalogue & stock', 'full',    '/inventory'),
     './low-stock.tsx':             ('Catalogue & stock', 'full',    '/low-stock'),
-    './catalog.tsx':               ('Catalogue & stock', 'partial', 'product list only'),
-    './item-library.tsx':          ('Catalogue & stock', 'partial', 'product list only'),
-    './categories.tsx':            ('Catalogue & stock', 'partial', 'category per product, no manager screen'),
-    './set-prices.tsx':            ('Catalogue & stock', 'partial', 'per-product price edit'),
+    './catalog.tsx':               ('Catalogue & stock', 'partial', '/(tabs)/products (list only)'),
+    './item-library.tsx':          ('Catalogue & stock', 'partial', '/(tabs)/products (list only)'),
+    './categories.tsx':            ('Catalogue & stock', 'partial', '/(tabs)/products (category per product, no manager)'),
+    './set-prices.tsx':            ('Catalogue & stock', 'partial', '/product/[id] (per-product price edit)'),
     './bulk-edit.tsx': ('Catalogue & stock', 'full', '/bulk-edit'),
-    './stock-history.tsx':         ('Catalogue & stock', 'partial', 'movements on /product/[id]'),
-    './stock-value.tsx':           ('Catalogue & stock', 'partial', 'stock valuation in /reports'),
+    './stock-history.tsx':         ('Catalogue & stock', 'partial', '/product/[id] (movements)'),
+    './stock-value.tsx':           ('Catalogue & stock', 'partial', '/reports (stock valuation)'),
     './stock-transfer.tsx': ('Catalogue & stock', 'full', '/transfers'),
     './stocktake.tsx': ('Catalogue & stock', 'full', '/stocktake'),
     './stocktake-new.tsx': ('Catalogue & stock', 'full', '/stocktake'),
@@ -57,7 +57,7 @@ COVERAGE = {
 
     # ------------------------------------------------------------ customers
     './customers.tsx':             ('Customers & dues', 'full',    '/(tabs)/customers'),
-    './customer-reminders.tsx':    ('Customers & dues', 'partial', 'reminder button on /dues'),
+    './customer-reminders.tsx':    ('Customers & dues', 'partial', '/dues (reminder button)'),
     './statement.tsx':             ('Customers & dues', 'partial', '/customer/[id] history'),
     './loyalty.tsx': ('Customers & dues', 'full', '/loyalty'),
     './offers.tsx': ('Customers & dues', 'full', '/offers'),
@@ -73,9 +73,9 @@ COVERAGE = {
     './purchase-order-new.tsx': ('Purchasing', 'full', '/purchase/new'),
     './purchase-order/[id].tsx': ('Purchasing', 'full', '/purchase/[id]'),
     './purchase-return.tsx': ('Purchasing', 'full', '/purchase-return'),
-    './receive-stock.tsx': ('Purchasing', 'full', 'receiving on /purchase/[id]'),
-    './receive-stock-new.tsx': ('Purchasing', 'full', 'receiving on /purchase/[id]'),
-    './pay-claims.tsx':            ('Purchasing', 'partial', 'supplier payments on /supplier/[id] (no expense-claim workflow)'),
+    './receive-stock.tsx': ('Purchasing', 'full', '/purchase/[id] (receiving)'),
+    './receive-stock-new.tsx': ('Purchasing', 'full', '/purchase/new (receiving)'),
+    './pay-claims.tsx':            ('Purchasing', 'partial', '/supplier/[id] (payments, no claim workflow)'),
     './purchase-link.tsx':         ('Purchasing', 'full', '/purchase-link (order as shareable text)'),
 
     # ------------------------------------------------------------ documents
@@ -102,7 +102,7 @@ COVERAGE = {
     './bank-rec.tsx':              ('Reports & accounting', 'full',    '/bank-rec (statement vs books)'),
     './books.tsx': ('Reports & accounting', 'full', '/books'),
     './asset-form.tsx': ('Reports & accounting', 'full', '/accounting (assets)'),
-    './tds.tsx': ('Reports & accounting', 'partial', 'income-tax period in /tax'),
+    './tds.tsx': ('Reports & accounting', 'partial', '/tax (income-tax period)'),
     './vat-return.tsx': ('Reports & accounting', 'full', '/tax'),
     './close-year.tsx': ('Reports & accounting', 'full', '/close-year'),
 
@@ -117,12 +117,12 @@ COVERAGE = {
     # ------------------------------------------------------------- printing
     './print-kit.tsx': ('Printing & hardware', 'partial', '/templates'),
     './print-kit/[id].tsx': ('Printing & hardware', 'partial', '/templates'),
-    './print-kit-brand.tsx': ('Printing & hardware', 'partial', 'branding in /settings'),
+    './print-kit-brand.tsx': ('Printing & hardware', 'partial', '/settings (branding)'),
     './print-labels.tsx':          ('Printing & hardware', 'full',   '/labels (sheets + A4, PDF check before a run)'),
     './hardware.tsx': ('Printing & hardware', 'full', '/hardware'),
     './hardware-printer.tsx':      ('Printing & hardware', 'full', '/hardware-printer'),
     './hardware-scale.tsx':        ('Printing & hardware', 'full', '/hardware-scale'),
-    './hardware-scanner.tsx':      ('Printing & hardware', 'partial', 'camera scanner in-app'),
+    './hardware-scanner.tsx':      ('Printing & hardware', 'partial', '/(tabs)/bill (camera scanner)'),
     './hardware-scanner-advanced.tsx': ('Printing & hardware', 'full',   '/scanner-settings (format selection)'),
     './templates.tsx': ('Printing & hardware', 'partial', '/templates (text only, no ESC/POS)'),
 
@@ -136,7 +136,7 @@ COVERAGE = {
 
     # ------------------------------------------------------------- settings
     './settings.tsx':              ('Business & settings', 'full',    '/settings'),
-    './settings-business.tsx':     ('Business & settings', 'partial', 'business block in /settings'),
+    './settings-business.tsx':     ('Business & settings', 'partial', '/settings (business block)'),
     './settings-tax.tsx': ('Business & settings', 'full', '/tax + /settings'),
     './settings-invoice.tsx': ('Business & settings', 'full', '/templates'),
     './settings-receipt.tsx': ('Business & settings', 'full', '/templates'),
@@ -145,14 +145,14 @@ COVERAGE = {
     './settings-fields.tsx': ('Business & settings', 'full', '/custom-fields'),
     './settings-places.tsx': ('Business & settings', 'full', '/settings-places'),
     './settings-price-lists.tsx': ('Business & settings', 'full', '/price-lists'),
-    './settings-whatsapp.tsx':     ('Business & settings', 'partial', 'share sheet, no templates'),
+    './settings-whatsapp.tsx':     ('Business & settings', 'partial', '/settings (share sheet, no templates)'),
     './shop-location.tsx':         ('Business & settings', 'full',    '/shop-location (paste coordinates, landmark)'),
     './businesses.tsx':            ('Business & settings', 'full',    '/shops (switch, add, remove, isolated data)'),
-    './language.tsx':              ('Business & settings', 'full',    'language chips in /settings'),
+    './language.tsx':              ('Business & settings', 'full',    '/settings (language chips)'),
     './backup.tsx':                ('Business & settings', 'full',    '/backup'),
     './import.tsx':                ('Business & settings', 'full',    '/import'),
     './import-file.tsx':           ('Business & settings', 'full',    '/import CSV'),
-    './import-excel.tsx':          ('Business & settings', 'partial', 'CSV only, not XLSX'),
+    './import-excel.tsx':          ('Business & settings', 'partial', '/import (CSV only, not XLSX)'),
 
     # --------------------------------------------------------- integrations
     './sync.tsx':                  ('Integrations & cloud', 'none', 'not-on-device?group=cloud — no server ships with the app'),
