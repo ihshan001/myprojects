@@ -48,7 +48,7 @@ const groups: { title: string; items: { key: string; icon: string; href: string 
       { key: 'offers', icon: 'pricetag-outline', href: '/offers' },
       { key: 'tax', icon: 'document-attach-outline', href: '/tax' },
       { key: 'accounting', icon: 'calculator-outline', href: '/accounting' },
-      { key: 'priceLists', icon: 'pricelist-outline', href: '/price-lists' },
+      { key: 'priceLists', icon: 'list-outline', href: '/price-lists' },
       { key: 'templates', icon: 'print-outline', href: '/templates' },
       { key: 'notes', icon: 'create-outline', href: '/notes' },
       { key: 'notifications', icon: 'notifications-outline', href: '/notifications' },
