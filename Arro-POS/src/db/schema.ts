@@ -25,7 +25,7 @@ export const MIGRATIONS: { version: number; statements: string[] }[] = [
         default_vat_rate_bp INTEGER NOT NULL DEFAULT 1800,
         vat_mode TEXT NOT NULL DEFAULT 'inclusive',
         receipt_footer TEXT,
-        bill_prefix TEXT NOT NULL DEFAULT 'AR',
+        bill_prefix TEXT NOT NULL DEFAULT 'INV',
         bill_next_number INTEGER NOT NULL DEFAULT 1,
         low_stock_default INTEGER NOT NULL DEFAULT 5,
         language TEXT NOT NULL DEFAULT 'en',
@@ -514,6 +514,11 @@ export const MIGRATIONS: { version: number; statements: string[] }[] = [
         to_type TEXT NOT NULL, to_id TEXT NOT NULL,
         amount_minor INTEGER NOT NULL, note TEXT, created_at TEXT NOT NULL
       );`,
+
+      // bill_prefix was written as 'AR' from the first migration but never
+      // read by anything. Now that it names the invoice series, a shop with
+      // INV-0042 must not suddenly be handed AR-0001.
+      `UPDATE business SET bill_prefix = 'INV' WHERE bill_prefix = 'AR';`,
 
       `CREATE INDEX IF NOT EXISTS idx_statement_account ON statement_line(account_id, on_date);`,
       `CREATE INDEX IF NOT EXISTS idx_partytransfer_business ON party_transfer(business_id, created_at);`,

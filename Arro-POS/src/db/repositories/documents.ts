@@ -80,11 +80,21 @@ export async function createDocument(db: Database, input: DocumentDraft): Promis
   const ts = dt();
   return db.transaction(async (tx) => {
     const id = uuid();
-    const count = await tx.get<{ n: number }>(
-      'SELECT COUNT(*) AS n FROM document WHERE business_id = ? AND kind = ?',
-      [input.businessId, input.kind],
+    // Number from a counter that only ever moves forward, never from COUNT(*).
+    // Counting gave INV-0003 again after INV-0002 was deleted, so two documents
+    // in the same year could share a number - exact
+    const prefix = await tx.get<{ bill_prefix: string | null }>(
+      'SELECT bill_prefix FROM business WHERE id = ?', input.businessId,
     );
-    const number = `${PREFIX[input.kind]}-${String((count?.n ?? 0) + 1).padStart(4, '0')}`;
+    const customPrefix = (prefix?.bill_prefix ?? '').trim();
+    // Only the invoice series honours the shop's own prefix; estimates and
+    // challans keep their fixed letters so the three never collide.
+    const letters = input.kind === 'invoice' && customPrefix ? customPrefix : PREFIX[input.kind];
+    const used = await tx.get<{ n: number | null }>(
+      'SELECT MAX(CAST(SUBSTR(number, LENGTH(?) + 2) AS INTEGER)) AS n FROM document WHERE business_id = ? AND kind = ? AND number LIKE ?',
+      [letters, input.businessId, input.kind, `${letters}-%`],
+    );
+    const number = `${letters}-${String((used?.n ?? 0) + 1).padStart(4, '0')}`;
     const subtotal = input.items.reduce(
       (s, i) => s + Math.round((i.unitPriceMinor * i.qtyMilli) / 1000), 0,
     );
