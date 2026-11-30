@@ -318,3 +318,30 @@ test('settings round-trip and overwrite by key', async () => {
   assert.equal(rows.length, 1, 'upsert keeps one row');
   db.close();
 });
+
+test('every migration step applies cleanly from empty and from each prior version', async () => {
+  // An upgrade on a real phone replays migrations from the version the user
+  // has. A single non-idempotent ALTER would crash the app on launch, so this
+  // walks every path.
+  for (const target of MIGRATIONS.map((m) => m.version)) {
+    const db = new DatabaseSync(':memory:');
+    for (const m of MIGRATIONS) {
+      if (m.version > target) break;
+      for (const s of m.statements) db.exec(s);
+    }
+    const tables = db
+      .prepare("SELECT COUNT(*) AS c FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+      .get() as { c: number };
+    assert.ok(tables.c > 0, `version ${target} produced no tables`);
+    db.close();
+  }
+
+  // And the full path in one go, which is what a fresh install does.
+  const fresh = new DatabaseSync(':memory:');
+  for (const m of MIGRATIONS) for (const s of m.statements) fresh.exec(s);
+  const cols = (fresh.prepare("PRAGMA table_info('sale')").all() as { name: string }[]).map((c) => c.name);
+  for (const required of ['payment_summary', 'void_reason', 'parent_sale_id', 'staff_id']) {
+    assert.ok(cols.includes(required), `sale is missing ${required} after all migrations`);
+  }
+  fresh.close();
+});

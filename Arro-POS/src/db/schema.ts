@@ -340,7 +340,6 @@ export const MIGRATIONS: { version: number; statements: string[] }[] = [
         check_in TEXT, check_out TEXT, minutes INTEGER NOT NULL DEFAULT 0, note TEXT
       );`,
       `ALTER TABLE sale ADD COLUMN staff_id TEXT;`,
-      `ALTER TABLE setting ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0;`,
 
       // ---- loyalty & offers --------------------------------------------
       `CREATE TABLE IF NOT EXISTS loyalty_rule (

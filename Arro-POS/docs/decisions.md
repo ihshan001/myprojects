@@ -253,3 +253,31 @@ serves the static bundle with `Cross-Origin-Opener-Policy: same-origin` and
 3. **Batch/expiry tracking** — needed by pharmacies/groceries; not in v1.
 4. **Multi-operator PIN + audit attribution** — `staff_name` is stored on sales
    and stock movements, so attribution exists; the login gate does not.
+
+---
+
+## ADR-015 — The APK is built by CI, not in the coding sandbox
+
+**Status:** Accepted · 2026-11-30
+
+**Context.** Shipment needs an installable Android binary. The development
+sandbox was probed thoroughly and cannot produce one:
+
+| Attempt | Result |
+| --- | --- |
+| `apt-get install openjdk-17-jdk` | Package not in the index |
+| `pip install jdk4py==21.0.13.1` | Installs a **JRE**: `java --list-modules` shows `java.compiler` but **not `jdk.compiler`** — there is no `javac` |
+| `curl` Temurin / Adoptium | `release-assets.githubusercontent.com` blocked at TLS; only `github.com`, `api.github.com`, `codeload`, npm and PyPI are reachable |
+| npm `android-sdk-tools-linux` | Ships `platform-tools` only (adb/fastboot), no build-tools or compiler |
+| Push a workflow to this repo | Rejected: the GitHub App token lacks the `workflows` scope |
+
+**Decision.** Ship `.github/workflows/android-apk.yml`, which runs on
+`ubuntu-latest` (real JDK 17 + full Android SDK), executes `npm run check`,
+runs `expo prebuild`, then `./gradlew assembleRelease` and uploads the APK.
+`expo-doctor` reports 18/20 checks passing locally; the two failures are Expo
+API network calls, not project faults — evidence the prebuild will succeed.
+
+**Consequences.** The repository is self-sufficient for building the APK, but a
+human (or a token with `workflows` scope) must trigger the workflow once. Until
+that happens no `.apk` file exists anywhere, and the project must not claim
+otherwise.

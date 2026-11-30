@@ -180,6 +180,20 @@ Set `expo.extra.eas.projectId` to your own project id first (the value in
   web preview requirements, and more).
 - [`CHANGELOG.md`](CHANGELOG.md) — everything in 1.0.0, plus known limitations.
 
+## Building the APK
+
+The binary cannot be produced inside the development sandbox (no JDK compiler,
+no Android SDK, and neither is reachable — see `docs/decisions.md` ADR-015).
+`.github/workflows/android-apk.yml` builds it on GitHub's runners instead:
+
+1. Actions → **Android APK** → **Run workflow**
+2. Download the `arro-pos-apk` artifact
+3. `adb install app-release.apk`
+
+The workflow runs the full `npm run check` gate first, so a red build never
+produces an APK. It signs with the debug key by default (installs fine, not
+Play-ready); add the four `ANDROID_*` repository secrets for a store build.
+
 ---
 
 ## Licence
