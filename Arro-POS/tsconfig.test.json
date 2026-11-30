@@ -20,6 +20,10 @@
     "src/db/index.ts",
     "src/db/backup.ts",
     "src/db/repositories.ts",
-    "src/lib/format.ts"
+    "src/lib/format.ts",
+    "src/db/repositories/procurement.ts",
+    "src/db/repositories/documents.ts",
+    "src/db/repositories/stock.ts",
+    "src/db/repositories/backoffice.ts"
   ]
 }

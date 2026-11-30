@@ -4,7 +4,7 @@
  * so the exact same SQL executes on every platform.
  */
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const MIGRATIONS: { version: number; statements: string[] }[] = [
   {
@@ -237,6 +237,181 @@ export const MIGRATIONS: { version: number; statements: string[] }[] = [
     statements: [
       `ALTER TABLE sale ADD COLUMN payment_summary TEXT;`,
       `CREATE INDEX IF NOT EXISTS idx_sale_due ON sale(due_minor) WHERE due_minor > 0;`,
+    ],
+  },
+  {
+    // v5 — the rest of the reference app: procurement, documents, stock ops,
+    // staff, loyalty, print templates, tax reporting and settings.
+    version: 5,
+    statements: [
+      // ---- procurement -------------------------------------------------
+      `ALTER TABLE supplier ADD COLUMN contact_name TEXT;`,
+      `ALTER TABLE supplier ADD COLUMN tax_number TEXT;`,
+      `ALTER TABLE supplier ADD COLUMN payment_terms INTEGER DEFAULT 0;`,
+      `ALTER TABLE supplier ADD COLUMN category TEXT;`,
+
+      `CREATE TABLE IF NOT EXISTS purchase_order (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, supplier_id TEXT,
+        supplier_name TEXT, number TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
+        ordered_at TEXT, expected_at TEXT, received_at TEXT, subtotal_minor INTEGER NOT NULL DEFAULT 0,
+        discount_minor INTEGER NOT NULL DEFAULT 0, vat_minor INTEGER NOT NULL DEFAULT 0,
+        total_minor INTEGER NOT NULL DEFAULT 0, paid_minor INTEGER NOT NULL DEFAULT 0,
+        due_minor INTEGER NOT NULL DEFAULT 0, note TEXT, staff_name TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+      );`,
+      `CREATE TABLE IF NOT EXISTS purchase_item (
+        id TEXT PRIMARY KEY NOT NULL, purchase_id TEXT NOT NULL, product_id TEXT,
+        name TEXT NOT NULL, unit TEXT NOT NULL DEFAULT 'pcs', qty_milli INTEGER NOT NULL,
+        received_milli INTEGER NOT NULL DEFAULT 0, unit_cost_minor INTEGER NOT NULL,
+        vat_rate_bp INTEGER NOT NULL DEFAULT 0, line_total_minor INTEGER NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0
+      );`,
+      `CREATE TABLE IF NOT EXISTS purchase_return (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, purchase_id TEXT,
+        supplier_id TEXT, number TEXT NOT NULL, total_minor INTEGER NOT NULL DEFAULT 0,
+        reason TEXT, created_at TEXT NOT NULL
+      );`,
+
+      // ---- documents ---------------------------------------------------
+      `CREATE TABLE IF NOT EXISTS document (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, kind TEXT NOT NULL,
+        number TEXT NOT NULL, customer_id TEXT, customer_name TEXT, status TEXT NOT NULL DEFAULT 'draft',
+        sale_id TEXT, subtotal_minor INTEGER NOT NULL DEFAULT 0, total_minor INTEGER NOT NULL DEFAULT 0,
+        valid_until TEXT, due_at TEXT, note TEXT, converted_at TEXT, staff_name TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+      );`,
+      `CREATE TABLE IF NOT EXISTS document_item (
+        id TEXT PRIMARY KEY NOT NULL, document_id TEXT NOT NULL, product_id TEXT,
+        name TEXT NOT NULL, unit TEXT NOT NULL DEFAULT 'pcs', qty_milli INTEGER NOT NULL,
+        unit_price_minor INTEGER NOT NULL, discount_minor INTEGER NOT NULL DEFAULT 0,
+        line_total_minor INTEGER NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0
+      );`,
+      `CREATE TABLE IF NOT EXISTS recurring_invoice (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, customer_id TEXT,
+        customer_name TEXT, frequency TEXT NOT NULL DEFAULT 'monthly', next_run_at TEXT,
+        last_run_at TEXT, active INTEGER NOT NULL DEFAULT 1, payload TEXT NOT NULL,
+        total_minor INTEGER NOT NULL DEFAULT 0, runs INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      );`,
+
+      // ---- stock operations --------------------------------------------
+      `CREATE TABLE IF NOT EXISTS stocktake (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, number TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open', counted_at TEXT, note TEXT, variance_minor INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS stocktake_item (
+        id TEXT PRIMARY KEY NOT NULL, stocktake_id TEXT NOT NULL, product_id TEXT NOT NULL,
+        name TEXT NOT NULL, expected_milli INTEGER NOT NULL, counted_milli INTEGER,
+        variance_milli INTEGER NOT NULL DEFAULT 0
+      );`,
+      `CREATE TABLE IF NOT EXISTS stock_transfer (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, from_place TEXT, to_place TEXT,
+        note TEXT, total_items INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'draft',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS stock_transfer_item (
+        id TEXT PRIMARY KEY NOT NULL, transfer_id TEXT NOT NULL, product_id TEXT NOT NULL,
+        name TEXT NOT NULL, qty_milli INTEGER NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS wastage (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, product_id TEXT,
+        name TEXT NOT NULL, qty_milli INTEGER NOT NULL, cost_minor INTEGER NOT NULL DEFAULT 0,
+        reason TEXT, created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS batch (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, product_id TEXT NOT NULL,
+        code TEXT, expiry_at TEXT, qty_milli INTEGER NOT NULL DEFAULT 0,
+        cost_minor INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS serial (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, product_id TEXT NOT NULL,
+        serial TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'in_stock',
+        sale_id TEXT, sold_at TEXT, created_at TEXT NOT NULL
+      );`,
+
+      // ---- staff & access ----------------------------------------------
+      `CREATE TABLE IF NOT EXISTS staff (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'cashier', phone TEXT, pin TEXT, salary_minor INTEGER,
+        active INTEGER NOT NULL DEFAULT 1, permissions TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS attendance (
+        id TEXT PRIMARY KEY NOT NULL, staff_id TEXT NOT NULL, day TEXT NOT NULL,
+        check_in TEXT, check_out TEXT, minutes INTEGER NOT NULL DEFAULT 0, note TEXT
+      );`,
+      `ALTER TABLE sale ADD COLUMN staff_id TEXT;`,
+      `ALTER TABLE setting ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0;`,
+
+      // ---- loyalty & offers --------------------------------------------
+      `CREATE TABLE IF NOT EXISTS loyalty_rule (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, name TEXT NOT NULL,
+        earn_per_100 INTEGER NOT NULL DEFAULT 1, redeem_value_minor INTEGER NOT NULL DEFAULT 100,
+        min_spend_minor INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS offer (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, name TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'percent', value_bp INTEGER NOT NULL DEFAULT 0,
+        min_spend_minor INTEGER NOT NULL DEFAULT 0, product_id TEXT, category_id TEXT,
+        starts_at TEXT, ends_at TEXT, active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS redemption (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, customer_id TEXT,
+        offer_id TEXT, sale_id TEXT, amount_minor INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+      );`,
+
+      // ---- printing, settings, tax, misc -------------------------------
+      `CREATE TABLE IF NOT EXISTS print_template (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, name TEXT NOT NULL,
+        width TEXT NOT NULL DEFAULT '58', header TEXT, body TEXT, footer TEXT,
+        is_default INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS price_list (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, name TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'retail', markup_bp INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS price_list_item (
+        id TEXT PRIMARY KEY NOT NULL, price_list_id TEXT NOT NULL, product_id TEXT NOT NULL,
+        price_minor INTEGER NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS tax_period (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'vat',
+        from_at TEXT NOT NULL, to_at TEXT NOT NULL, output_minor INTEGER NOT NULL DEFAULT 0,
+        input_minor INTEGER NOT NULL DEFAULT 0, net_minor INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'draft', filed_at TEXT, created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS custom_field (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, entity TEXT NOT NULL,
+        label TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'text', required INTEGER NOT NULL DEFAULT 0,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      );`,
+      `CREATE TABLE IF NOT EXISTS note (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, title TEXT NOT NULL,
+        body TEXT, pinned INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS notification (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, kind TEXT NOT NULL,
+        title TEXT NOT NULL, body TEXT, read_at TEXT, created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS journal_entry (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, day TEXT NOT NULL,
+        memo TEXT, debit_minor INTEGER NOT NULL DEFAULT 0, credit_minor INTEGER NOT NULL DEFAULT 0,
+        account TEXT, created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS asset (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL, name TEXT NOT NULL,
+        cost_minor INTEGER NOT NULL DEFAULT 0, purchased_at TEXT, salvage_minor INTEGER NOT NULL DEFAULT 0,
+        life_months INTEGER NOT NULL DEFAULT 60, note TEXT, created_at TEXT NOT NULL
+      );`,
+
+      // indexes for the new hot paths
+      `CREATE INDEX IF NOT EXISTS idx_purchase_supplier ON purchase_order(supplier_id);`,
+      `CREATE INDEX IF NOT EXISTS idx_document_kind ON document(business_id, kind, status);`,
+      `CREATE INDEX IF NOT EXISTS idx_stockmove_product ON stock_movement(product_id, created_at);`,
+      `CREATE INDEX IF NOT EXISTS idx_batch_expiry ON batch(expiry_at);`,
+      `CREATE INDEX IF NOT EXISTS idx_attendance_staff ON attendance(staff_id, day);`,
     ],
   },
 ];

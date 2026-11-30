@@ -190,6 +190,11 @@ export interface Supplier {
   address?: string | null;
   balanceMinor: number;
   notes?: string | null;
+  contactName?: string | null;
+  taxNumber?: string | null;
+  /** Days of credit the supplier allows (0 = cash on delivery). */
+  paymentTerms?: number;
+  category?: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;
@@ -219,5 +224,281 @@ export interface ActivityLogEntry {
   businessId: string;
   action: string;
   detail?: string | null;
+  createdAt: string;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// v5 domains — the rest of the reference app.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type PurchaseStatus = 'draft' | 'ordered' | 'partial' | 'received' | 'cancelled';
+export interface PurchaseOrder {
+  id: string;
+  businessId: string;
+  supplierId: string | null;
+  supplierName: string | null;
+  number: string;
+  status: PurchaseStatus;
+  orderedAt: string | null;
+  expectedAt: string | null;
+  receivedAt: string | null;
+  subtotalMinor: number;
+  discountMinor: number;
+  vatMinor: number;
+  totalMinor: number;
+  paidMinor: number;
+  dueMinor: number;
+  note: string | null;
+  staffName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface PurchaseItem {
+  id: string;
+  purchaseId: string;
+  productId: string | null;
+  name: string;
+  unit: Unit;
+  qtyMilli: number;
+  receivedMilli: number;
+  unitCostMinor: number;
+  vatRateBp: number;
+  lineTotalMinor: number;
+  sortOrder: number;
+}
+export type DocumentKind = 'estimate' | 'challan' | 'invoice';
+export type DocumentStatus = 'draft' | 'sent' | 'accepted' | 'converted' | 'cancelled';
+export interface BusinessDocument {
+  id: string;
+  businessId: string;
+  kind: DocumentKind;
+  number: string;
+  customerId: string | null;
+  customerName: string | null;
+  status: DocumentStatus;
+  saleId: string | null;
+  subtotalMinor: number;
+  totalMinor: number;
+  validUntil: string | null;
+  dueAt: string | null;
+  note: string | null;
+  convertedAt: string | null;
+  createdAt: string;
+}
+export interface DocumentItem {
+  id: string;
+  documentId: string;
+  productId: string | null;
+  name: string;
+  unit: Unit;
+  qtyMilli: number;
+  unitPriceMinor: number;
+  discountMinor: number;
+  lineTotalMinor: number;
+  sortOrder: number;
+}
+export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+export interface RecurringInvoice {
+  id: string;
+  businessId: string;
+  customerId: string | null;
+  customerName: string | null;
+  frequency: RecurringFrequency;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  active: boolean;
+  payload: string;
+  totalMinor: number;
+  runs: number;
+  createdAt: string;
+}
+export type StocktakeStatus = 'open' | 'counted' | 'posted';
+export interface Stocktake {
+  id: string;
+  businessId: string;
+  number: string;
+  status: StocktakeStatus;
+  countedAt: string | null;
+  note: string | null;
+  varianceMinor: number;
+  createdAt: string;
+}
+export interface StocktakeItem {
+  id: string;
+  stocktakeId: string;
+  productId: string;
+  name: string;
+  expectedMilli: number;
+  countedMilli: number | null;
+  varianceMilli: number;
+}
+export interface StockTransfer {
+  id: string;
+  businessId: string;
+  fromPlace: string | null;
+  toPlace: string | null;
+  note: string | null;
+  totalItems: number;
+  status: 'draft' | 'done';
+  createdAt: string;
+}
+export interface Wastage {
+  id: string;
+  businessId: string;
+  productId: string | null;
+  name: string;
+  qtyMilli: number;
+  costMinor: number;
+  reason: string | null;
+  createdAt: string;
+}
+export interface Batch {
+  id: string;
+  businessId: string;
+  productId: string;
+  code: string | null;
+  expiryAt: string | null;
+  qtyMilli: number;
+  costMinor: number;
+  createdAt: string;
+}
+export type SerialStatus = 'in_stock' | 'sold' | 'returned' | 'void';
+export interface Serial {
+  id: string;
+  businessId: string;
+  productId: string;
+  serial: string;
+  status: SerialStatus;
+  saleId: string | null;
+  soldAt: string | null;
+  createdAt: string;
+}
+export type StaffRole = 'owner' | 'manager' | 'cashier' | 'accountant';
+export interface Staff {
+  id: string;
+  businessId: string;
+  name: string;
+  role: StaffRole;
+  phone: string | null;
+  pin: string | null;
+  salaryMinor: number | null;
+  active: boolean;
+  permissions: string | null;
+  createdAt: string;
+}
+export interface Attendance {
+  id: string;
+  staffId: string;
+  day: string;
+  checkIn: string | null;
+  checkOut: string | null;
+  minutes: number;
+  note: string | null;
+}
+export interface LoyaltyRule {
+  id: string;
+  businessId: string;
+  name: string;
+  earnPer100: number;
+  redeemValueMinor: number;
+  minSpendMinor: number;
+  active: boolean;
+  createdAt: string;
+}
+export type OfferKind = 'percent' | 'amount' | 'product';
+export interface Offer {
+  id: string;
+  businessId: string;
+  name: string;
+  kind: OfferKind;
+  valueBp: number;
+  minSpendMinor: number;
+  productId: string | null;
+  categoryId: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  active: boolean;
+  createdAt: string;
+}
+export interface PrintTemplate {
+  id: string;
+  businessId: string;
+  name: string;
+  width: '58' | '80' | 'a4';
+  header: string | null;
+  body: string | null;
+  footer: string | null;
+  isDefault: boolean;
+  createdAt: string;
+}
+export interface PriceList {
+  id: string;
+  businessId: string;
+  name: string;
+  kind: 'retail' | 'wholesale' | 'custom';
+  markupBp: number;
+  active: boolean;
+  createdAt: string;
+}
+export type TaxKind = 'vat' | 'gst' | 'tds' | 'income';
+export interface TaxPeriod {
+  id: string;
+  businessId: string;
+  kind: TaxKind;
+  fromAt: string;
+  toAt: string;
+  outputMinor: number;
+  inputMinor: number;
+  netMinor: number;
+  status: 'draft' | 'filed';
+  filedAt: string | null;
+  createdAt: string;
+}
+export interface CustomField {
+  id: string;
+  businessId: string;
+  entity: 'product' | 'customer' | 'supplier';
+  label: string;
+  kind: 'text' | 'number' | 'date' | 'select';
+  required: boolean;
+  sortOrder: number;
+}
+export interface Note {
+  id: string;
+  businessId: string;
+  title: string;
+  body: string | null;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface AppNotification {
+  id: string;
+  businessId: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+export interface JournalEntry {
+  id: string;
+  businessId: string;
+  day: string;
+  memo: string | null;
+  debitMinor: number;
+  creditMinor: number;
+  account: string | null;
+  createdAt: string;
+}
+export interface Asset {
+  id: string;
+  businessId: string;
+  name: string;
+  costMinor: number;
+  purchasedAt: string | null;
+  salvageMinor: number;
+  lifeMonths: number;
+  note: string | null;
   createdAt: string;
 }
