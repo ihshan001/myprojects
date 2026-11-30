@@ -22,6 +22,7 @@ import type { BusinessDocument, DocumentItem } from '../../src/core/types';
 import type { CartLine } from '../../src/core/cart';
 
 import { runAction } from '../../src/lib/runAction';
+import { currentStaffName } from '../../src/state/useSession';
 export default function DocumentDetailScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -75,7 +76,7 @@ export default function DocumentDetailScreen() {
         billDiscountMinor: 0,
         chargeMinor: 0,
         note: `${doc.number} converted`,
-        staffName: 'Owner',
+        staffName: currentStaffName(),
         // A conversion records the money as taken; a challan converted to an
         // invoice this way is a counter sale.
         payments: [{ method: 'cash', amountMinor: doc.totalMinor }],

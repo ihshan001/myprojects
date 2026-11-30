@@ -21,6 +21,7 @@ import { radius, spacing, useTheme } from '../src/theme';
 import type { PaymentMethod } from '../src/core/types';
 
 import { discountNeedsApproval, requestApproval } from '../src/db/repositories/operations';
+import { currentStaffName } from '../src/state/useSession';
 /** Sri Lankan cash transactions round to the nearest Rs 5 (500 minor units). */
 const CASH_STEP_MINOR = 500;
 
@@ -136,7 +137,7 @@ export default function PaymentScreen() {
         billDiscountMinor: cart.billDiscountMinor,
         chargeMinor: cart.chargeMinor,
         note: cart.note,
-        staffName: 'Owner',
+        staffName: currentStaffName(),
         payments,
       });
       await logActivity(db, business.id, 'sale_created', `${sale.number} · ${formatMoney(sale.totalMinor, currency)}`);
