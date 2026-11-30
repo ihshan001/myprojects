@@ -1,0 +1,71 @@
+/**
+ * index.ts — i18next bootstrap.
+ * Language order: saved preference → device locale → English.
+ * Every screen reads strings through `t()`; no literal copy lives in components.
+ */
+
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import { I18nManager, Platform } from 'react-native';
+import * as Localization from 'expo-localization';
+import { en } from './locales/en';
+import { si } from './locales/si';
+import { ta } from './locales/ta';
+import { ar } from './locales/ar';
+
+export const LANGUAGES = [
+  { code: 'en', label: 'English', native: 'English', rtl: false },
+  { code: 'si', label: 'Sinhala', native: 'සිංහල', rtl: false },
+  { code: 'ta', label: 'Tamil', native: 'தமிழ்', rtl: false },
+  { code: 'ar', label: 'Arabic', native: 'العربية', rtl: true },
+] as const;
+
+export type LanguageCode = (typeof LANGUAGES)[number]['code'];
+
+export const resources = {
+  en: { translation: en },
+  si: { translation: si },
+  ta: { translation: ta },
+  ar: { translation: ar },
+};
+
+export function isRtl(code: string): boolean {
+  return LANGUAGES.find((l) => l.code === code)?.rtl ?? false;
+}
+
+export function deviceLanguage(): LanguageCode {
+  const locales = Localization.getLocales();
+  const tag = locales?.[0]?.languageCode ?? 'en';
+  return (LANGUAGES.find((l) => l.code === tag)?.code ?? 'en') as LanguageCode;
+}
+
+let initialised = false;
+
+export async function initI18n(saved?: string | null): Promise<string> {
+  const language = (saved && resources[saved as LanguageCode] ? saved : deviceLanguage()) as string;
+  if (initialised) {
+    if (i18n.language !== language) await i18n.changeLanguage(language);
+    return language;
+  }
+  const options = {
+    resources,
+    lng: language,
+    fallbackLng: 'en',
+    interpolation: { escapeValue: false },
+    returnNull: false,
+    compatibilityJSON: 'v4',
+  };
+  await i18n.use(initReactI18next).init(options as never);
+  initialised = true;
+  if (Platform.OS !== 'web') {
+    // RTL script support without a rebuild: RN reads this at layout time.
+    const rtl = isRtl(language);
+    if (I18nManager.isRTL !== rtl) {
+      I18nManager.allowRTL(rtl);
+      I18nManager.forceRTL(rtl);
+    }
+  }
+  return language;
+}
+
+export default i18n;
