@@ -520,6 +520,19 @@ export const MIGRATIONS: { version: number; statements: string[] }[] = [
       // INV-0042 must not suddenly be handed AR-0001.
       `UPDATE business SET bill_prefix = 'INV' WHERE bill_prefix = 'AR';`,
 
+      // The end-of-day count: what was in the till against what the books say
+      // should be. difference_minor is stored rather than recomputed, so a
+      // closed day keeps the figure it was actually closed on even if a late
+      // sale is edited afterwards.
+      `CREATE TABLE IF NOT EXISTS day_closing (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL,
+        day TEXT NOT NULL, counted_minor INTEGER NOT NULL DEFAULT 0,
+        expected_minor INTEGER NOT NULL DEFAULT 0,
+        difference_minor INTEGER NOT NULL DEFAULT 0,
+        note TEXT, closed_by TEXT, created_at TEXT NOT NULL
+      );`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_dayclosing_unique ON day_closing(business_id, day);`,
+
       `CREATE INDEX IF NOT EXISTS idx_statement_account ON statement_line(account_id, on_date);`,
       `CREATE INDEX IF NOT EXISTS idx_partytransfer_business ON party_transfer(business_id, created_at);`,
     ],

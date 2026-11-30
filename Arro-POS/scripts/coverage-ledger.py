@@ -76,7 +76,7 @@ COVERAGE = {
     './receive-stock.tsx': ('Purchasing', 'full', 'receiving on /purchase/[id]'),
     './receive-stock-new.tsx': ('Purchasing', 'full', 'receiving on /purchase/[id]'),
     './pay-claims.tsx':            ('Purchasing', 'partial', 'supplier payments on /supplier/[id] (no expense-claim workflow)'),
-    './purchase-link.tsx':         ('Purchasing', 'none', ''),
+    './purchase-link.tsx':         ('Purchasing', 'full', '/purchase-link (order as shareable text)'),
 
     # ------------------------------------------------------------ documents
     './estimates.tsx': ('Documents', 'full', '/documents?kind=estimate'),
@@ -89,7 +89,7 @@ COVERAGE = {
     './recurring-new.tsx': ('Documents', 'full', '/recurring'),
     './recurring/[id].tsx': ('Documents', 'full', '/recurring'),
     './note/[id].tsx': ('Documents', 'full', '/notes'),
-    './closing/[id].tsx':          ('Documents', 'none', ''),
+    './closing/[id].tsx':          ('Documents', 'full', '/closing/[id] (count vs books, difference kept)'),
     './export-all.tsx':            ('Documents', 'partial', '/backup JSON'),
 
     # ------------------------------------------------------------- reporting
@@ -174,10 +174,10 @@ COVERAGE = {
     './addon.tsx':                 ('Commercial & misc', 'none', 'not-on-device?group=commercial — no paid tier'),
     './refer.tsx':                 ('Commercial & misc', 'none', 'not-on-device?group=commercial — no referral scheme'),
     './account.tsx':               ('Commercial & misc', 'none', 'not-on-device?group=commercial — profile is on this phone'),
-    './greetings.tsx':             ('Commercial & misc', 'none', ''),
+    './greetings.tsx':             ('Commercial & misc', 'full', '/greetings (custom line on the home screen)'),
     './help.tsx': ('Commercial & misc', 'full', '/help'),
-    './support.tsx':               ('Commercial & misc', 'none', ''),
-    './soon.tsx':                  ('Commercial & misc', 'none', ''),
+    './support.tsx':               ('Commercial & misc', 'full', '/support (shop support contact + diagnostics)'),
+    './soon.tsx':                  ('Commercial & misc', 'full', '/not-on-device?group=soon'),
     './diagnostics.tsx': ('Commercial & misc', 'full', '/diagnostics'),
     './onboarding.tsx':            ('Commercial & misc', 'full', '/onboarding'),
     './(tabs)/more.tsx':           ('Commercial & misc', 'full', '/(tabs)/more'),

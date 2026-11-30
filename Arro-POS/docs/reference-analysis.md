@@ -66,7 +66,7 @@ table). Arro POS implements **64 of them as real screens** and covers the job of
 
 | | Count | Share |
 | --- | ---: | ---: |
-| Implemented as its own screen — 92 built / 27 partial / 27 not built | 92 | 63% |
+| Implemented as its own screen — 97 built / 27 partial / 22 not built | 97 | 66% |
 | Job doable, but through another screen with less depth | 26 | 18% |
 | Not implemented | 58 | 40% |
 

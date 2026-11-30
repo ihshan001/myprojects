@@ -63,6 +63,16 @@ const GROUPS: Record<string, { titleKey: string; bodyKey: string; rows: RowSpec[
       { key: 'eDocs', icon: 'mail-outline', needs: 'notOnDevice.needs.tax', insteadKey: 'notOnDevice.instead.manual' },
     ],
   },
+  soon: {
+    titleKey: 'notOnDevice.soonTitle',
+    bodyKey: 'notOnDevice.soonBody',
+    rows: [
+      { key: 'sync', icon: 'cloud-offline-outline', needs: 'notOnDevice.needs.server', insteadKey: 'notOnDevice.instead.backup' },
+      { key: 'shopify', icon: 'cart-outline', needs: 'notOnDevice.needs.oauth', insteadKey: 'notOnDevice.instead.csv' },
+      { key: 'pro', icon: 'star-outline', needs: 'notOnDevice.needs.paid', insteadKey: 'notOnDevice.instead.free' },
+      { key: 'myInvois', icon: 'receipt-outline', needs: 'notOnDevice.needs.tax', insteadKey: 'notOnDevice.instead.manual' },
+    ],
+  },
   link: {
     titleKey: 'notOnDevice.linkTitle',
     bodyKey: 'notOnDevice.linkBody',

@@ -798,3 +798,85 @@ export async function listPartyTransfers(
     createdAt: r.created_at,
   }));
 }
+
+/* ------------------------------------------------------------------ *
+ * Day closing
+ * ------------------------------------------------------------------ */
+
+export interface DayClosing {
+  id: string;
+  businessId: string;
+  day: string;
+  countedMinor: number;
+  expectedMinor: number;
+  differenceMinor: number;
+  note: string | null;
+  closedBy: string | null;
+  createdAt: string;
+}
+
+/**
+ * Close a day: record what was counted against what the books expect.
+ *
+ * The difference is stored, not hidden. A till that is 40 short every Tuesday
+ * is information; a till that always balances because the closing entry was
+ * written to match is not.
+ */
+export async function closeDay(
+  db: Database,
+  input: { businessId: string; day: string; countedMinor: number; expectedMinor: number; note?: string | null; closedBy?: string | null },
+): Promise<DayClosing> {
+  const counted = Math.round(input.countedMinor);
+  const expected = Math.round(input.expectedMinor);
+  const existing = await db.get<{ id: string }>(
+    'SELECT id FROM day_closing WHERE business_id = ? AND day = ?', [input.businessId, input.day],
+  );
+  const id = existing?.id ?? uuid();
+  const difference = counted - expected;
+
+  if (existing) {
+    await db.run(
+      'UPDATE day_closing SET counted_minor = ?, expected_minor = ?, difference_minor = ?, note = ?, closed_by = ? WHERE id = ?',
+      [counted, expected, difference, input.note ?? null, input.closedBy ?? null, id],
+    );
+  } else {
+    await db.run(
+      `INSERT INTO day_closing (id, business_id, day, counted_minor, expected_minor, difference_minor, note, closed_by, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      [id, input.businessId, input.day, counted, expected, difference, input.note ?? null, input.closedBy ?? null, dt()],
+    );
+  }
+  return {
+    id, businessId: input.businessId, day: input.day, countedMinor: counted,
+    expectedMinor: expected, differenceMinor: difference,
+    note: input.note ?? null, closedBy: input.closedBy ?? null, createdAt: dt(),
+  };
+}
+
+export async function listDayClosings(db: Database, businessId: string, limit = 30): Promise<DayClosing[]> {
+  const rows = await db.all<{
+    id: string; business_id: string; day: string; counted_minor: number; expected_minor: number;
+    difference_minor: number; note: string | null; closed_by: string | null; created_at: string;
+  }>(
+    'SELECT * FROM day_closing WHERE business_id = ? ORDER BY day DESC LIMIT ?',
+    [businessId, limit],
+  );
+  return rows.map((r) => ({
+    id: r.id, businessId: r.business_id, day: r.day, countedMinor: r.counted_minor,
+    expectedMinor: r.expected_minor, differenceMinor: r.difference_minor,
+    note: r.note, closedBy: r.closed_by, createdAt: r.created_at,
+  }));
+}
+
+export async function getDayClosing(db: Database, businessId: string, day: string): Promise<DayClosing | null> {
+  const r = await db.get<{
+    id: string; business_id: string; day: string; counted_minor: number; expected_minor: number;
+    difference_minor: number; note: string | null; closed_by: string | null; created_at: string;
+  }>('SELECT * FROM day_closing WHERE business_id = ? AND day = ?', [businessId, day]);
+  if (!r) return null;
+  return {
+    id: r.id, businessId: r.business_id, day: r.day, countedMinor: r.counted_minor,
+    expectedMinor: r.expected_minor, differenceMinor: r.difference_minor,
+    note: r.note, closedBy: r.closed_by, createdAt: r.created_at,
+  };
+}

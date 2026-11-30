@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDatabase } from '../../src/db';
+import { getSetting } from '../../src/db/repositories/backoffice';
 import {
   daySummary, duesSummary, listSales, lowStockProducts, type DaySummary,
 } from '../../src/db/repositories';
@@ -29,6 +30,7 @@ export default function HomeScreen() {
   const [summary, setSummary] = useState<DaySummary | null>(null);
   const [dues, setDues] = useState({ totalMinor: 0, customerCount: 0 });
   const [lowStock, setLowStock] = useState(0);
+  const [customGreeting, setCustomGreeting] = useState('');
   const [recent, setRecent] = useState<Sale[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -48,6 +50,11 @@ export default function HomeScreen() {
     setSummary(sum);
     setDues(due);
     setLowStock(low.length);
+    setCustomGreeting(
+      (await getSetting(db, 'home.custom_greeting_on')) === '1'
+        ? (await getSetting(db, 'home.custom_greeting')) ?? ''
+        : '',
+    );
     setRecent(sales);
   }, [business]);
 
@@ -56,7 +63,9 @@ export default function HomeScreen() {
   useEffect(() => { void load(); }, [homeRefresh, load]);
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? t('home.greetingMorning') : hour < 17 ? t('home.greetingAfternoon') : t('home.greetingEvening');
+  const timeGreeting = hour < 12 ? t('home.greetingMorning') : hour < 17 ? t('home.greetingAfternoon') : t('home.greetingEvening');
+  // A shop that sets its own greeting gets it; everyone else keeps the clock.
+  const greeting = customGreeting ? customGreeting : timeGreeting;
   const netCash = (summary?.byMethod.cash ?? 0) - (summary?.expenseMinor ?? 0);
 
   const quick = [
