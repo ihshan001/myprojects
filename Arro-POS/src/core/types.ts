@@ -502,3 +502,30 @@ export interface Asset {
   note: string | null;
   createdAt: string;
 }
+
+/** A catalogue line you sell but never hold stock of: a haircut, a repair. */
+export interface Service {
+  id: string;
+  businessId: string;
+  name: string;
+  priceMinor: number;
+  vatRateBp: number;
+  unit: string;
+  notes: string | null;
+  active: boolean;
+  createdAt: string;
+}
+
+/** A customer who buys at wholesale, with a credit ceiling. */
+export interface Distributor {
+  id: string;
+  businessId: string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  priceListId: string | null;
+  creditLimitMinor: number;
+  notes: string | null;
+  active: boolean;
+  createdAt: string;
+}

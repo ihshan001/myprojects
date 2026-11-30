@@ -28,6 +28,7 @@
     "src/lib/pin.ts",
     "src/lib/runAction.ts",
     "src/lib/labels.ts",
-    "src/lib/geo.ts"
+    "src/lib/geo.ts",
+    "src/db/repositories/operations.ts"
   ]
 }

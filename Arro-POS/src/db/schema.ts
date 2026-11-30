@@ -4,7 +4,7 @@
  * so the exact same SQL executes on every platform.
  */
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export const MIGRATIONS: { version: number; statements: string[] }[] = [
   {
@@ -411,6 +411,81 @@ export const MIGRATIONS: { version: number; statements: string[] }[] = [
       `CREATE INDEX IF NOT EXISTS idx_stockmove_product ON stock_movement(product_id, created_at);`,
       `CREATE INDEX IF NOT EXISTS idx_batch_expiry ON batch(expiry_at);`,
       `CREATE INDEX IF NOT EXISTS idx_attendance_staff ON attendance(staff_id, day);`,
+    ],
+  },
+
+  {
+    // v6 — the surfaces that were listed as "not built" but need real tables:
+    // services (non-stock lines), cash and bank float, distributor ledgers,
+    // per-staff permissions, and a place registry so transfers can leave one
+    // shop and land in another.
+    version: 6,
+    statements: [
+      // A service is a catalogue line you sell but never hold stock of:
+      // a haircut, a repair, a delivery charge. Reusing `product` would have
+      // meant every stock query needing a "not a service" filter, and one
+      // forgotten filter would invent inventory that never existed.
+      `CREATE TABLE IF NOT EXISTS service (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL,
+        name TEXT NOT NULL, price_minor INTEGER NOT NULL DEFAULT 0,
+        vat_rate_bp INTEGER NOT NULL DEFAULT 0, unit TEXT NOT NULL DEFAULT 'job',
+        notes TEXT, active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      );`,
+
+      // Cash and bank float. One row per movement; the balance is derived by
+      // summing movements rather than stored, so it cannot drift.
+      `CREATE TABLE IF NOT EXISTS cash_account (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL,
+        name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'cash',
+        opening_minor INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS cash_movement (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL,
+        account_id TEXT NOT NULL, direction TEXT NOT NULL,
+        amount_minor INTEGER NOT NULL, reason TEXT, ref TEXT,
+        created_at TEXT NOT NULL
+      );`,
+
+      // A distributor is a customer who buys at wholesale: a different price
+      // level and a credit ceiling, not a different table shape.
+      `CREATE TABLE IF NOT EXISTS distributor (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL,
+        name TEXT NOT NULL, phone TEXT, address TEXT,
+        price_list_id TEXT, credit_limit_minor INTEGER NOT NULL DEFAULT 0,
+        notes TEXT, active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      );`,
+
+      // Per-staff permission grants. `staff.permissions` already holds a JSON
+      // blob but nothing reads it; this table is the queryable form.
+      `CREATE TABLE IF NOT EXISTS staff_permission (
+        id TEXT PRIMARY KEY NOT NULL, staff_id TEXT NOT NULL,
+        permission TEXT NOT NULL, granted INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+      );`,
+
+      // Places a stock transfer can move between: a shop, a van, a shelf.
+      `CREATE TABLE IF NOT EXISTS place (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL,
+        name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'shop', active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+      );`,
+
+      // Approvals: a staff action that a second person must sign off.
+      `CREATE TABLE IF NOT EXISTS approval (
+        id TEXT PRIMARY KEY NOT NULL, business_id TEXT NOT NULL,
+        kind TEXT NOT NULL, entity_id TEXT, amount_minor INTEGER,
+        summary TEXT, status TEXT NOT NULL DEFAULT 'pending',
+        requested_by TEXT, decided_by TEXT, decided_at TEXT,
+        created_at TEXT NOT NULL
+      );`,
+
+      `CREATE INDEX IF NOT EXISTS idx_cashmov_account ON cash_movement(account_id, created_at);`
+      ,`CREATE INDEX IF NOT EXISTS idx_service_business ON service(business_id, active);`
+      ,`CREATE INDEX IF NOT EXISTS idx_approval_status ON approval(business_id, status);`
+      ,`CREATE INDEX IF NOT EXISTS idx_distributor_business ON distributor(business_id, active);`
     ],
   },
 ];
