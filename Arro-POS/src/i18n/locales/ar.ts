@@ -1345,4 +1345,11 @@ export const ar = {
   'printer.choose': 'استخدم هذه',
   'printer.chosen': 'قيد الاستخدام',
   'printer.honesty': 'طباعة البلوتوث غير موحّدة: تستخدم الطابعات عناوين مختلفة. إن اتصلت ولم تطبع فالمشكلة في بروتوكول الطابعة.',
+  'menu.settingsTitle': 'الإعدادات',
+  'menu.hardwareTitle': 'الطباعة والأجهزة',
+  'menu.dataTitle': 'البيانات والمساعدة',
+  'menu.blePrinter': 'طابعة بلوتوث',
+  'menu.printerSetup': 'إعداد الطابعة',
+  'menu.billingSettings': 'الفوترة وأرقام الفواتير',
+  'menu.purchaseReturnRow': 'إرجاع إلى المورد',
 } as const;

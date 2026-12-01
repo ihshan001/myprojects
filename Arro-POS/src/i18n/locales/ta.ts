@@ -1345,4 +1345,11 @@ export const ta = {
   'printer.choose': 'இதைப் பயன்படுத்து',
   'printer.chosen': 'பயன்பாட்டில்',
   'printer.honesty': 'புளூடூத் வெப்ப அச்சிடல் தரப்படுத்தப்படவில்லை: அச்சுப்பொறிகள் வெவ்வேறு முகவரிகளைப் பயன்படுத்துகின்றன.',
+  'menu.settingsTitle': 'அமைப்புகள்',
+  'menu.hardwareTitle': 'அச்சு மற்றும் சாதனங்கள்',
+  'menu.dataTitle': 'தரவு மற்றும் உதவி',
+  'menu.blePrinter': 'புளூடூத் அச்சு',
+  'menu.printerSetup': 'அச்சு அமைப்பு',
+  'menu.billingSettings': 'பில்லிங் மற்றும் விலைப்பட்டியல் எண்கள்',
+  'menu.purchaseReturnRow': 'சப்ளையருக்குத் திருப்பு',
 } as const;

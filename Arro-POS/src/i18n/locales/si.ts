@@ -1345,4 +1345,11 @@ export const si = {
   'printer.choose': 'මෙය භාවිතා කරන්න',
   'printer.chosen': 'භාවිතයේ',
   'printer.honesty': 'බ්ලූටූත් තාප මුද්‍රණය සම්මත නොවේ: මුද්‍රණ යන්ත්‍ර විවිධ ලිපින භාවිතා කරයි. සම්බන්ධ වී මුද්‍රණය නොවේ නම් එය යන්ත්‍රයේ ප්‍රොටෝකෝලය ය.',
+  'menu.settingsTitle': 'සැකසුම්',
+  'menu.hardwareTitle': 'මුද්‍රණ සහ උපාංග',
+  'menu.dataTitle': 'දත්ත සහ සහාය',
+  'menu.blePrinter': 'බ්ලූටූත් මුද්‍රණය',
+  'menu.printerSetup': 'මුද්‍රණ සැකසුම',
+  'menu.billingSettings': 'බිල්පත් සහ ඉන්වොයිස් අංක',
+  'menu.purchaseReturnRow': 'සැපයුම්කරුට ආපසු',
 } as const;

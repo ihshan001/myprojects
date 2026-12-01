@@ -1349,6 +1349,13 @@ export const en = {
   'printer.choose': 'Use this',
   'printer.chosen': 'In use',
   'printer.honesty': 'Bluetooth thermal printing is common but not standardised: printers use different service addresses, and some will not accept long receipts in one write. If a printer connects but prints nothing, it is the printer\'s protocol rather than the app.',
+  'menu.settingsTitle': 'Settings',
+  'menu.hardwareTitle': 'Printing and devices',
+  'menu.dataTitle': 'Data and help',
+  'menu.blePrinter': 'Bluetooth printer',
+  'menu.printerSetup': 'Printer setup',
+  'menu.billingSettings': 'Billing and invoice numbers',
+  'menu.purchaseReturnRow': 'Return to supplier',
 } as const;
 
 export type TranslationKey = keyof typeof en;
