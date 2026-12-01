@@ -79,6 +79,7 @@ const groups: { title: string; items: { key: string; icon: string; href: string 
       { key: 'closing', icon: 'lock-closed-outline', href: '/closing/today' },
       { key: 'greetings', icon: 'chatbubble-ellipses-outline', href: '/greetings' },
       { key: 'support', icon: 'lifebuoy-outline', href: '/support' },
+      { key: 'scan', icon: 'scan-outline', href: '/scan' },
       { key: 'catalogue', icon: 'grid-outline', href: '/catalogue' },
       { key: 'categories', icon: 'pricetags-outline', href: '/categories' },
       { key: 'billing', icon: 'options-outline', href: '/settings-billing' },
