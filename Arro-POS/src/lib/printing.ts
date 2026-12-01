@@ -9,6 +9,9 @@ import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { Linking } from 'react-native';
 import { whatsappNumber } from './format';
+import { getDatabase } from '../db';
+import { getSetting } from '../db/repositories/backoffice';
+import { buildReceipt } from './escpos';
 
 export interface PrintResult {
   ok: boolean;
@@ -81,5 +84,28 @@ export async function shareViaWhatsApp(text: string, phone?: string | null): Pro
     return { ok: true };
   } catch (error) {
     return { ok: false, error: String(error) };
+  }
+}
+
+/**
+ * Print a receipt straight to the saved Bluetooth printer.
+ *
+ * Returns ok: false with a reason when no printer is saved, so the caller can
+ * fall back to the OS dialog rather than failing the sale. A receipt that cannot
+ * print must never block taking money.
+ */
+export async function printViaBluetooth(
+  data: Parameters<typeof buildReceipt>[0],
+  width: '58' | '80' = '58',
+): Promise<PrintResult> {
+  try {
+    const db = await getDatabase();
+    const id = await getSetting(db, 'printer.ble_id');
+    if (!id) return { ok: false, error: 'no-printer' };
+    const { sendToPrinter } = await import('./thermalPrinter');
+    await sendToPrinter(id, buildReceipt(data, width));
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
 }

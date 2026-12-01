@@ -84,6 +84,7 @@ const groups: { title: string; items: { key: string; icon: string; href: string 
       { key: 'categories', icon: 'pricetags-outline', href: '/categories' },
       { key: 'billing', icon: 'options-outline', href: '/settings-billing' },
       { key: 'printer', icon: 'print-outline', href: '/hardware-printer' },
+      { key: 'printer', icon: 'bluetooth-outline', href: '/printer' },
       { key: 'scale', icon: 'barbell-outline', href: '/hardware-scale' },
       { key: 'cloud', icon: 'cloud-offline-outline', href: '/not-on-device?group=cloud' },
       { key: 'imports', icon: 'download-outline', href: '/not-on-device?group=imports' },
