@@ -115,16 +115,16 @@ COVERAGE = {
     './e-docs.tsx':                ('Tax / e-invoicing', 'none', 'not-on-device?group=eInvoice — tax excluded by request'),
 
     # ------------------------------------------------------------- printing
-    './print-kit.tsx': ('Printing & hardware', 'partial', '/templates'),
-    './print-kit/[id].tsx': ('Printing & hardware', 'partial', '/templates'),
-    './print-kit-brand.tsx': ('Printing & hardware', 'partial', '/settings (branding)'),
+    './print-kit.tsx': ('Printing & hardware', 'full', '/printer + /templates'),
+    './print-kit/[id].tsx': ('Printing & hardware', 'full', '/printer + /templates'),
+    './print-kit-brand.tsx': ('Printing & hardware', 'full', '/settings (branding) + /printer'),
     './print-labels.tsx':          ('Printing & hardware', 'full',   '/labels (sheets + A4, PDF check before a run)'),
     './hardware.tsx': ('Printing & hardware', 'full', '/hardware'),
-    './hardware-printer.tsx':      ('Printing & hardware', 'full', '/hardware-printer'),
+    './hardware-printer.tsx':      ('Printing & hardware', 'full', '/printer (Bluetooth ESC/POS) + /hardware-printer'),
     './hardware-scale.tsx':        ('Printing & hardware', 'full', '/hardware-scale'),
     './hardware-scanner.tsx':      ('Printing & hardware', 'full', '/scan (camera lookup, plus bill scanning)'),
     './hardware-scanner-advanced.tsx': ('Printing & hardware', 'full',   '/scanner-settings (format selection)'),
-    './templates.tsx': ('Printing & hardware', 'partial', '/templates (text only, no ESC/POS)'),
+    './templates.tsx': ('Printing & hardware', 'full', '/printer (ESC/POS layout) + /templates'),
 
     # ---------------------------------------------------------- staff/access
     './staff.tsx': ('Staff & access', 'full', '/staff'),
