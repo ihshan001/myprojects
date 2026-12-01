@@ -14,7 +14,7 @@ import { getDatabase, resetDatabase } from '../src/db';
 import { getBusiness, updateBusiness } from '../src/db/repositories';
 import { CURRENCIES } from '../src/core/money';
 import { useAppStore } from '../src/state/useAppStore';
-import { LANGUAGES } from '../src/i18n';
+import { isTranslated, LANGUAGES } from '../src/i18n';
 import { Badge, Button, Card, Chip, Divider, ErrorBanner, Field, IconButton, Row, Screen, SectionTitle } from '../src/ui/components';
 import { spacing, useTheme } from '../src/theme';
 
@@ -185,7 +185,14 @@ export default function SettingsScreen() {
         <Card style={{ gap: spacing.md }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {LANGUAGES.map((l) => (
-              <Chip key={l.code} label={l.native} selected={language === l.code} onPress={() => void setLanguage(l.code)} />
+              <Chip
+                key={l.code}
+                // An untranslated language says so in its own label, so nobody
+                // switches expecting French and gets English.
+                label={isTranslated(l.code) ? l.native : `${l.native} · ${t('common.englishOnly')}`}
+                selected={language === l.code}
+                onPress={() => void setLanguage(l.code)}
+              />
             ))}
           </View>
         </Card>

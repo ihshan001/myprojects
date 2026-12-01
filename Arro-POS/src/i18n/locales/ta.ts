@@ -1354,4 +1354,5 @@ export const ta = {
   'menu.purchaseReturnRow': 'சப்ளையருக்குத் திருப்பு',
   'billing.onlyLeft': '{{count}} மட்டுமே உள்ளது',
   'billing.saveAsEstimate': 'அதற்குப் பதிலாக மதிப்பீடாகச் சேமி',
+  'common.englishOnly': 'ஆங்கிலம் மட்டும்',
 } as const;

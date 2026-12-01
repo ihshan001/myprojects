@@ -12,21 +12,40 @@ import { en } from './locales/en';
 import { si } from './locales/si';
 import { ta } from './locales/ta';
 import { ar } from './locales/ar';
+import { de } from './locales/de';
+import { fr } from './locales/fr';
 
 export const LANGUAGES = [
   { code: 'en', label: 'English', native: 'English', rtl: false },
   { code: 'si', label: 'Sinhala', native: 'සිංහල', rtl: false },
   { code: 'ta', label: 'Tamil', native: 'தமிழ்', rtl: false },
   { code: 'ar', label: 'Arabic', native: 'العربية', rtl: true },
+  { code: 'de', label: 'German', native: 'Deutsch', rtl: false },
+  { code: 'fr', label: 'French', native: 'Français', rtl: false },
 ] as const;
 
 export type LanguageCode = (typeof LANGUAGES)[number]['code'];
+
+/**
+ * Languages whose strings are genuinely translated.
+ *
+ * Everything else falls back to English for every key. The picker shows that
+ * plainly instead of letting a shopkeeper believe they are using a French app
+ * that is really English with a French name.
+ */
+export const TRANSLATED: ReadonlySet<string> = new Set(['en', 'si', 'ta', 'ar']);
+
+export function isTranslated(code: string): boolean {
+  return TRANSLATED.has(code);
+}
 
 export const resources = {
   en: { translation: en },
   si: { translation: si },
   ta: { translation: ta },
   ar: { translation: ar },
+  de: { translation: de },
+  fr: { translation: fr },
 };
 
 export function isRtl(code: string): boolean {

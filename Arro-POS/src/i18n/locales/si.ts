@@ -1354,4 +1354,5 @@ export const si = {
   'menu.purchaseReturnRow': 'සැපයුම්කරුට ආපසු',
   'billing.onlyLeft': 'ඉතිරි {{count}} පමණි',
   'billing.saveAsEstimate': 'ඒ වෙනුවට ඇස්තමේන්තුවක් ලෙස සුරකින්න',
+  'common.englishOnly': 'ඉංග්‍රීසි පමණි',
 } as const;

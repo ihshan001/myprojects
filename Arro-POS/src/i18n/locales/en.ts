@@ -1358,6 +1358,7 @@ export const en = {
   'menu.purchaseReturnRow': 'Return to supplier',
   'billing.onlyLeft': 'Only {{count}} left',
   'billing.saveAsEstimate': 'Save as estimate instead',
+  'common.englishOnly': 'English only',
 } as const;
 
 export type TranslationKey = keyof typeof en;

@@ -11,7 +11,16 @@ to the user.
 import json
 import sys
 
-LANGS = ['en', 'si', 'ta', 'ar']
+import glob
+import os
+
+# Every locale file, not a hard-coded four: a placeholder language added later
+# must still receive new keys or the gate fails with a gap nobody expects.
+LANGS = ['en'] + sorted(
+    os.path.basename(p)[:-3]
+    for p in glob.glob('src/i18n/locales/*.ts')
+    if os.path.basename(p)[:-3] != 'en'
+)
 
 
 def main() -> None:
@@ -22,6 +31,8 @@ def main() -> None:
         keys = json.load(fh)
 
     for idx, code in enumerate(LANGS):
+        # Placeholder languages get the English text rather than nothing.
+        value_idx = idx if idx < 4 else 0
         path = f'src/i18n/locales/{code}.ts'
         src = open(path, encoding='utf-8').read()
         marker = src.rindex('} as const;')
@@ -32,7 +43,7 @@ def main() -> None:
         for key, values in keys.items():
             if f"'{key}':" in existing_block:
                 continue  # never duplicate a key; TS would take the last one silently
-            value = values[idx].replace("'", "\\'")
+            value = values[value_idx].replace("'", "\\'")
             lines.append(f"  '{key}': '{value}',")
             added += 1
 

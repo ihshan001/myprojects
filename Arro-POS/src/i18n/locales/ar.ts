@@ -1354,4 +1354,5 @@ export const ar = {
   'menu.purchaseReturnRow': 'إرجاع إلى المورد',
   'billing.onlyLeft': 'بقيت {{count}} فقط',
   'billing.saveAsEstimate': 'احفظ كتقدير بدلاً من ذلك',
+  'common.englishOnly': 'الإنجليزية فقط',
 } as const;
