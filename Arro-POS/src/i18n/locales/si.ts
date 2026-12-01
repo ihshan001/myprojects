@@ -1352,4 +1352,6 @@ export const si = {
   'menu.printerSetup': 'මුද්‍රණ සැකසුම',
   'menu.billingSettings': 'බිල්පත් සහ ඉන්වොයිස් අංක',
   'menu.purchaseReturnRow': 'සැපයුම්කරුට ආපසු',
+  'billing.onlyLeft': 'ඉතිරි {{count}} පමණි',
+  'billing.saveAsEstimate': 'ඒ වෙනුවට ඇස්තමේන්තුවක් ලෙස සුරකින්න',
 } as const;

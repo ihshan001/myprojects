@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, Image, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -166,6 +166,9 @@ export default function BillScreen() {
         ListEmptyComponent={<EmptyState icon="pricetags-outline" title={t('common.noResults')} body={query ? t('products.noMatch', { q: query }) : undefined} />}
         renderItem={({ item }) => {
           const out = item.trackStock && item.stockMilli <= 0;
+          // Same threshold the catalogue uses, so the two screens never
+          // disagree about what "running out" means.
+          const low = item.trackStock && !out && item.stockMilli <= item.lowStockMilli;
           return (
             <Pressable
               onPress={() => onAdd(item)}
@@ -176,6 +179,16 @@ export default function BillScreen() {
                 opacity: out ? 0.5 : 1,
               })}
             >
+              {/* A photo turns a list of names into a shelf you recognise. The
+                  image is optional and the tile does not change height without
+                  one, so a shop that never adds photos sees no broken layout. */}
+              {item.imageUri ? (
+                <Image
+                  source={{ uri: item.imageUri }}
+                  style={{ width: '100%', height: 56, borderRadius: radius.sm, backgroundColor: theme.surfaceAlt }}
+                  resizeMode="cover"
+                />
+              ) : null}
               <Text style={{ fontSize: 14, fontWeight: '700', color: theme.text }} numberOfLines={2}>{item.name}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 'auto', gap: 4 }}>
                 <Text style={{ fontSize: 15, fontWeight: '800', color: theme.primary }}>
@@ -183,8 +196,14 @@ export default function BillScreen() {
                   {item.unit !== 'pcs' ? <Text style={{ fontSize: 10, color: theme.textMuted }}>/{item.unit}</Text> : null}
                 </Text>
                 {item.trackStock ? (
-                  <Text style={{ fontSize: 10, color: out ? theme.danger : theme.textMuted }} numberOfLines={1}>
-                    {out ? t('billing.outOfStock') : `${formatMinor(Math.round(item.stockMilli / (item.unit === 'kg' || item.unit === 'l' ? 1000 : 1000)), 0).replace(/,/g, '')}`}
+                  <Text style={{ fontSize: 10, color: out || low ? theme.danger : theme.textMuted }} numberOfLines={1}>
+                    {/* "only 2 left" is the warning; a bare "2" beside a price
+                        reads as a quantity in the bill, not as a shelf count. */}
+                    {out
+                      ? t('billing.outOfStock')
+                      : low
+                        ? t('billing.onlyLeft', { count: Math.floor(item.stockMilli / 1000) })
+                        : `${formatMinor(Math.round(item.stockMilli / 1000), 0).replace(/,/g, '')}`}
                   </Text>
                 ) : null}
               </View>
@@ -217,7 +236,11 @@ export default function BillScreen() {
         <Row align="stretch" gap={0} style={{ flex: 1 }}>
           <View style={{ flex: 1.35 }}>{grid}</View>
           <View style={{ flex: 1, borderLeftWidth: 1, borderLeftColor: theme.border }}>
-            <CartPanel onCharge={() => router.push('/payment')} onCustomer={() => router.push('/customer-picker')} />
+            <CartPanel
+              onCharge={() => router.push('/payment')}
+              onCustomer={() => router.push('/customer-picker')}
+              onSaveEstimate={() => router.push('/documents?kind=estimate')}
+            />
           </View>
         </Row>
       ) : (

@@ -1356,6 +1356,8 @@ export const en = {
   'menu.printerSetup': 'Printer setup',
   'menu.billingSettings': 'Billing and invoice numbers',
   'menu.purchaseReturnRow': 'Return to supplier',
+  'billing.onlyLeft': 'Only {{count}} left',
+  'billing.saveAsEstimate': 'Save as estimate instead',
 } as const;
 
 export type TranslationKey = keyof typeof en;

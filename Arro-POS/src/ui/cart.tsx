@@ -181,7 +181,13 @@ export function CartBar({ onPress, totals, currency }: { onPress: () => void; to
   );
 }
 
-export function CartPanel({ onCharge, onCustomer }: { onCharge: () => void; onCustomer: () => void }) {
+export function CartPanel({ onCharge, onCustomer, onSaveEstimate }: {
+  onCharge: () => void;
+  onCustomer: () => void;
+  /** Optional: turning a bill into an estimate is only offered where the
+      caller can create a document, which the standalone cart screen cannot. */
+  onSaveEstimate?: () => void;
+}) {
   const theme = useTheme();
   const { t } = useTranslation();
   const cart = useAppStore((s) => s.cart);
@@ -261,6 +267,9 @@ export function CartPanel({ onCharge, onCustomer }: { onCharge: () => void; onCu
           </Row>
         ) : null}
         <Button title={`${t('action.charge')} · ${formatMoney(totals.totalMinor, currency)}`} onPress={onCharge} disabled={totals.itemCount === 0} icon="card-outline" />
+        {onSaveEstimate && totals.itemCount > 0 ? (
+          <TextButton title={t('billing.saveAsEstimate')} onPress={onSaveEstimate} />
+        ) : null}
       </View>
     </View>
   );

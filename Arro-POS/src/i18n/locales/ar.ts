@@ -1352,4 +1352,6 @@ export const ar = {
   'menu.printerSetup': 'إعداد الطابعة',
   'menu.billingSettings': 'الفوترة وأرقام الفواتير',
   'menu.purchaseReturnRow': 'إرجاع إلى المورد',
+  'billing.onlyLeft': 'بقيت {{count}} فقط',
+  'billing.saveAsEstimate': 'احفظ كتقدير بدلاً من ذلك',
 } as const;

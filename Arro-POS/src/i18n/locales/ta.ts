@@ -1352,4 +1352,6 @@ export const ta = {
   'menu.printerSetup': 'அச்சு அமைப்பு',
   'menu.billingSettings': 'பில்லிங் மற்றும் விலைப்பட்டியல் எண்கள்',
   'menu.purchaseReturnRow': 'சப்ளையருக்குத் திருப்பு',
+  'billing.onlyLeft': '{{count}} மட்டுமே உள்ளது',
+  'billing.saveAsEstimate': 'அதற்குப் பதிலாக மதிப்பீடாகச் சேமி',
 } as const;
