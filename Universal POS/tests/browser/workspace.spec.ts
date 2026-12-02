@@ -20,7 +20,7 @@ test('shared search, stock filters and sale categories work with product and var
   await expect(catalogue.locator('.product-row')).toHaveCount(1);
   await expect(catalogue.getByText('Sample shirt')).toBeVisible();
   await catalogue.getByRole('button', { name: 'Clear search products' }).click();
-  await catalogue.getByRole('button', { name: 'Running low' }).click();
+  await catalogue.getByRole('button', { name: 'Low stock', exact: true }).click();
   await expect(catalogue.locator('.product-row')).toHaveCount(1);
   await expect(catalogue.getByText('Sample shirt')).toBeVisible();
   await catalogue.getByRole('button', { name: 'Inactive', exact: true }).click();

@@ -5,7 +5,7 @@ This tracks the current **demo implementation**, not a promise of production rea
 ## Phase 1 — Foundation: in progress
 
 - [x] Shared mobile-first visual design and responsive navigation.
-- [x] First-use guest setup: business type, optional shop name, and sample or empty demo inventory.
+- [x] First-use guest setup: searchable business type, optional fictional profile/logo, sample or empty demo inventory, supported demo preferences and next steps.
 - [x] Browser-local demo workspace and production web shell cache after an initial online load.
 - [x] Configurable web-only Google Identity Services prototype, isolated from demo data.
 - [ ] Configure and verify the provider end to end; registered business workspace and secure native/offline session handling.
@@ -13,7 +13,7 @@ This tracks the current **demo implementation**, not a promise of production rea
 - [x] Manual demo backup and confirmed restore with schema and checksum validation (unencrypted).
 - [x] Browser storage persistence status, optional persistence request and quota estimate; not a substitute for backups.
 - [ ] Encrypted production local database and production backup/recovery.
-- [ ] Full business onboarding and settings (owner/contact/logo, date, receipt and measurement preferences); finalize guest limits and account separation.
+- [ ] Full business onboarding and settings (secure real-business data, date, native receipt and measurement preferences); finalize guest limits and account separation. Fictional local profile and browser receipt layout are available.
 - [x] Capacitor Android project scaffolding.
 - [ ] Android debug build, emulator/device testing and native Google sign-in; iOS packaging and testing. Mobile-browser smoke tests run in Chromium; no CI Android build is configured.
 - [x] Draft Sinhala/Tamil onboarding preview and saved language preference.
@@ -137,7 +137,7 @@ See [UPGRADE_PHASE_PLAN.md](docs/UPGRADE_PHASE_PLAN.md) for dependencies, concre
 
 - [ ] **U1:** reliable local sale/receipt and financial foundations (phases 1, 3, 4, 7).
 - [ ] **U2:** harden the demo stock matrix and inactive combinations for production, accessibility and all edge cases (phases 2, 8).
-- [ ] **U3:** Normal POS, Quick Bill and Quick Sale on one transaction engine (phase 3). Product favourites are available as a demo; amount-only billing and production hardening remain.
+- [ ] **U3:** Normal POS, Quick Bill and Quick Sale on one transaction engine (phase 3). Product favourites are available as a demo; amount-only demo billing is available; production hardening and manual-bill returns, credit, discounts and tax remain.
 - [ ] **U4:** restaurant modifiers, add-ons and price configuration (phases 2, 3, 8).
 - [ ] **U5:** durable receipt/reprint and native printers (phases 3, 8).
 - [ ] **U6:** secure recovery, Google Drive backup and single-device cloud sync, subject to security/provider decisions (phases 1, 5, 9, 10).

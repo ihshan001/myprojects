@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Plus, Trash2 } from 'lucide-react';
+import { PAYMENT_METHODS } from './workspaceSettings';
 import { calculateCart, formatMoney, parseMoneyInput, type CartLine, type PaymentMethod, type Store, type Tender } from './domain';
 
-const methods: PaymentMethod[] = ['Cash', 'Card', 'Bank transfer', 'QR payment', 'Other'];
 type Props = { store: Store; cart: CartLine[]; error: string; busy: boolean; onComplete: (cart: CartLine[], tender: Tender[], billDiscount: number, taxRateBps: number, customerId?: string, creditDueDate?: string) => void };
 type PaymentDraft = { method: PaymentMethod; amount: string };
 const lineKey = (line: CartLine) => JSON.stringify([line.productId, line.variantId ?? null]);
 const asInput = (cents: number) => (cents / 100).toFixed(2);
 export function Checkout({ store, cart, error, busy, onComplete }: Props) {
+  const methods = store.businessPreferences?.paymentMethods ?? PAYMENT_METHODS;
   const [discounts, setDiscounts] = useState<Record<string, string>>({});
   const [bill, setBill] = useState('');
   const [taxRate, setTaxRate] = useState('');
@@ -15,8 +16,8 @@ export function Checkout({ store, cart, error, busy, onComplete }: Props) {
   const [credit, setCredit] = useState(false);
   const [dueDate, setDueDate] = useState('');
   const [payments, setPayments] = useState<PaymentDraft[]>(() => {
-    try { return [{ method: 'Cash', amount: asInput(calculateCart(store, cart).total) }]; }
-    catch { return [{ method: 'Cash', amount: '' }]; }
+    try { return [{ method: methods[0], amount: asInput(calculateCart(store, cart).total) }]; }
+    catch { return [{ method: methods[0], amount: '' }]; }
   });
   const adjusted = useMemo(() => cart.map(line => ({ ...line, discountPerItem: discounts[lineKey(line)] ? parseMoneyInput(discounts[lineKey(line)]) : 0 })), [cart, discounts]);
   const billDiscount = bill ? parseMoneyInput(bill) : 0;
@@ -41,9 +42,9 @@ export function Checkout({ store, cart, error, busy, onComplete }: Props) {
     <label className="refund-confirm"><input type="checkbox" disabled={busy} checked={credit} onChange={e => setCredit(e.target.checked)}/> Record the unpaid balance as demo credit</label>{credit && <label className="tax-rate">Credit due date<input type="date" aria-label="Credit due date" disabled={busy} value={dueDate} onChange={e => setDueDate(e.target.value)}/></label>}
     <details className="discount-box"><summary>Apply discounts <span>OPTIONAL</span></summary><div className="discount-content">{cart.map((line, i) => <label key={lineKey(line)}><span>{result?.items[i]?.name ?? 'Item'}<small>Discount per item (Rs.)</small></span><input inputMode="decimal" placeholder="0.00" aria-label={`Discount per item for ${result?.items[i]?.name ?? 'item'}`} value={discounts[lineKey(line)] ?? ''} onChange={e => setDiscounts({ ...discounts, [lineKey(line)]: e.target.value })}/></label>)}<label><span>Bill discount<small>After item discounts (Rs.)</small></span><input inputMode="decimal" placeholder="0.00" aria-label="Bill discount" value={bill} onChange={e => setBill(e.target.value)}/></label></div></details>
     {result && <div className="checkout-breakdown"><div><span>Subtotal</span><strong>{formatMoney(result.subtotal)}</strong></div><div><span>Discounts</span><strong>− {formatMoney(result.itemDiscount + result.billDiscount)}</strong></div><div><span>Tax ({taxRateBps / 100}%)</span><strong>{formatMoney(result.tax)}</strong></div></div>}
-    <label className="tax-rate"><span>Additional tax rate (%) <small>Optional · applied after discounts</small></span><input inputMode="decimal" placeholder="0.00" aria-label="Additional tax rate (%)" value={taxRate} onChange={e => setTaxRate(e.target.value)}/></label>
+    {store.businessPreferences?.taxEnabled !== false && <label className="tax-rate"><span>Additional tax rate (%) <small>Optional · applied after discounts</small></span><input inputMode="decimal" placeholder="0.00" aria-label="Additional tax rate (%)" value={taxRate} onChange={e => setTaxRate(e.target.value)}/></label>}
     {calculationError && <p className="form-error inventory-feedback" role="alert">{calculationError}</p>}
-    <div className="payment-title"><div className="payment-label">PAYMENT RECEIVED</div>{result && <button type="button" className="text-link" onClick={() => setPayments([{ method: 'Cash', amount: result!.total ? asInput(result!.total) : '' }])}>Exact cash</button>}</div>
+    <div className="payment-title"><div className="payment-label">PAYMENT RECEIVED</div>{result && methods.includes('Cash') && <button type="button" className="text-link" onClick={() => setPayments([{ method: 'Cash', amount: result!.total ? asInput(result!.total) : '' }])}>Exact cash</button>}</div>
     <div className="payment-drafts">{payments.map((p, index) => <div className="payment-draft" key={index}><label><span className="sr-only">Payment method {index + 1}</span><select value={p.method} onChange={e => setPayment(index, { method: e.target.value as PaymentMethod })}>{methods.map(method => <option key={method}>{method}</option>)}</select></label><label><span className="sr-only">Amount received for {p.method}</span><input inputMode="decimal" placeholder="Amount (Rs.)" value={p.amount} onChange={e => setPayment(index, { amount: e.target.value })}/></label>{payments.length > 1 && <button type="button" className="remove-payment" aria-label={`Remove payment ${index + 1}`} onClick={() => setPayments(rows => rows.filter((_, i) => i !== index))}><Trash2 size={16}/></button>}</div>)}</div>
     {payments.length < methods.length && <button className="add-payment" type="button" onClick={() => { const next = methods.find(m => !payments.some(p => p.method === m)); if (next) setPayments([...payments, { method: next, amount: '' }]); }}><Plus size={14}/> Add another payment method</button>}
     {result && validAmounts && <div className="payment-totals"><div><span>Amount received</span><strong>{formatMoney(received)}</strong></div><div><span>Balance to pay</span><strong>{formatMoney(due)}</strong></div><div><span>Cash change</span><strong>{formatMoney(change)}</strong></div></div>}

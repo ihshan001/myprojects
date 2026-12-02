@@ -422,7 +422,7 @@ test('offline full refund restores stock, stays in history and updates the sales
   await receipt.getByRole('button', { name: 'Done' }).click();
   await page.reload();
   await expect(page.locator('.stat-card').filter({ hasText: 'Total sales' })).toContainText('Rs. 0.00');
-  await page.getByRole('button', { name: /View sales/ }).click();
+  await page.getByRole('region', { name: 'Recent activity' }).getByRole('button', { name: /View sales/ }).click();
   const history = page.getByRole('dialog', { name: 'Sales history' });
   await expect(history.getByRole('button', { name: /Refunded/ })).toBeVisible();
   await history.getByRole('button', { name: /Refunded/ }).click();
@@ -589,7 +589,7 @@ test('offline checkout links a demo customer, preserves history and accounts for
   await expect(customer.getByRole('status')).toContainText('updated');
   await customer.getByRole('button', { name: 'Close' }).click();
   await nav.getByRole('button', { name: 'Home' }).click();
-  await page.getByRole('button', { name: /View sales/ }).click();
+  await page.getByRole('region', { name: 'Recent activity' }).getByRole('button', { name: /View sales/ }).click();
   await page.getByRole('dialog', { name: 'Sales history' }).getByRole('button', { name: /Refunded/ }).click();
   await expect(receipt.getByText('DEMO CUSTOMER · Fictional Buyer')).toBeVisible();
   await receipt.getByRole('button', { name: 'Done' }).click();
@@ -647,7 +647,7 @@ test('partial returns can skip restocking and refund remaining quantities offlin
   await nav.getByRole('button', { name: 'Products' }).click();
   await expect(page.locator('.product-row').filter({ hasText: 'Everyday cotton tee' }).locator('.product-stock')).toHaveText('22 in stock');
   await nav.getByRole('button', { name: 'Home' }).click();
-  await page.getByRole('button', { name: /View sales/ }).click();
+  await page.getByRole('region', { name: 'Recent activity' }).getByRole('button', { name: /View sales/ }).click();
   await page.getByRole('dialog', { name: 'Sales history' }).getByRole('button', { name: /Partially refunded/ }).click();
   await receipt.getByRole('button', { name: 'Record partial return' }).click();
   await expect(receipt.getByText('1 of 2 available to return')).toBeVisible();

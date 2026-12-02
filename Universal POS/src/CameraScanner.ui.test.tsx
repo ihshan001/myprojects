@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 const mocks = vi.hoisted(() => ({ decode: vi.fn(), controlStop: vi.fn(), trackStop: vi.fn(), callback: null as null | ((result: { getText(): string } | undefined) => void) }));
 vi.mock('@zxing/browser', () => ({ BrowserMultiFormatReader: class { decodeFromStream = mocks.decode; } }));
 import { CameraScanner } from './CameraScanner';
@@ -32,4 +32,16 @@ test('shows permission errors and offers manual fallback', async () => {
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError')) } });
   render(<CameraScanner onScan={() => {}}/>);
   await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/permission was denied/));
+});
+
+test('torch is enabled only when the video track reports support', async () => {
+  const applyConstraints = vi.fn().mockResolvedValue(undefined);
+  const track = { stop: mocks.trackStop, getCapabilities: () => ({ torch: true }), applyConstraints };
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [track], getVideoTracks: () => [track] }) } });
+  mocks.decode.mockResolvedValue({ stop: mocks.controlStop });
+  render(<CameraScanner onScan={() => {}}/>);
+  const button = await screen.findByRole('button', { name: 'Turn torch on' });
+  fireEvent.click(button);
+  await waitFor(() => expect(applyConstraints).toHaveBeenCalledWith({ advanced: [{ torch: true }] }));
+  expect((await screen.findByRole('button', { name: 'Turn torch off' })).getAttribute('aria-pressed')).toBe('true');
 });

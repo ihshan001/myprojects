@@ -4,6 +4,11 @@ import { BrowserMultiFormatReader } from '@zxing/browser';
 /** Camera is acquired only after a user gesture; all tracks are released on close. */
 export function CameraScanner({ onScan }: { onScan: (code: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
+  const trackRef = useRef<MediaStreamTrack | null>(null);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [torchBusy, setTorchBusy] = useState(false);
+  const [torchError, setTorchError] = useState('');
   const [status, setStatus] = useState('Starting camera…');
   const onScanRef = useRef(onScan);
   onScanRef.current = onScan;
@@ -18,6 +23,9 @@ export function CameraScanner({ onScan }: { onScan: (code: string) => void }) {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
         if (!active) { stream.getTracks().forEach(track => track.stop()); return; }
         if (!video.current) { stream.getTracks().forEach(track => track.stop()); return; }
+        const track = stream.getVideoTracks?.()[0];
+        trackRef.current = track ?? null;
+        try { const capabilities = track?.getCapabilities?.() as (MediaTrackCapabilities & { torch?: boolean }) | undefined; setTorchSupported(capabilities?.torch === true && typeof track?.applyConstraints === 'function'); } catch { setTorchSupported(false); }
         const reader = new BrowserMultiFormatReader();
         controls = await reader.decodeFromStream(stream, video.current, result => {
           if (!active || found || !result) return;
@@ -32,7 +40,14 @@ export function CameraScanner({ onScan }: { onScan: (code: string) => void }) {
       }
     }
     void start();
-    return () => { active = false; controls?.stop(); stream?.getTracks().forEach(track => track.stop()); };
+    return () => { active = false; trackRef.current = null; controls?.stop(); stream?.getTracks().forEach(track => track.stop()); };
   }, []);
-  return <div className="camera-scanner"><p role="status">{status}</p><video ref={video} muted playsInline aria-label="Camera preview"/><small>Camera frames are processed on this device. Close this panel to stop the camera.</small></div>;
+  async function toggleTorch() {
+    const track = trackRef.current; if (!track || torchBusy || !torchSupported) return;
+    setTorchBusy(true); setTorchError('');
+    try { await track.applyConstraints({ advanced: [{ torch: !torchOn } as MediaTrackConstraintSet] }); if (trackRef.current === track) setTorchOn(!torchOn); }
+    catch { if (trackRef.current === track) setTorchError('Could not change the torch on this device.'); }
+    finally { if (trackRef.current === track) setTorchBusy(false); }
+  }
+  return <div className="camera-scanner"><p role="status">{status}</p><video ref={video} muted playsInline aria-label="Camera preview"/><button type="button" className="secondary-button camera-torch" disabled={!torchSupported || torchBusy} aria-pressed={torchOn} onClick={() => void toggleTorch()}>{torchSupported ? (torchOn ? 'Turn torch off' : 'Turn torch on') : 'Torch unavailable'}</button>{torchError && <p role="alert" className="form-error">{torchError}</p>}<small>Camera frames are processed on this device. Close this panel to stop the camera.</small></div>;
 }

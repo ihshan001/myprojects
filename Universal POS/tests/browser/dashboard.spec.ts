@@ -21,7 +21,7 @@ test('dashboard cards connect empty states, low stock and shared sales history',
   await expect(low.getByText('1 left')).toBeVisible();
   await low.getByRole('button', { name: 'Review stock for Dashboard notebook' }).click();
   const inventory = page.getByRole('dialog', { name: 'Manage product' });
-  await expect(inventory.getByText('Adjust stock', { exact: true })).toBeVisible();
+  await expect(inventory.locator('.inventory-subhead').getByText('Adjust stock', { exact: true })).toBeVisible();
   await inventory.getByRole('button', { name: 'Close' }).click();
   await activity.getByRole('button', { name: /Start selling/ }).click();
   await page.getByRole('button', { name: /Dashboard notebook/ }).click();

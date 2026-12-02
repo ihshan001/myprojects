@@ -5,7 +5,7 @@ import type { Store } from './domain';
 import { StorageStatus } from './StorageStatus';
 
 type Backup = Awaited<ReturnType<typeof importDemoBackup>>;
-export function DemoBackupPanel({ store, onRestore, saveError, checkRecovery, onUndoRecovery }: { store: Store; onRestore: (store: Store) => Promise<boolean>; saveError: string; checkRecovery: () => Promise<boolean>; onUndoRecovery: () => Promise<boolean> }) {
+export function DemoBackupPanel({ store, onRestore, saveError, checkRecovery, onUndoRecovery, onDownloadStarted }: { store: Store; onRestore: (store: Store) => Promise<boolean>; saveError: string; checkRecovery: () => Promise<boolean>; onUndoRecovery: () => Promise<boolean>; onDownloadStarted?: () => void }) {
   const [backup, setBackup] = useState<Backup | null>(null);
   const [fileName, setFileName] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -37,6 +37,7 @@ export function DemoBackupPanel({ store, onRestore, saveError, checkRecovery, on
       link.href = url; link.download = `universal-pos-demo-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(link); link.click(); link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      onDownloadStarted?.();
       setMessage('Backup download started. Keep it somewhere safe.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not create a backup.'); }
     finally { setBusy(false); }

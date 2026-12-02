@@ -1,3 +1,6 @@
+import { validCategories } from './categories.ts';
+import { validManualSale, validProductDescription } from './domain.ts';
+import { validBusinessDetails, validBusinessPreferences } from './workspaceSettings.ts';
 import type { Store } from './domain';
 import { validPrinterSettings } from './printerSettings.ts';
 import { validFavourites } from './quickSale.ts';
@@ -25,7 +28,7 @@ function object(value: unknown): value is Record<string, unknown> { return !!val
 function stringFields(item: Record<string, unknown>, fields: string[]) { return fields.every(field => typeof item[field] === 'string'); }
 function validStore(value: unknown): value is Store {
   if (!object(value) || !Array.isArray(value.products) || !Array.isArray(value.sales) || !Array.isArray(value.movements) || !stringFields(value, ['shopName', 'businessType'])) return false;
-  const productOk = value.products.every(p => object(p) && stringFields(p, ['id', 'name', 'category', 'color', 'icon']) && (p.lowStockThreshold === undefined || Number.isSafeInteger(p.lowStockThreshold) && (p.lowStockThreshold as number) >= 0 && (p.lowStockThreshold as number) <= 1000000) && ['price', 'cost', 'stock'].every(k => typeof p[k] === 'number') && (p.variants === undefined || Array.isArray(p.variants) && p.variants.every(v => object(v) && (v.active === undefined || typeof v.active === 'boolean') && stringFields(v, ['id', 'name', 'sku', 'barcode']) && typeof v.price === 'number' && typeof v.stock === 'number')));
+  const productOk = value.products.every(p => object(p) && (p.description === undefined || validProductDescription(p.description)) && stringFields(p, ['id', 'name', 'category', 'color', 'icon']) && (p.lowStockThreshold === undefined || Number.isSafeInteger(p.lowStockThreshold) && (p.lowStockThreshold as number) >= 0 && (p.lowStockThreshold as number) <= 1000000) && ['price', 'cost', 'stock'].every(k => typeof p[k] === 'number') && (p.variants === undefined || Array.isArray(p.variants) && p.variants.every(v => object(v) && (v.active === undefined || typeof v.active === 'boolean') && stringFields(v, ['id', 'name', 'sku', 'barcode']) && typeof v.price === 'number' && typeof v.stock === 'number')));
   const saleOk = value.sales.every(s => object(s) && stringFields(s, ['id', 'createdAt', 'payment']) && typeof s.total === 'number' && Array.isArray(s.items) && s.items.every(item => object(item) && stringFields(item, ['productId', 'name']) && ['price', 'cost', 'quantity'].every(k => typeof item[k] === 'number')));
   const movementOk = value.movements.every(m => object(m) && stringFields(m, ['id', 'productId', 'createdAt', 'reason']) && typeof m.quantity === 'number');
   const customersOk = value.customers === undefined || Array.isArray(value.customers) && value.customers.every(c => object(c) && stringFields(c, ['id', 'name', 'phone', 'address', 'note', 'createdAt', 'updatedAt']) && typeof c.archived === 'boolean');
@@ -37,9 +40,13 @@ function validStore(value: unknown): value is Store {
   // Return screens rely on valid sold quantities, references and cumulative returns.
   // Reject corrupt snapshots without replacing them; this is not full backup validation.
   const store = value as unknown as Store;
+  if (store.categories !== undefined && !validCategories(store.categories)) return false;
+  if (store.businessDetails !== undefined && !validBusinessDetails(store.businessDetails) || store.businessPreferences !== undefined && !validBusinessPreferences(store.businessPreferences)) return false;
   if (store.printerSettings !== undefined && !validPrinterSettings(store.printerSettings)) return false;
   if (!validFavourites(store) || !validStockCounts(store) || !validSupplierData(store) || !validCreditData(store) || !validCashLinks(store)) return false;
-  if (store.sales.some(s => !Number.isSafeInteger(s.total) || s.total < 0 || !s.items.length || s.items.some(item => !Number.isSafeInteger(item.quantity) || item.quantity <= 0))) return false;
+  if (store.sales.some(s => !Number.isSafeInteger(s.total) || s.total < 0 || !validManualSale(s) || (s.kind !== 'manual' && !s.items.length) || s.items.some(item => !Number.isSafeInteger(item.quantity) || item.quantity <= 0))) return false;
+  const manualIds = new Set(store.sales.filter(sale => sale.kind === 'manual').map(sale => sale.id));
+  if ((store.refunds ?? []).some(refund => manualIds.has(refund.saleId)) || store.movements.some(movement => movement.saleId && manualIds.has(movement.saleId))) return false;
   const salesById = new Map(store.sales.map(sale => [sale.id, sale]));
   if (salesById.size !== store.sales.length) return false;
   const groups = new Map<string, NonNullable<Store['refunds']>>();

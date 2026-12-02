@@ -4,12 +4,12 @@ import { Plus, Wallet } from 'lucide-react';
 import { addExpense, updateExpense, reverseExpense, expenseMethods, possibleDuplicateExpenses, type Expense, type ExpenseDetails } from './expenses';
 import { formatMoney, parseMoneyInput, type PaymentMethod, type Store } from './domain';
 
-type Props = { store: Store; save: (next: Store) => Promise<boolean>; saveError: string; onBusyChange: (busy: boolean) => void };
+type Props = { store: Store; save: (next: Store) => Promise<boolean>; saveError: string; onBusyChange: (busy: boolean) => void; startNew?: boolean };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 type Form = Omit<ExpenseDetails, 'amount'> & { amount: string };
 const empty = (): Form => ({ description: '', category: '', amount: '', date: today(), method: 'Cash', note: '' });
-export function Expenses({ store, save, saveError, onBusyChange }: Props) {
-  const [editing, setEditing] = useState<Expense | 'new' | null>(null);
+export function Expenses({ store, save, saveError, onBusyChange, startNew = false }: Props) {
+  const [editing, setEditing] = useState<Expense | 'new' | null>(startNew ? 'new' : null);
   const [form, setForm] = useState<Form>(empty);
   const [reverseId, setReverseId] = useState(''); const [reverseDate, setReverseDate] = useState(today); const [reverseReason, setReverseReason] = useState(''); const [reverseConfirm, setReverseConfirm] = useState(false);
   const [busy, setBusy] = useState(false);

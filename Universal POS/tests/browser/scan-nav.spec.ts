@@ -8,7 +8,7 @@ for (const viewport of [{ width: 320, height: 720 }, { width: 1440, height: 900 
     await page.getByRole('button', { name: 'Continue as guest' }).click();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByRole('button', { name: 'Open my demo shop' }).click();
-    const scan = page.getByRole('button', { name: 'Scan barcode' }).filter({ visible: true });
+    const scan = page.getByRole('button', { name: 'Scan barcode', exact: true }).filter({ visible: true });
     await expect(scan).toBeVisible();
     await scan.click();
     const dialog = page.getByRole('dialog', { name: 'Scan a code' });

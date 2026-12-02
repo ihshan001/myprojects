@@ -1,3 +1,5 @@
+import type { Category } from './categories.ts';
+import { PAYMENT_METHODS, type BusinessDetails, type BusinessPreferences } from './workspaceSettings.ts';
 import type { PrinterSettings } from './printerSettings.ts';
 import type { StockCount } from './stockCounts.ts';
 import { creditBalance, type CreditPayment } from './credit.ts';
@@ -10,17 +12,17 @@ import { quoteReturn } from './returns.ts';
 export type Variant = { active?: boolean; options?: ProductAttribute[]; id: string; name: string; price: number; stock: number; sku: string; barcode: string };
 export type ProductAttribute = { name: string; value: string };
 export type VariantAxis = { name: string; values: string[] };
-export type Product = { lowStockThreshold?: number; variantAxes?: VariantAxis[]; active?: boolean; image?: string; sku?: string; barcode?: string; attributes?: ProductAttribute[]; id: string; name: string; category: string; price: number; cost: number; stock: number; color: string; icon: string; variants?: Variant[] };
+export type Product = { description?: string; lowStockThreshold?: number; variantAxes?: VariantAxis[]; active?: boolean; image?: string; sku?: string; barcode?: string; attributes?: ProductAttribute[]; id: string; name: string; category: string; price: number; cost: number; stock: number; color: string; icon: string; variants?: Variant[] };
 export type CartLine = { productId: string; variantId?: string; quantity: number; discountPerItem?: number };
 export type HeldSale = { id: string; label: string; createdAt: string; updatedAt: string; items: Omit<CartLine, 'discountPerItem'>[] };
 export type PaymentMethod = 'Cash' | 'Card' | 'Bank transfer' | 'QR payment' | 'Other';
 export type Payment = { method: PaymentMethod; amount: number; tendered?: number };
 export type Tender = { method: PaymentMethod; amount: number };
-export type Sale = { creditDueDate?: string; customerId?: string; customerName?: string; id: string; createdAt: string; total: number; payment: PaymentMethod | 'Split' | 'No payment'; payments?: Payment[]; taxRateBps?: number; tax?: number; subtotal?: number; itemDiscount?: number; billDiscount?: number; change?: number; items: { productId: string; variantId?: string; name: string; quantity: number; price: number; cost: number; discountPerItem?: number }[] };
+export type Sale = { kind?: 'manual'; manualAmount?: number; manualDescription?: string; creditDueDate?: string; customerId?: string; customerName?: string; id: string; createdAt: string; total: number; payment: PaymentMethod | 'Split' | 'No payment'; payments?: Payment[]; taxRateBps?: number; tax?: number; subtotal?: number; itemDiscount?: number; billDiscount?: number; change?: number; items: { productId: string; variantId?: string; name: string; quantity: number; price: number; cost: number; discountPerItem?: number }[] };
 export type ReturnItem = { saleItemIndex: number; quantity: number; restock: boolean };
 export type Refund = { creditApplied?: number; cashAmount?: number; items?: ReturnItem[]; id: string; saleId: string; createdAt: string; amount: number; note: string };
 export type Movement = { id: string; productId: string; variantId?: string; variantName?: string; quantity: number; reason: 'opening' | 'sale' | 'adjustment' | 'return' | 'purchase' | 'purchase_cancel' | 'stock_count'; stockCountId?: string; purchaseId?: string; note?: string; createdAt: string; saleId?: string; refundId?: string };
-export type Store = { printerSettings?: PrinterSettings; favouriteProductIds?: string[]; stockCounts?: StockCount[]; creditPayments?: CreditPayment[]; suppliers?: Supplier[]; purchases?: Purchase[]; cashSessions?: CashSession[]; expenses?: Expense[]; customers?: Customer[]; refunds?: Refund[]; heldSales?: HeldSale[]; language?: 'en' | 'si' | 'ta'; products: Product[]; sales: Sale[]; movements: Movement[]; businessType: string; shopName: string };
+export type Store = { categories?: Category[]; businessDetails?: BusinessDetails; businessPreferences?: BusinessPreferences; printerSettings?: PrinterSettings; favouriteProductIds?: string[]; stockCounts?: StockCount[]; creditPayments?: CreditPayment[]; suppliers?: Supplier[]; purchases?: Purchase[]; cashSessions?: CashSession[]; expenses?: Expense[]; customers?: Customer[]; refunds?: Refund[]; heldSales?: HeldSale[]; language?: 'en' | 'si' | 'ta'; products: Product[]; sales: Sale[]; movements: Movement[]; businessType: string; shopName: string };
 export const id = () => globalThis.crypto.randomUUID();
 // Monetary values are integer Sri Lankan cents, not floating-point rupees.
 export const formatMoney = (cents: number) => `Rs. ${(cents / 100).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -83,11 +85,10 @@ export function calculateCart(store: Store, cart: CartLine[], billDiscount = 0, 
   if (totalBig > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Sale total is too large.');
   return { items, subtotal, itemDiscount, billDiscount, taxRateBps, tax: Number(taxBig), total: Number(totalBig) };
 }
-export function completeSale(store: Store, cart: CartLine[], tender: PaymentMethod | Tender[], now = new Date(), billDiscount = 0, taxRateBps = 0, customerId?: string, creditDueDate?: string): Store {
+function settleSale(store: Store, total: number, tender: PaymentMethod | Tender[], customerId?: string, creditDueDate?: string) {
   const customer = customerId ? (store.customers ?? []).find(item => item.id === customerId) : undefined;
   if (customerId && (!customer || customer.archived)) throw new Error('Choose an active customer or continue without one.');
-  const { items, subtotal, itemDiscount, tax, total } = calculateCart(store, cart, billDiscount, taxRateBps);
-  const methods: PaymentMethod[] = ['Cash', 'Card', 'Bank transfer', 'QR payment', 'Other'];
+  const methods: PaymentMethod[] = store.businessPreferences?.paymentMethods ?? PAYMENT_METHODS;
   const tenders: Tender[] = typeof tender === 'string' ? (total ? [{ method: tender, amount: total }] : []) : tender;
   if (tenders.some(t => !methods.includes(t.method) || !validMoney(t.amount)) || new Set(tenders.map(t => t.method)).size !== tenders.length) throw new Error('Enter a valid amount for each different payment method.');
   const received = tenders.reduce((sum, t) => sum + t.amount, 0);
@@ -98,6 +99,12 @@ export function completeSale(store: Store, cart: CartLine[], tender: PaymentMeth
   const cash = tenders.find(t => t.method === 'Cash')?.amount ?? 0;
   if (change > cash) throw new Error('Only cash can be returned as change.');
   const payments: Payment[] = tenders.map(t => t.method === 'Cash' ? { method: t.method, amount: t.amount - change, tendered: t.amount } : { ...t });
+  return { customer, tenders, payments, change };
+}
+export function completeSale(store: Store, cart: CartLine[], tender: PaymentMethod | Tender[], now = new Date(), billDiscount = 0, taxRateBps = 0, customerId?: string, creditDueDate?: string): Store {
+  const { items, subtotal, itemDiscount, tax, total } = calculateCart(store, cart, billDiscount, taxRateBps);
+  if (store.businessPreferences?.taxEnabled === false && taxRateBps !== 0) throw new Error('Tax calculations are disabled in business preferences.');
+  const { customer, tenders, payments, change } = settleSale(store, total, tender, customerId, creditDueDate);
   const sale: Sale = { ...(creditDueDate ? { creditDueDate } : {}), ...(customer ? { customerId: customer.id, customerName: customer.name } : {}), id: id(), createdAt: now.toISOString(), subtotal, itemDiscount, billDiscount, taxRateBps, tax, total, payment: tenders.length === 0 ? 'No payment' : tenders.length === 1 ? tenders[0].method : 'Split', payments, change, items };
   const products = store.products.map(p => {
     const lines = cart.filter(line => line.productId === p.id);
@@ -111,10 +118,28 @@ export function completeSale(store: Store, cart: CartLine[], tender: PaymentMeth
   const next = { ...store, sales: [sale, ...store.sales], products, movements: [...store.movements, ...items.map(item => ({ id: id(), productId: item.productId, variantId: item.variantId, variantName: item.variantId ? resolveLine(store, { productId: item.productId, variantId: item.variantId }).variant?.name : undefined, quantity: -item.quantity, reason: 'sale' as const, saleId: sale.id, createdAt: sale.createdAt }))] };
   return linkCashSale(next, sale);
 }
+/** Manual bills are amount-only demo records. They never create or change stock. */
+export function completeManualBill(store: Store, amount: number, description: string, tender: PaymentMethod | Tender[], customerId?: string, now = new Date()): Store {
+  if (!validMoney(amount)) throw new Error('Enter a valid amount greater than zero.');
+  const memo = description.trim();
+  if (memo.length > 120 || /[\u0000-\u001f\u007f]/.test(memo)) throw new Error('Use a description of up to 120 characters without control characters.');
+  const { customer, tenders, payments, change } = settleSale(store, amount, tender, customerId);
+  const sale: Sale = { kind: 'manual', manualAmount: amount, manualDescription: memo, ...(customer ? { customerId: customer.id, customerName: customer.name } : {}), id: id(), createdAt: now.toISOString(), subtotal: amount, itemDiscount: 0, billDiscount: 0, taxRateBps: 0, tax: 0, total: amount, payment: tenders.length === 1 ? tenders[0].method : 'Split', payments, change, items: [] };
+  return linkCashSale({ ...store, sales: [sale, ...store.sales] }, sale);
+}
+export function validManualSale(sale: Sale): boolean {
+  if (sale.kind !== 'manual') return sale.kind === undefined && sale.manualAmount === undefined && sale.manualDescription === undefined;
+  if (!validMoney(sale.manualAmount as number) || sale.total !== sale.manualAmount || sale.subtotal !== sale.manualAmount || sale.itemDiscount !== 0 || sale.billDiscount !== 0 || sale.tax !== 0 || sale.taxRateBps !== 0 || sale.creditDueDate !== undefined || !Array.isArray(sale.items) || sale.items.length !== 0 || typeof sale.manualDescription !== 'string' || sale.manualDescription !== sale.manualDescription.trim() || sale.manualDescription.length > 120 || /[\u0000-\u001f\u007f]/.test(sale.manualDescription)) return false;
+  if (!Array.isArray(sale.payments) || !sale.payments.length || sale.payments.length > PAYMENT_METHODS.length || sale.payments.some(p => !p || typeof p !== 'object') || new Set(sale.payments.map(p => p.method)).size !== sale.payments.length || sale.payments.some(p => !PAYMENT_METHODS.includes(p.method) || !Number.isSafeInteger(p.amount) || p.amount < 0 || (p.tendered !== undefined && (p.method !== 'Cash' || !Number.isSafeInteger(p.tendered) || p.tendered < p.amount)))) return false;
+  const paid = sale.payments.reduce((sum, p) => sum + p.amount, 0);
+  const change = sale.payments.reduce((sum, p) => sum + (p.tendered ?? p.amount) - p.amount, 0);
+  return Number.isSafeInteger(paid) && paid === sale.total && Number.isSafeInteger(change) && change === sale.change && sale.payment === (sale.payments.length === 1 ? sale.payments[0].method : 'Split') && ((sale.customerId === undefined) === (sale.customerName === undefined));
+}
 /** Record a whole-sale demo refund and restock all items together. No payment is processed. */
 export function refundSale(store: Store, saleId: string, reason: string, now = new Date(), cashAmount = 0): Store {
   const sale = store.sales.find(item => item.id === saleId);
   if (!sale) throw new Error('This sale could not be found.');
+  if (sale.kind === 'manual') throw new Error('Manual bill refunds are not supported in this demo.');
   if ((store.refunds ?? []).some(item => item.saleId === saleId)) throw new Error('This sale has already been refunded.');
   const note = reason.trim();
   if (!note || note.length > 120 || /[\u0000-\u001f\u007f]/.test(note)) throw new Error('Enter a reason of up to 120 characters.');
@@ -145,6 +170,7 @@ export function refundSale(store: Store, saleId: string, reason: string, now = n
 export function partialRefundSale(store: Store, saleId: string, items: ReturnItem[], reason: string, now = new Date(), cashAmount = 0): Store {
   const sale = store.sales.find(item => item.id === saleId);
   if (!sale) throw new Error('This sale could not be found.');
+  if (sale.kind === 'manual') throw new Error('Manual bill refunds are not supported in this demo.');
   const note = reason.trim();
   if (!note || note.length > 120 || /[\u0000-\u001f\u007f]/.test(note)) throw new Error('Enter a reason of up to 120 characters.');
   const { amount } = quoteReturn(sale, store.refunds ?? [], items);
@@ -238,13 +264,16 @@ function validateBarcode(store: Store, barcode: string, except?: { productId: st
 export function validateProductImage(image: string | undefined): boolean {
   return !image || (image.length <= 200_000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image));
 }
+export function validProductDescription(value: unknown): value is string { return typeof value === 'string' && value.length <= 500 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value); }
 export function addProduct(store: Store, fields: Omit<Product, 'id'>): Store {
   if (!fields.name.trim() || !validMoney(fields.price) || !validMoney(fields.cost, true) || !validStock(fields.stock) || (fields.variants !== undefined && (fields.variants.length !== 0 || fields.stock !== 0))) throw new Error('Enter a name, valid prices and a whole stock quantity.');
-  if (!validateProductImage(fields.image) || (fields.active !== undefined && typeof fields.active !== 'boolean') || (fields.lowStockThreshold !== undefined && (!Number.isSafeInteger(fields.lowStockThreshold) || fields.lowStockThreshold < 0 || fields.lowStockThreshold > 1000000))) throw new Error('Invalid product image, status or low-stock threshold.');
+  if ((fields.description !== undefined && !validProductDescription(fields.description)) || !validateProductImage(fields.image) || (fields.active !== undefined && typeof fields.active !== 'boolean') || (fields.lowStockThreshold !== undefined && (!Number.isSafeInteger(fields.lowStockThreshold) || fields.lowStockThreshold < 0 || fields.lowStockThreshold > 1000000))) throw new Error('Invalid product image, status or low-stock threshold.');
+  const category = code(fields.category, 50, 'Category') || 'General';
+  if (category.toLocaleLowerCase() === 'all') throw new Error('All is reserved for the category filter.');
   const sku = code(fields.sku, 50, 'SKU'); const barcode = code(fields.barcode, 80, 'Barcode');
   if (fields.variants !== undefined && (sku || barcode)) throw new Error('Set codes on each variation instead of the product.');
   validateBarcode(store, barcode);
-  const product = { ...fields, ...(fields.variants === undefined && (sku || barcode) ? { sku, barcode } : {}), ...(fields.attributes ? { attributes: normalizeAttributes(fields.attributes) } : {}), name: fields.name.trim(), id: id() };
+  const product = { ...fields, ...(fields.variants === undefined && (sku || barcode) ? { sku, barcode } : {}), ...(fields.attributes ? { attributes: normalizeAttributes(fields.attributes) } : {}), name: fields.name.trim(), category, id: id() };
   const opening = fields.variants === undefined ? [{ id: id(), productId: product.id, quantity: product.stock, reason: 'opening' as const, createdAt: new Date().toISOString() }] : [];
   return { ...store, products: [product, ...store.products], movements: [...store.movements, ...opening] };
 }
@@ -257,14 +286,16 @@ export function deleteUnusedProduct(store: Store, productId: string, currentCart
   if (store.sales.some(sale => sale.items.some(item => item.productId === productId)) || store.movements.some(m => m.productId === productId && (m.reason !== 'opening' || m.quantity !== 0))) throw new Error('Products with sales or stock history cannot be deleted. Set the product inactive instead.');
   return { ...store, products: store.products.filter(item => item.id !== productId), movements: store.movements.filter(m => m.productId !== productId), ...(store.favouriteProductIds !== undefined ? { favouriteProductIds: store.favouriteProductIds.filter(id => id !== productId) } : {}) };
 }
-export function updateProduct(store: Store, productId: string, fields: Pick<Product, 'name' | 'category' | 'price' | 'cost'> & { attributes?: ProductAttribute[]; sku?: string; barcode?: string; active?: boolean; image?: string; lowStockThreshold?: number }): Store {
+export function updateProduct(store: Store, productId: string, fields: Pick<Product, 'name' | 'category' | 'price' | 'cost'> & { attributes?: ProductAttribute[]; sku?: string; barcode?: string; active?: boolean; image?: string; lowStockThreshold?: number; description?: string }): Store {
   const p = findProduct(store, productId);
   if (!fields.name.trim() || !validMoney(fields.price) || !validMoney(fields.cost, true)) throw new Error('Enter a name and valid prices.');
-  if (!validateProductImage(fields.image) || (fields.active !== undefined && typeof fields.active !== 'boolean') || (fields.lowStockThreshold !== undefined && (!Number.isSafeInteger(fields.lowStockThreshold) || fields.lowStockThreshold < 0 || fields.lowStockThreshold > 1000000))) throw new Error('Invalid product image, status or low-stock threshold.');
+  if ((fields.description !== undefined && !validProductDescription(fields.description)) || !validateProductImage(fields.image) || (fields.active !== undefined && typeof fields.active !== 'boolean') || (fields.lowStockThreshold !== undefined && (!Number.isSafeInteger(fields.lowStockThreshold) || fields.lowStockThreshold < 0 || fields.lowStockThreshold > 1000000))) throw new Error('Invalid product image, status or low-stock threshold.');
+  const category = code(fields.category, 50, 'Category') || 'General';
+  if (category.toLocaleLowerCase() === 'all' && p.category.trim().toLocaleLowerCase() !== 'all') throw new Error('All is reserved for the category filter.');
   const sku = code(fields.sku ?? p.sku, 50, 'SKU'); const barcode = code(fields.barcode ?? p.barcode, 80, 'Barcode');
   if (p.variants !== undefined && (sku || barcode)) throw new Error('Set codes on each variation instead of the product.');
   if (barcode !== (p.barcode ?? '').trim()) validateBarcode(store, barcode, { productId });
-  return { ...store, products: store.products.map(item => item.id === p.id ? { ...item, ...fields, ...(p.variants === undefined && (fields.sku !== undefined || fields.barcode !== undefined) ? { sku, barcode } : {}), ...(fields.attributes ? { attributes: normalizeAttributes(fields.attributes) } : {}), name: fields.name.trim(), category: fields.category.trim() || 'General' } : item) };
+  return { ...store, products: store.products.map(item => item.id === p.id ? { ...item, ...fields, ...(p.variants === undefined && (fields.sku !== undefined || fields.barcode !== undefined) ? { sku, barcode } : {}), ...(fields.attributes ? { attributes: normalizeAttributes(fields.attributes) } : {}), name: fields.name.trim(), category } : item) };
 }
 export function addVariant(store: Store, productId: string, fields: Omit<Variant, 'id'>): Store {
   const p = findProduct(store, productId);
@@ -279,6 +310,15 @@ export function addVariant(store: Store, productId: string, fields: Omit<Variant
   const variant = { ...fields, ...(options ? { options } : {}), name: fields.name.trim(), sku, barcode, id: id() };
   const updated = { ...p, variants: [...p.variants, variant], stock: p.stock + variant.stock };
   return { ...store, products: store.products.map(item => item.id === p.id ? updated : item), movements: [...store.movements, { id: id(), productId, variantId: variant.id, variantName: variant.name, quantity: variant.stock, reason: 'opening', createdAt: new Date().toISOString() }] };
+}
+/** Duplicate catalogue metadata without carrying codes, stock, history or basket links. */
+export function duplicateProduct(store: Store, productId: string): Store {
+  const original = findProduct(store, productId);
+  const { id: _id, variants, sku: _sku, barcode: _barcode, stock: _stock, active: _active, name, ...metadata } = original;
+  let next = addProduct(store, { ...metadata, name: `${name.slice(0, 93)} (copy)`, stock: 0, active: true, ...(variants === undefined ? {} : { variants: [] }) });
+  const newId = next.products[0].id;
+  for (const variant of variants ?? []) next = addVariant(next, newId, { name: variant.name, price: variant.price, stock: 0, sku: '', barcode: '', ...(variant.options ? { options: variant.options.map(option => ({ ...option })) } : {}), ...(variant.active === false ? { active: false } : {}) });
+  return next;
 }
 export function updateVariant(store: Store, productId: string, variantId: string, fields: Pick<Variant, 'name' | 'price' | 'sku' | 'barcode'> & { options?: ProductAttribute[]; active?: boolean }): Store {
   const p = findProduct(store, productId);
