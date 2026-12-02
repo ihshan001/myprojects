@@ -1,0 +1,4 @@
+product_key,type,product_name,category,default_price_lkr,cost_lkr,variation_name,variation_price_lkr,stock,sku,barcode,details_json,status,variation_options_json,variation_status
+product-1,simple,Sample notebook,Stationery,500.00,300.00,,,10,NOTE-01,0012345678901,[],active,[],
+product-2,variant,Sample shirt,Clothing,2500.00,1500.00,Blue / Small,2500.00,3,SHIRT-BLUE-S,0123456789012,[],active,[],active
+product-2,variant,Sample shirt,Clothing,2500.00,1500.00,Blue / Medium,2500.00,4,SHIRT-BLUE-M,0123456789013,[],active,[],active

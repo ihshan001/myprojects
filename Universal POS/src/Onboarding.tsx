@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, LockKeyhole, Search, ShoppingBag, Sparkles, Store as StoreIcon, WifiOff } from 'lucide-react';
+import { businessTypes } from './businessProfiles';
+import { languages, onboardingText, type Language } from './onboardingTranslations';
+import { BusinessDetailsFields, BusinessPreferenceFields } from './BusinessSetupFields';
+import { cleanBusinessDetails, defaultPreferences, EMPTY_BUSINESS_DETAILS, validBusinessDetails, validBusinessPreferences, type BusinessDetails, type BusinessPreferences } from './workspaceSettings';
+import type { PaperWidth } from './printerSettings';
+
+export type SetupDestination = 'home' | 'products' | 'pos';
+export type DemoSetup = { businessType: string; shopName: string; samples: boolean; language: Language; details: BusinessDetails; preferences: BusinessPreferences; paper: PaperWidth };
+export function Onboarding({ onComplete, onGoogle, error }: { onComplete: (setup: DemoSetup, destination: SetupDestination) => Promise<boolean>; onGoogle: () => void; error: string }) {
+  const [step, setStep] = useState(0);
+  const [language, setLanguage] = useState<Language>('en');
+  const [businessType, setBusinessType] = useState('General retail');
+  const [shopName, setShopName] = useState('');
+  const [samples, setSamples] = useState(true);
+  const [details, setDetails] = useState<BusinessDetails>({ ...EMPTY_BUSINESS_DETAILS });
+  const [preferences, setPreferences] = useState<BusinessPreferences>(defaultPreferences);
+  const [paper, setPaper] = useState<PaperWidth>('80mm');
+  const [query, setQuery] = useState('');
+  const [imageBusy, setImageBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [localError, setLocalError] = useState('');
+  const [legal, setLegal] = useState<'privacy' | 'terms' | null>(null);
+  const t = onboardingText[language];
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [step]);
+  function validDetails() {
+    if (!validBusinessDetails(cleanBusinessDetails(details))) { setLocalError('Please check the business details and remove control characters.'); return false; }
+    setLocalError(''); return true;
+  }
+  function validPreferences() {
+    if (!validBusinessPreferences(preferences)) { setLocalError('Choose at least one payment method.'); return false; }
+    setLocalError(''); return true;
+  }
+  async function finish(destination: SetupDestination, demo = false) {
+    if (saving || imageBusy || !validDetails() || !validPreferences()) return;
+    setSaving(true);
+    try { await onComplete({ businessType, shopName: shopName.trim() || 'My little shop', samples: demo || samples, language, details: cleanBusinessDetails(details), preferences, paper }, destination); }
+    finally { setSaving(false); }
+  }
+  const matchTypes = businessTypes.map((type, index) => ({ type, title: t.types[index] })).filter(item => `${item.type} ${item.title}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  return <main className="welcome-shell" lang={language}><div className="welcome-wrap"><header className="welcome-header"><div className="welcome-logo"><span><StoreIcon size={21}/></span><strong>universal<em>pos</em></strong></div><div className="welcome-badge"><span/> {t.demo}</div></header>
+    <div className="welcome-language"><label htmlFor="setup-language">{t.language}</label><select id="setup-language" value={language} onChange={e => setLanguage(e.target.value as Language)}>{languages.map(item => <option value={item.id} key={item.id}>{item.label}</option>)}</select></div>
+    {language !== 'en' && <p className="language-preview-note">{t.partial} New setup fields are currently in English.</p>}
+    <div className="welcome-content" key={step}>
+      {step === 0 && <><div className="welcome-hero"><div className="welcome-hero-text"><span className="hero-tag"><Sparkles size={13}/> {t.heroTag}</span><h1>{t.hero1}<br/><em>{t.hero2}</em></h1><p>Your shop. Your sales. Made simple.</p></div><div className="welcome-art"><img src="/shop-hero.png" alt=""/></div></div><div className="welcome-copy"><div className="eyebrow">{t.eyebrow}</div><h2>{t.welcome} <span>✳</span></h2><p>{t.welcomeDesc}</p><div className="welcome-benefits"><div><WifiOff size={18}/><span><strong>{t.offline}</strong><small>{t.onDevice}</small></span></div><div><LockKeyhole size={18}/><span><strong>{t.noAccount}</strong><small>{t.sampleInfo}</small></span></div></div><button className="primary-button full welcome-continue" onClick={() => setStep(1)}>Get Started <ArrowRight size={17}/></button><button className="secondary-button full welcome-secondary" disabled={saving} onClick={() => void finish('home', true)}>Explore Demo <ArrowRight size={16}/></button><button className="welcome-skip" onClick={() => setStep(1)}>{t.guest}</button><button className="secondary-button google-entry full" onClick={onGoogle}>Google <ArrowRight size={16}/></button><p className="welcome-footnote">{t.footnote} Get Started also creates a local demo, not a registered workspace.</p>{error && <p role="alert" className="form-error">{error}</p>}</div></>}
+      {step > 0 && <div className="welcome-form"><button className="welcome-back" onClick={() => { setLocalError(''); setStep(step - 1); }}><ArrowLeft size={16}/> {t.back}</button><div className="setup-progress" aria-label={`Setup step ${step} of 4`}><div className="step-indicator">{[1, 2, 3, 4].map(n => <span key={n} className={n <= step ? 'active' : ''}/>)}</div><small>STEP {step} OF 4</small></div>
+      {step === 1 && <><div className="eyebrow">{t.about}</div><h1>{t.choose1}<br/><em>{t.choose2}</em></h1><p>{t.chooseDesc}</p><label className="search-box setup-search"><Search size={18}/><input aria-label="Search business types" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search business types"/></label><div className="business-grid" role="group" aria-label={t.businessType}>{matchTypes.map(({ type, title }) => <button type="button" key={type} className={businessType === type ? 'active' : ''} aria-pressed={businessType === type} onClick={() => setBusinessType(type)}>{title}{businessType === type && <Check size={15}/>}</button>)}</div>{!matchTypes.length && <p className="inventory-hint">No matching business type. Try another search or choose Other.</p>}<button className="primary-button full welcome-continue" onClick={() => setStep(2)}>{t.continue} <ArrowRight size={17}/></button><button className="welcome-skip" onClick={() => { setBusinessType('General retail'); setStep(2); }}>{t.skip}</button></>}
+      {step === 2 && <><div className="eyebrow">{t.setupEyebrow}</div><h1>{t.setup1}<br/><em>{t.setup2}</em></h1><p>Add only what you need; you can change these details later.</p><label className="welcome-label">{t.shopName} <small>{t.optional}</small><input maxLength={60} placeholder={t.placeholder} value={shopName} onChange={e => setShopName(e.target.value)}/></label><p className="setup-currency-hint">Currency: LKR · fixed for this demo</p><details className="setup-detail-disclosure"><summary>Owner, contact &amp; logo <span>OPTIONAL</span></summary><BusinessDetailsFields details={details} onChange={setDetails} onImageBusy={setImageBusy}/></details><div className="welcome-label">{t.starting}</div><div className="setup-choices"><button className={samples ? 'active' : ''} aria-pressed={samples} onClick={() => setSamples(true)}><span className="setup-icon"><ShoppingBag size={19}/></span><span><strong>{t.samples}</strong><small>{t.samplesDesc}</small></span>{samples && <Check size={16}/>}</button><button className={!samples ? 'active' : ''} aria-pressed={!samples} onClick={() => setSamples(false)}><span className="setup-icon"><StoreIcon size={19}/></span><span><strong>{t.empty}</strong><small>{t.emptyDesc}</small></span>{!samples && <Check size={16}/>}</button></div>{localError && <p className="form-error" role="alert">{localError}</p>}{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-button full welcome-continue" disabled={imageBusy || saving} onClick={() => { if (validDetails()) setStep(3); }}>Continue to preferences <ArrowRight size={17}/></button><button className="welcome-skip" disabled={imageBusy || saving} onClick={() => void finish('home')}>{t.open}</button></>}
+      {step === 3 && <><div className="eyebrow">MAKE IT WORK FOR YOU</div><h1>Business <em>preferences.</em></h1><p>Choose defaults for your demo. You can change these later in Shop settings.</p><label className="welcome-label">Default language<select value={language} onChange={e => setLanguage(e.target.value as Language)}>{languages.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><BusinessPreferenceFields preferences={preferences} onChange={setPreferences} paper={paper} onPaper={setPaper}/>{localError && <p className="form-error" role="alert">{localError}</p>}<button className="primary-button full welcome-continue" onClick={() => { if (validPreferences()) setStep(4); }}>Continue <ArrowRight size={17}/></button></>}
+      {step === 4 && <><div className="eyebrow">READY FOR THE NEXT STEP</div><div className="setup-complete"><div className="setup-complete-icon">{details.logo ? <img src={details.logo} alt="Business logo preview"/> : <StoreIcon size={27}/>}</div><h1>{shopName.trim() || 'My little shop'}<br/><em>is ready to explore.</em></h1><p>Your local demo is ready to open. Pick a next step; you can change settings later.</p></div>{error && <p className="form-error" role="alert">{error}</p>}<div className="setup-next-actions"><button className="primary-button full" disabled={saving} onClick={() => void finish('products')}>Add first product <ArrowRight size={17}/></button><button className="secondary-button full" disabled={saving} onClick={() => void finish('pos')}>Start demo sale <ArrowRight size={17}/></button><button className="secondary-button full" disabled={saving} onClick={() => void finish('home')}>Go to dashboard <ArrowRight size={17}/></button></div><p className="welcome-footnote">This remains a fictional demo, stored unencrypted on this device.</p></>}
+      </div>}
+    </div><footer className="welcome-footer">{t.footer} <span>✳</span><div className="welcome-legal"><a href="#demo-privacy" aria-expanded={legal === 'privacy'} onClick={() => setLegal('privacy')}>Privacy</a><a href="#demo-terms" aria-expanded={legal === 'terms'} onClick={() => setLegal('terms')}>Terms</a></div><div className="welcome-legal-copy"><p id="demo-privacy" hidden={legal !== 'privacy'}>This local demo stores data and backups unencrypted. Do not enter real personal or business information. No production privacy policy is available yet.</p><p id="demo-terms" hidden={legal !== 'terms'}>This is a prototype for fictional use, not a live POS or payment service. Production terms have not yet been published.</p></div></footer></div></main>;
+}

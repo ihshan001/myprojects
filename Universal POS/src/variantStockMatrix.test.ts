@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { addProduct, completeSale, createDemo } from './domain.ts';
+import { addVariantCombinations, saveVariantAxes } from './variantBuilder.ts';
+import { applyStockMatrix, stockMatrix } from './variantStockMatrix.ts';
+import { exportDemoBackup, importDemoBackup } from './demoBackup.ts';
+import { createDemoRepository, DemoConflictError } from './demoRepository.ts';
+import { IDBFactory } from 'fake-indexeddb';
+
+test('denim matrix adjusts exact existing variants atomically and supports sale and backup', async () => {
+  let store = addProduct(createDemo(false), { name: 'Classic Denim Jeans', category: 'Clothing', price: 450000, cost: 300000, stock: 0, color: 'peach', icon: 'shirt', variants: [] });
+  const id = store.products[0].id; const axes = [{ name: 'Colour', values: ['Blue', 'Black', 'Grey'] }, { name: 'Size', values: ['S', 'M', 'L', 'XL'] }];
+  store = saveVariantAxes(store, id, axes); store = addVariantCombinations(store, id, axes);
+  const matrix = stockMatrix(store, id); const numbers = [[3, 0, 2, 1], [2, 2, 1, 0], [0, 1, 0, 0]];
+  const changes = matrix.cells.map(c => ({ variantId: c.variant.id, expected: c.variant.stock, counted: numbers[matrix.rows.indexOf(c.row)][matrix.columns.indexOf(c.column)] }));
+  store = applyStockMatrix(store, id, changes, 'Initial count'); assert.equal(store.products[0].stock, 12);
+  const restored = (await importDemoBackup(await exportDemoBackup(store))).store;
+  assert.equal(restored.products[0].stock, 12);
+  const targets = stockMatrix(restored, id).cells.filter(c => c.row === 'Blue' && ['S', 'L'].includes(c.column) || c.row === 'Black' && c.column === 'M');
+  store = completeSale(restored, targets.map(c => ({ productId: id, variantId: c.variant.id, quantity: 1 })), 'Cash');
+  assert.equal(store.products[0].stock, 9);
+  assert.deepEqual(targets.map(c => store.products[0].variants!.find(v => v.id === c.variant.id)!.stock), [2, 1, 1]);
+  assert.throws(() => applyStockMatrix(store, id, changes, 'Stale'), /changed/);
+});
+test('matrix rejects invalid cells and stale writes with no partial stock changes', async () => {
+  let store = addProduct(createDemo(false), { name: 'Sample', category: 'General', price: 100, cost: 0, stock: 0, color: 'peach', icon: 'package', variants: [] });
+  const id = store.products[0].id; const axes = [{ name: 'Colour', values: ['A', 'B'] }, { name: 'Size', values: ['S'] }];
+  store = saveVariantAxes(store, id, axes); store = addVariantCombinations(store, id, axes);
+  const cells = stockMatrix(store, id).cells; const changes = cells.map(c => ({ variantId: c.variant.id, expected: 0, counted: 3 }));
+  assert.throws(() => applyStockMatrix(store, id, [{ ...changes[0], counted: -1 }, changes[1]], 'Bad'));
+  assert.throws(() => applyStockMatrix(store, id, [changes[0], changes[0]], 'Duplicate'));
+  assert.equal(store.products[0].stock, 0);
+  const repo = createDemoRepository(new IDBFactory(), { getItem: () => null, removeItem: () => {} }, 'matrix-stale');
+  const first = await repo.write(store, null); const next = applyStockMatrix(store, id, changes, 'Count');
+  await repo.write(next, first.revision);
+  await assert.rejects(repo.write(next, first.revision), DemoConflictError);
+});
+
+test('inactive variants cannot be sold or resumed, but stock and historical returns stay intact across backups and CSV', async () => {
+  const { updateVariant, refundSale, holdSale, resumeHeldSale } = await import('./domain.ts');
+  const { exportProductCsv, parseProductCsv, appendImportedProducts } = await import('./productCsv.ts');
+  let store = addProduct(createDemo(false), { name: 'Denim', category: 'Clothing', price: 10000, cost: 2000, stock: 0, color: 'peach', icon: 'shirt', variants: [] });
+  const id = store.products[0].id; const axes = [{ name: 'Colour', values: ['Grey'] }, { name: 'Size', values: ['XL', 'L'] }];
+  store = saveVariantAxes(store, id, axes); store = addVariantCombinations(store, id, axes);
+  let matrix = stockMatrix(store, id); const variantId = matrix.cells[0].variant.id;
+  store = applyStockMatrix(store, id, matrix.cells.map(c => ({ variantId: c.variant.id, expected: 0, counted: 3 })), 'Opening count');
+  store = holdSale(store, [{ productId: id, variantId, quantity: 1 }], 'Held'); const heldId = store.heldSales![0].id;
+  store = completeSale(store, [{ productId: id, variantId, quantity: 1 }], 'Cash'); const saleId = store.sales[0].id;
+  const v = store.products[0].variants![0];
+  store = updateVariant(store, id, variantId, { name: v.name, price: v.price, sku: v.sku, barcode: v.barcode, active: false });
+  assert.throws(() => completeSale(store, [{ productId: id, variantId, quantity: 1 }], 'Cash'), /inactive/);
+  assert.throws(() => resumeHeldSale(store, heldId), /inactive/);
+  store = refundSale(store, saleId, 'Return'); assert.equal(store.products[0].stock, 6); assert.equal(store.products[0].variants![0].stock, 3);
+  const restored = (await importDemoBackup(await exportDemoBackup(store))).store; assert.equal(restored.products[0].variants![0].active, false);
+  const imported = appendImportedProducts(createDemo(false), parseProductCsv(exportProductCsv(restored)));
+  assert.equal(imported.products[0].variants![0].active, false); assert.equal(imported.products[0].stock, 6);
+  const inactive = restored.products[0].variants![0];
+  store = updateVariant(restored, id, variantId, { name: inactive.name, price: inactive.price, sku: inactive.sku, barcode: inactive.barcode, active: true });
+  assert.equal(resumeHeldSale(store, heldId)[0].variantId, variantId);
+});
