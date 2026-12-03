@@ -1,0 +1,1062 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =====================================================================
+   QueuePilot design system
+   - calm clinical palette (teal + slate), high contrast for weak daylight
+   - no external fonts, no icon fonts: system stack + inline SVG sprites
+   - sizes tuned for a receptionist working at speed on a 1366px desk
+   ===================================================================== */
+
+@layer base {
+  :root {
+    --brand: #0f766e;
+    --brand-ink: #0b4f4a;
+    --brand-soft: #ccfbf1;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --surface: #ffffff;
+    --canvas: #f6f8fb;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  /* ================================================================
+     SCALE — every page (this stylesheet carries the homepage too)
+     renders at the proportions of a browser zoomed to 90%, so nobody
+     has to press Ctrl/Cmd − to get that view.
+     ----------------------------------------------------------------
+     `zoom` is the property that reproduces browser zoom faithfully:
+     it scales type, px utilities, images, borders and shadows
+     together — a root `font-size: 90%` only reaches rem sizes and
+     cannot produce the same picture.
+
+     THIS IS THE ONLY SCALE MECHANISM. The homepage used to carry its
+     own `.lp-root { font-size: 90% }`; leaving that in place alongside
+     this rule applied 0.9 twice (0.81), shrinking the container from
+     1062px to 955.8px and every 44px tap target to 39.6px. Because all
+     homepage sizes are rem, zoom alone reproduces its geometry exactly:
+     73.75rem at a 16px root is 1180px, x0.9 = 1062px, and 3.0556rem is
+     48.89px, x0.9 = 44px. Do not reintroduce a root font-size.
+
+     Media queries do NOT see the zoom (real browser zoom divides the
+     viewport by 0.9), so `screens` in resources/tailwind/
+     tailwind.config.js carries every breakpoint × 0.9 to keep the
+     layouts flipping at the same physical window widths.
+     Change 0.9, change both.
+     ================================================================ */
+  html {
+    zoom: 0.9;
+  }
+
+  /* Printing is never screen-scaled: a browser at 90% zoom still prints
+     at 100%, so slips and reports come out at their true size. */
+  @media print {
+    html { zoom: 1; }
+  }
+
+  body {
+    @apply bg-[var(--canvas)] text-slate-800 antialiased;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+      "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Numbers in a queue must never jitter between polls. */
+  .tabular,
+  .font-mono,
+  td.numeric,
+  th.numeric {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: #99f6e4;
+    color: #052e2b;
+  }
+
+  /* Sinhala/Tamil need more line height to stay legible */
+  html[lang="si"] body,
+  html[lang="ta"] body {
+    line-height: 1.75;
+  }
+
+  /* ------------------------------------------------- patient-facing tokens
+     The "where do I stand?" page (/board/{key}/position) is the one screen a
+     patient opens on their own phone, often on a bad connection, often while
+     anxious. It used bg-canvas, text-ink-400/500/900, patient-view,
+     border-hairline and field-help — and NONE of those six names existed in
+     this stylesheet or in any view's <style> block. They compiled to nothing,
+     so the page rendered in default black on white with no card borders and no
+     helper text styling. Not a crash; just a page that looked broken.
+     ------------------------------------------------------------------- */
+  .bg-canvas {
+    background-color: var(--canvas);
+  }
+  .text-ink-900 { color: var(--ink); }
+  .text-ink-500 { color: var(--muted); }
+  .text-ink-400 { color: #94a3b8; }
+  .border-hairline { border-color: var(--line); }
+  .field-help {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  /* The patient view is deliberately plainer than the staff app: lighter type
+     weights above body size, generous tap targets, and no chrome. */
+  .patient-view {
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Page headings. Used by the three settings pages (profile, password,
+     security) and defined nowhere, so those three pages rendered their title as
+     a bare <h1> with the browser's default 2em bold — visibly different from
+     every other page in the app. */
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .page-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  /* Inline text link, used inside body copy rather than in navigation. */
+  .link {
+    color: var(--brand-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  .link:hover {
+    color: var(--brand);
+  }
+}
+
+@layer components {
+  /* ---------------------------------------------------------- surfaces */
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+  .card-pad {
+    @apply p-5;
+  }
+  .card-hover {
+    @apply transition hover:border-slate-300 hover:shadow-md;
+  }
+  .panel {
+    @apply rounded-xl border border-slate-200 bg-white;
+  }
+  .divider {
+    @apply border-t border-slate-200;
+  }
+
+  /* ----------------------------------------------------------- buttons */
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2.5
+           text-sm font-semibold transition active:scale-[0.99] disabled:pointer-events-none
+           disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-teal-700 text-white shadow-sm hover:bg-teal-800;
+  }
+  .btn-secondary {
+    @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+  }
+  /* Destructive or irreversible actions (close the day, cancel a visit).
+     Distinct from btn-secondary so it cannot be clicked by muscle memory. */
+  .btn-stop {
+    @apply btn bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500;
+  }
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-slate-100;
+  }
+  .btn-danger {
+    @apply btn bg-rose-600 text-white hover:bg-rose-700;
+  }
+  .btn-warn {
+    @apply btn bg-amber-500 text-white hover:bg-amber-600;
+  }
+  .btn-sm {
+    @apply px-2.5 py-1.5 text-xs;
+  }
+  .btn-lg {
+    @apply px-6 py-3.5 text-base;
+  }
+  .btn-dark {
+    @apply btn bg-slate-900 text-white hover:bg-slate-800;
+  }
+
+  /* Queue action buttons: big enough to hit fast, colour-coded by intent */
+  .act {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2
+           text-xs font-semibold transition active:scale-[0.98] disabled:opacity-40;
+  }
+  .act-call {
+    @apply act border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100;
+  }
+  .act-start {
+    @apply act border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100;
+  }
+  .act-done {
+    @apply act border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100;
+  }
+  .act-skip {
+    @apply act border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100;
+  }
+  .act-stop {
+    @apply act border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100;
+  }
+  .act-mute {
+    @apply act border-slate-200 bg-white text-slate-600 hover:bg-slate-50;
+  }
+
+  /* ------------------------------------------------------------ inputs */
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900
+           placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15;
+  }
+  .input-lg {
+    @apply input px-4 py-3 text-base;
+  }
+  .select {
+    @apply input appearance-none bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2364748b'%3E%3Cpath d='M5.2 7.5 10 12.3l4.8-4.8' stroke='%2364748b' stroke-width='1.7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  .textarea {
+    @apply input min-h-[80px] resize-y;
+  }
+  .checkbox {
+    @apply h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600;
+  }
+  .help {
+    @apply mt-1 text-xs text-slate-500;
+  }
+  .error-text {
+    @apply mt-1 text-xs font-medium text-rose-600;
+  }
+  .input-error {
+    @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/15;
+  }
+
+  /* ------------------------------------------------------------- chips */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold;
+  }
+  .badge-slate { @apply badge bg-slate-100 text-slate-600; }
+  .badge-teal { @apply badge bg-teal-50 text-teal-700 ring-1 ring-teal-200; }
+  .badge-amber { @apply badge bg-amber-50 text-amber-700 ring-1 ring-amber-200; }
+  .badge-sky { @apply badge bg-sky-50 text-sky-700 ring-1 ring-sky-200; }
+  .badge-emerald { @apply badge bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200; }
+  .badge-rose { @apply badge bg-rose-50 text-rose-700 ring-1 ring-rose-200; }
+  .badge-violet { @apply badge bg-violet-50 text-violet-700 ring-1 ring-violet-200; }
+  .badge-orange { @apply badge bg-orange-50 text-orange-700 ring-1 ring-orange-200; }
+  .badge-priority {
+    @apply badge bg-red-600 text-white shadow-sm;
+  }
+
+  /* ------------------------------------------------------------ tables */
+  .table {
+    @apply w-full border-collapse text-sm;
+  }
+  .table thead th {
+    @apply border-b border-slate-200 px-3 py-2.5 text-left text-[11px] font-semibold
+           uppercase tracking-wide text-slate-500;
+  }
+  .table tbody td {
+    @apply border-b border-slate-100 px-3 py-2.5 align-middle text-slate-700;
+  }
+  .table tbody tr:hover {
+    @apply bg-slate-50/70;
+  }
+
+  /* --------------------------------------------------------------- nav */
+  .nav-item {
+    @apply flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-300
+           transition hover:bg-white/10 hover:text-white;
+  }
+  .nav-item-active {
+    @apply bg-white/[0.12] text-white shadow-inner;
+  }
+  .nav-badge {
+    @apply ml-auto rounded-md bg-teal-400/20 px-1.5 py-0.5 text-[11px] font-bold text-teal-100;
+  }
+
+  /* ---------------------------------------------------------- tokens */
+  .token-chip {
+    @apply inline-flex min-w-[3.25rem] items-center justify-center rounded-lg border border-slate-200
+           bg-slate-50 px-2 py-1 font-mono text-sm font-bold text-slate-800;
+  }
+  .token-hero {
+    @apply font-mono text-6xl font-black leading-none tracking-tight;
+  }
+
+  /* -------------------------------------------------- live indicators */
+  .pulse-dot {
+    @apply relative inline-flex h-2 w-2;
+  }
+  .pulse-dot::after {
+    content: "";
+    @apply absolute inset-0 animate-ping rounded-full bg-emerald-400 opacity-75;
+  }
+  .live-pill {
+    @apply inline-flex items-center gap-2 rounded-full bg-emerald-50 px-2.5 py-1
+           text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200;
+  }
+  .stale-pill {
+    @apply inline-flex items-center gap-2 rounded-full bg-amber-100 px-2.5 py-1
+           text-[11px] font-semibold text-amber-800 ring-1 ring-amber-300;
+  }
+
+  /* ----------------------------------------------------------- layout */
+  .shell {
+    @apply flex min-h-screen;
+  }
+  .sidebar {
+    @apply fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-slate-900 lg:flex;
+  }
+  .main-col {
+    @apply flex min-h-screen w-full flex-col lg:pl-64;
+  }
+  .page {
+    @apply mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8;
+  }
+  .page-narrow {
+    @apply mx-auto w-full max-w-3xl px-4 py-8 sm:px-6;
+  }
+
+  /* ------------------------------------------------- patient surface */
+  .patient-card {
+    @apply rounded-2xl border border-slate-200 bg-white p-6 shadow-sm;
+  }
+  .patient-token {
+    @apply rounded-2xl bg-gradient-to-br from-teal-700 to-teal-900 p-6 text-white shadow-lg;
+  }
+
+  /* ------------------------------------------------------ display mode */
+  .tv {
+    @apply bg-slate-950 text-white;
+  }
+  .tv-token {
+    font-variant-numeric: tabular-nums;
+    @apply font-mono font-black tracking-tight;
+  }
+  /* One card per consulting room. A clinic with five doctors used to show a
+     single token on the whole wall, so four rooms of patients watched a
+     number that was never theirs. */
+  .room-card {
+    @apply flex flex-col items-center justify-center rounded-2xl px-4 py-5 text-center;
+    @apply bg-white/[0.05] ring-1 ring-inset ring-white/10;
+  }
+  .room-card-called {
+    /* Someone has to stand up and walk. Make it the brightest thing on the
+       screen, not just a slightly different shade. */
+    @apply bg-teal-500/15 ring-teal-400/60;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { @apply rounded-full bg-slate-300; }
+  .scrollbar-thin::-webkit-scrollbar-track { @apply bg-transparent; }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .text-balance { text-wrap: balance; }
+}
+
+/* ---------------------------------------------------------- animations */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes qp-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: qp-rise 0.22s ease-out both; }
+
+@keyframes qp-call-flash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.18); }
+}
+.call-flash { animation: qp-call-flash 1.8s ease-in-out infinite; }
+
+/* Print: reports should print clean, without chrome */
+@media print {
+  .sidebar, .no-print, .btn, .act { display: none !important; }
+  .main-col { padding-left: 0 !important; }
+  .card { box-shadow: none !important; border-color: #cbd5e1 !important; }
+  body { background: #fff; }
+}
+
+/* ===================================================================
+   QueuePilot brand surface — the public homepage only.
+
+   Brand idea: THE TOKEN. A clinic runs on a little numbered ticket, so the
+   ticket is the identity: perforated cards, mono numerals, a dotted queue
+   rail between sections. Warm paper instead of clinical white, deep teal
+   ink, and one gold signal colour used sparingly so it still means something.
+
+   Type: Fraunces (display, with its SOFT/WONK axes on) over Inter (UI), with
+   JetBrains Mono for anything that is a number. All self-hosted.
+
+   SCALE: the single knob is `html { zoom: 0.9 }` at the top of this file,
+   shared with the console. Every size below is in rem, so the page renders at
+   the proportions of a browser at 90% zoom while the browser stays at 100%.
+   Breakpoints are NOT unaffected: resources/tailwind/tailwind.config.js carries
+   every screen x0.9 to match, because CSS zoom does not resize the viewport
+   media queries see. Change the zoom, change those with it.
+   =================================================================== */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fonts/inter-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('/assets/fonts/inter-500.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('/assets/fonts/inter-600.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('/assets/fonts/inter-700.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 800; font-display: swap; src: url('/assets/fonts/inter-800.woff2') format('woff2'); }
+@font-face {
+  font-family: 'Fraunces'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/assets/fonts/fraunces-var.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'JetBrains Mono'; font-style: normal; font-weight: 100 800; font-display: swap;
+  src: url('/assets/fonts/jetbrains-mono-var.woff2') format('woff2-variations');
+}
+
+/* .lp-root stays on <html> as the landing document's marker, but deliberately
+   carries no font-size: `html { zoom: 0.9 }` above is the one scale mechanism.
+   Adding a root font-size here would compound with it — see the note there. */
+
+@layer components {
+  .lp {
+    --lp-ink:      #08211E;
+    --lp-body:     #46605B;
+    --lp-muted:    #7A908B;
+    --lp-teal:     #0F766E;
+    --lp-deep:     #0B4F49;
+    --lp-deeper:   #06322E;
+    --lp-sand:     #C98A1E;
+    --lp-sand-lit: #F6E7C8;
+    --lp-paper:    #FBFAF7;
+    --lp-mist:     #EFF5F2;
+    --lp-line:     #E2E9E5;
+
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Sinhala', 'Noto Sans Tamil', sans-serif;
+    background-color: var(--lp-paper);
+    color: var(--lp-body);
+    @apply antialiased;
+  }
+  .lp-wrap { @apply mx-auto w-full px-5 sm:px-7; max-width: 73.75rem; }
+
+  .lp-display {
+    font-family: 'Fraunces', ui-serif, Georgia, serif;
+    font-variation-settings: 'SOFT' 40, 'WONK' 1, 'opsz' 96;
+    letter-spacing: -0.02em;
+  }
+  .lp-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variation-settings: 'wght' 600;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  .lp-panel {
+    @apply rounded-[1.75rem] border bg-white;
+    border-color: var(--lp-line);
+    box-shadow: 0 1px 2px rgba(8,33,30,.03), 0 1.5rem 3rem -1.75rem rgba(8,33,30,.14);
+  }
+  .lp-wash { background-image: linear-gradient(180deg, #EAF3F0 0%, var(--lp-paper) 46%, var(--lp-paper) 100%); }
+
+  .lp-h1 { @apply lp-display text-[2.15rem] font-semibold leading-[1.03] sm:text-[2.9rem] lg:text-[3.35rem]; color: var(--lp-ink); }
+  .lp-h2 { @apply lp-display text-[1.7rem] font-semibold leading-[1.12] sm:text-[2.15rem]; color: var(--lp-ink); }
+  .lp-h3 { @apply text-[1.05rem] font-bold leading-snug tracking-[-0.015em] sm:text-[1.2rem]; color: var(--lp-ink); }
+  .lp-lead { @apply text-[0.9375rem] leading-relaxed sm:text-[1rem]; color: var(--lp-body); }
+  .lp-teal { color: var(--lp-teal); }
+
+  /* Section eyebrow: a mono index and a rule, like a docket header. */
+  .lp-eyebrow {
+    @apply lp-mono inline-flex items-center gap-2.5 text-[0.6875rem] uppercase;
+    letter-spacing: .2em; color: var(--lp-teal);
+  }
+  .lp-eyebrow::before {
+    content: ""; @apply h-px w-8; background-color: var(--lp-sand);
+  }
+
+  .lp-badge {
+    @apply inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1.5 text-[0.71875rem] font-semibold;
+    border-color: var(--lp-line); color: var(--lp-deep);
+  }
+  .lp-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-[0.84375rem] font-bold text-white;
+    background-image: linear-gradient(100deg, #0F766E, #06322E);
+    box-shadow: 0 .5rem 1.25rem -.625rem rgba(11,79,73,.7);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  }
+  .lp-btn:hover { transform: translateY(-1px); filter: saturate(1.1); box-shadow: 0 .75rem 1.5rem -.625rem rgba(11,79,73,.75); }
+  .lp-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border bg-white px-5 py-3 text-[0.84375rem] font-bold;
+    border-color: var(--lp-line); color: var(--lp-ink);
+    transition: transform .18s ease, background-color .18s ease;
+  }
+  .lp-btn-ghost:hover { transform: translateY(-1px); background-color: var(--lp-mist); }
+  .lp-ico { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-xl; background-color: var(--lp-mist); color: var(--lp-teal); }
+  .lp-check { @apply flex items-start gap-2.5 text-[0.8125rem]; color: var(--lp-body); }
+  .lp-stat { @apply rounded-2xl border bg-white px-4 py-3.5; border-color: var(--lp-line); }
+  .lp-num { @apply lp-mono font-bold tabular; color: var(--lp-ink); letter-spacing: -0.02em; }
+
+  /* The queue rail: the product's own motif, used to separate sections. */
+  .lp-rail { @apply relative h-px w-full; background-image: repeating-linear-gradient(90deg, var(--lp-line) 0 .375rem, transparent .375rem .75rem); }
+  .lp-rail::after {
+    content: ""; @apply absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full;
+    background-color: var(--lp-sand);
+  }
+
+  .lp-hero-photo {
+    @apply pointer-events-none absolute inset-y-0 right-0 hidden w-[62%] bg-cover bg-right bg-no-repeat lg:block;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.3) 28%, #000 64%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.3) 28%, #000 64%);
+  }
+  .lp-float {
+    @apply rounded-2xl border;
+    border-color: var(--lp-line);
+    background-color: rgba(255,255,255,.94);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 1px 2px rgba(8,33,30,.04), 0 1.25rem 2.5rem -1.25rem rgba(8,33,30,.22);
+  }
+
+  /* The signature object: a real clinic token, perforated and torn. */
+  .lp-ticket { @apply relative rounded-xl border bg-white; border-color: var(--lp-line); }
+  .lp-ticket-tear { @apply relative; border-top: 1px dashed var(--lp-line); }
+  .lp-ticket-tear::before, .lp-ticket-tear::after {
+    content: ""; @apply absolute top-0 h-2.5 w-2.5 -translate-y-1/2 rounded-full;
+    background-color: #fff; border: 1px solid var(--lp-line);
+  }
+  .lp-ticket-tear::before { left: -0.3125rem; }
+  .lp-ticket-tear::after  { right: -0.3125rem; }
+
+  .lp-step-num {
+    @apply lp-mono absolute -top-3 left-4 flex h-8 w-8 items-center justify-center rounded-full text-[0.6875rem] font-bold text-white;
+    background-image: linear-gradient(140deg, #0F766E, #06322E);
+    box-shadow: 0 0 0 .25rem var(--lp-paper);
+  }
+  .lp-plan { @apply relative flex flex-col rounded-2xl border bg-white p-5; border-color: var(--lp-line); transition: transform .2s ease, box-shadow .2s ease; }
+  .lp-plan:hover { transform: translateY(-2px); box-shadow: 0 1.25rem 2.5rem -1.5rem rgba(8,33,30,.25); }
+  .lp-plan-featured { border-color: var(--lp-teal); box-shadow: 0 0 0 1px var(--lp-teal), 0 1.5rem 3rem -1.75rem rgba(11,79,73,.35); }
+  .lp-quote {
+    @apply relative overflow-hidden rounded-[1.375rem] p-6 text-white;
+    background-image: linear-gradient(155deg, #0B4F49, #06322E);
+  }
+  /* A faint token grid, so the dark card is branded rather than merely dark. */
+  .lp-quote::before {
+    content: ""; @apply pointer-events-none absolute inset-0 opacity-[0.07];
+    background-image: radial-gradient(circle at 1px 1px, #fff 1px, transparent 0);
+    background-size: 1.125rem 1.125rem;
+  }
+  .lp-nav-link { @apply relative text-[0.8125rem] font-semibold; color: var(--lp-body); transition: color .18s ease; }
+  .lp-nav-link::after {
+    content: ""; @apply absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0;
+    background-color: var(--lp-sand); transition: transform .22s ease;
+  }
+  .lp-nav-link:hover { color: var(--lp-ink); }
+  .lp-nav-link:hover::after { @apply scale-x-100; }
+
+  .lp-phone {
+    @apply relative mx-auto w-[10.5rem] rounded-[1.625rem] border-[0.375rem] bg-white;
+    border-color: var(--lp-ink);
+    box-shadow: 0 1.125rem 2.5rem -1.125rem rgba(8,33,30,.5);
+  }
+  .lp-phone::before { content: ""; @apply absolute left-1/2 top-1.5 h-1.5 w-14 -translate-x-1/2 rounded-full; background-color: var(--lp-ink); }
+
+  .lp-header { @apply sticky top-0 z-40 border-b; border-color: transparent; background-color: rgba(251,250,247,.8); backdrop-filter: blur(10px); transition: box-shadow .25s ease, border-color .25s ease, background-color .25s ease; }
+  .lp-header.is-stuck { border-color: var(--lp-line); background-color: rgba(251,250,247,.94); box-shadow: 0 .5rem 1.5rem -1rem rgba(8,33,30,.3); }
+  .lp-progress { @apply absolute inset-x-0 bottom-0 h-0.5 origin-left; background-image: linear-gradient(90deg, var(--lp-teal), var(--lp-sand)); transform: scaleX(var(--lp-progress, 0)); }
+
+  .lp-wordmark { @apply lp-display font-semibold; color: var(--lp-ink); letter-spacing: -0.03em; }
+
+  /* A gold stroke under the promise — painted as a background so it sits
+     behind the glyphs without a z-index fight. */
+  .lp-underline {
+    background-image: linear-gradient(90deg, rgba(224,166,60,.35), rgba(224,166,60,.85));
+    background-repeat: no-repeat;
+    background-size: 100% .09em;
+    background-position: 0 96%;
+  }
+  /* --- section rhythm -------------------------------------------------
+     Six identical white cards gave every section the same volume. These are
+     the shared primitives that let a section be a band, an open editorial
+     column, or a card — so the page has loud and quiet moments. */
+  .lp-band { @apply w-full py-14 sm:py-20; }
+  .lp-band--paper { background-color: var(--lp-paper); }
+  .lp-band--mist  { background-color: var(--lp-mist); }
+  .lp-band--dark  { background-color: var(--lp-deeper); color: #C6DBD5; }
+  .lp-band--dark .lp-h2, .lp-band--dark .lp-h3 { color: #fff; }
+  .lp-band--dark .lp-eyebrow { color: #7FD8C7; }
+  .lp-band--dark .lp-lead { color: #A9C6BF; }
+
+  .lp-hair { border-top: 1px solid var(--lp-line); }
+  .lp-divide > * + * { border-top: 1px solid var(--lp-line); }
+  .lp-divide-dark > * + * { border-top: 1px solid rgba(255,255,255,.12); }
+
+  /* --- capability rail -------------------------------------------------
+     One instrument panel, not five floating cards: a single hairline frame
+     with the cells divided inside it. Vertical dividers only where there is
+     room for them (lg); below that the cells sit in a two-up grid. */
+  .lp-caprail {
+    @apply grid grid-cols-2 overflow-hidden rounded-2xl border bg-white;
+    border-color: var(--lp-line);
+    box-shadow: 0 1px 2px rgba(8,33,30,.03), 0 1.25rem 2.5rem -1.75rem rgba(8,33,30,.16);
+  }
+  @screen lg { .lp-caprail { @apply grid-cols-5; } }
+  .lp-cap {
+    @apply relative flex flex-col items-center px-4 py-6 text-center;
+    transition: background-color .2s ease;
+  }
+  .lp-cap:hover { background-color: var(--lp-mist); }
+  /* Hairline grid. The row rule is full-bleed inside the frame so adjacent
+     cells join into one continuous line; an inset would leave a gap between
+     the two columns. At lg the rules turn vertical and are trimmed short. */
+  .lp-cap::after {
+    content: ""; @apply absolute bottom-0 left-0 right-0 h-px;
+    background-color: var(--lp-line);
+  }
+  .lp-cap:last-child::after { display: none; }
+  @screen lg {
+    .lp-cap::after { @apply bottom-4 left-auto right-0 top-4 h-auto w-px; }
+    .lp-cap:last-child::after { display: none; }
+  }
+  .lp-cap-ico {
+    @apply mb-3 flex h-11 w-11 items-center justify-center rounded-full;
+    background-image: linear-gradient(150deg, #FFFFFF, var(--lp-mist));
+    border: 1px solid var(--lp-line);
+    color: var(--lp-teal);
+    box-shadow: 0 .25rem .625rem -.375rem rgba(11,79,73,.4);
+  }
+  .lp-cap-label { @apply text-[0.8125rem] font-bold; color: var(--lp-ink); }
+  .lp-cap-note { @apply mt-1.5 text-[0.6875rem] leading-snug; color: var(--lp-muted); }
+
+  /* A centred rule either side of the strip heading. */
+  .lp-kicker { @apply flex items-center justify-center gap-3; }
+  .lp-kicker::before, .lp-kicker::after {
+    content: ""; @apply h-px w-8 shrink-0; background-color: var(--lp-sand);
+  }
+
+  /* Sparklines must keep the viewBox ratio, or the browser letterboxes the
+     plot and it floats inset instead of filling the card. */
+  .lp-spark { @apply block w-full; aspect-ratio: 260 / 70; }
+
+  /* Doctor rows: one hairline between rows, never after the last. */
+  .lp-doclist > li + li { border-top: 1px solid #F1F5F4; }
+
+  /* --- one visit, two sides of the counter ---------------------------
+     A swimlane. The point is simultaneity: the same token, kept in step on
+     the desk and in the patient's hand. The rail between them is the token.
+     The desk side reads like a counter — solid, paper-white, plain. The hand
+     side is shaped like a phone: softer radius, a notch bar, a dashed edge,
+     so the two sides are told apart before a single word is read. */
+  .lp-duet { @apply relative; }
+  .lp-duet-row { @apply relative grid gap-4 pb-10; }
+  .lp-duet-row:last-child { @apply pb-0; }
+  .lp-duet-node { @apply flex items-center gap-3; }
+  .lp-duet-dot {
+    @apply lp-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-bold text-white;
+    background-image: linear-gradient(140deg, #0F766E, #06322E);
+    box-shadow: 0 .5rem 1rem -.5rem rgba(6,50,46,.6);
+  }
+  .lp-duet-moment {
+    @apply font-semibold;
+    font-size: 0.9375rem; color: var(--lp-ink); letter-spacing: -0.01em;
+  }
+  .lp-duet-side { @apply relative rounded-2xl px-5 py-4; }
+  .lp-duet-side--desk {
+    @apply bg-white;
+    border: 1px solid var(--lp-line);
+    box-shadow: 0 .875rem 1.75rem -1.25rem rgba(8,33,30,.35);
+  }
+  .lp-duet-side--hand {
+    background-color: rgba(255,255,255,.78);
+    border: 1px dashed #B9CEC8;
+    border-radius: 1.5rem;
+    padding-top: 1.5rem;
+  }
+  /* The notch: a phone tell, purely decorative. */
+  .lp-duet-side--phone::after {
+    content: "";
+    position: absolute; top: .625rem; left: 50%; transform: translateX(-50%);
+    width: 2.5rem; height: .3125rem; border-radius: 999px;
+    background-color: rgba(15,118,110,.3);
+  }
+  .lp-duet-label {
+    @apply lp-mono mb-1.5 block text-[0.5625rem] uppercase; letter-spacing: .16em; color: var(--lp-muted);
+  }
+  .lp-duet-text { @apply text-[0.9375rem] leading-relaxed; color: var(--lp-ink); }
+  /* The closer: the rail lands on a gold dot — the brand's terminal point. */
+  .lp-duet-end {
+    @apply relative mx-auto mt-8 flex items-center gap-2.5 rounded-full border px-4 py-2;
+    background-color: var(--lp-paper);
+    border-color: var(--lp-line);
+    box-shadow: 0 .5rem 1.25rem -.75rem rgba(8,33,30,.28);
+  }
+  .lp-duet-end-dot { @apply h-2.5 w-2.5 shrink-0 rounded-full; background-color: #E0A63C; }
+  .lp-duet-end-text { @apply lp-mono text-[0.625rem] font-bold uppercase; letter-spacing: .16em; color: var(--lp-muted); }
+  @media (min-width: 768px) {
+    .lp-duet-end::before {
+      content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: 100%; width: 1px; height: 2rem;
+      background-image: repeating-linear-gradient(180deg, var(--lp-line) 0 .25rem, transparent .25rem .5rem);
+    }
+  }
+  @screen md {
+    .lp-duet-row { grid-template-columns: minmax(0,1fr) 9.5rem minmax(0,1fr); @apply items-start gap-6; }
+    .lp-duet-node { @apply flex-col justify-start gap-2.5 pt-4 text-center; }
+    /* The dotted token rail runs down the centre column, behind the nodes. */
+    .lp-duet-row::before {
+      content: ""; @apply absolute w-px; left: 50%; top: 3.4rem; bottom: -.25rem;
+      background-image: repeating-linear-gradient(180deg, var(--lp-line) 0 .25rem, transparent .25rem .5rem);
+    }
+    .lp-duet-row:last-child::before { display: none; }
+    .lp-duet-head { @apply grid gap-6 pb-5; grid-template-columns: minmax(0,1fr) 9.5rem minmax(0,1fr); }
+    /* The heads repeat the split: a solid rule over the desk, a dashed one
+       over the hand — the two sides, announced before the first row. */
+    .lp-duet-head p { @apply flex items-center gap-2.5; }
+    .lp-duet-head p::before { content: ""; @apply h-px w-7 shrink-0; background-color: var(--lp-teal); }
+    .lp-duet-head p:last-child::before {
+      height: 2px; background-color: transparent;
+      background-image: repeating-linear-gradient(90deg, var(--lp-muted) 0 .25rem, transparent .25rem .5rem);
+    }
+  }
+
+  /* --- annotated evidence --------------------------------------------
+     Numbers on the real dashboard, keyed to the decisions behind them. */
+  .lp-mark {
+    @apply lp-mono ml-1 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[0.5625rem] font-bold text-white align-middle;
+    background-color: var(--lp-teal);
+  }
+  .lp-decision { @apply flex gap-3.5 py-4; }
+  .lp-decision-num {
+    @apply lp-mono flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-bold;
+    background-color: rgba(255,255,255,.12); color: #7FD8C7;
+  }
+
+  /* Tap targets: 44px is the floor on a touch screen, not a suggestion. */
+  /* 44 physical px under zoom: 44 / 0.9 / 16 = 3.0556rem, i.e. 48.89
+     computed px x 0.9 = 44 on screen. A plain 2.75rem renders 39.6px and
+     quietly misses the floor. Assert this with getBoundingClientRect, not
+     getComputedStyle — computed values are pre-zoom and will read 48.89. */
+  .lp-tap { @apply inline-flex items-center; min-height: 3.0556rem; }
+  .lp-tap-btn { @apply flex items-center justify-center; height: 3.0556rem; width: 3.0556rem; }
+
+  .lp-footer { background-color: var(--lp-deeper); color: #CFE0DB; }
+  .lp-footer-link { @apply text-[0.75rem] font-medium; color: #9FBDB6; transition: color .18s ease; }
+  .lp-footer-link:hover { color: var(--lp-sand-lit); }
+  .lp-foot-cta { @apply flex flex-col gap-6; }
+  .lp-foot-cta .lp-eyebrow { color: var(--lp-sand-lit); }
+  .lp-foot-cta-line { @apply lp-display mt-3 text-white; font-size: 1.75rem; line-height: 1.12; }
+  .lp-foot-grid { @apply grid gap-10; }
+  .lp-foot-col { @apply flex flex-col; }
+  .lp-foot-head { @apply lp-mono mb-3 text-[0.625rem] font-bold uppercase; letter-spacing: .18em; color: rgba(246,231,200,.6); }
+  .lp-foot-lang { @apply mt-5 flex max-w-[23rem] items-start gap-2.5 text-[0.8125rem] leading-relaxed; color: #9FBDB6; }
+  .lp-foot-lang svg { @apply mt-0.5 h-4 w-4 shrink-0; color: var(--lp-sand-lit); }
+  .lp-foot-bottom { @apply flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between; border-color: rgba(255,255,255,.12); }
+  .lp-foot-legal { @apply text-[0.75rem]; color: rgba(207,224,219,.55); }
+  .lp-btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-[0.84375rem] font-bold;
+    background-image: linear-gradient(100deg, #F6E7C8, #E0A63C);
+    color: #06322E;
+    box-shadow: 0 .5rem 1.25rem -.625rem rgba(224,166,60,.5);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  }
+  .lp-btn-gold:hover { transform: translateY(-1px); filter: saturate(1.15); }
+  .lp-btn-ghost--dark { border-color: rgba(255,255,255,.3); background-color: transparent; color: #fff; }
+  .lp-btn-ghost--dark:hover { background-color: rgba(255,255,255,.1); }
+  @screen md {
+    .lp-foot-cta { @apply flex-row items-end justify-between; }
+    .lp-foot-grid { grid-template-columns: minmax(0,1.5fr) repeat(2, minmax(0,.75fr)); gap: 2.5rem; }
+    .lp-foot-cta-line { font-size: 2.25rem; }
+  }
+
+  /* ---- auth: the landing's language, at the door ----------------------
+     Split: brand on the left (deep teal, the visit in five beats), the form
+     on the right (paper, ink). The console's slate is left at the door —
+     signing in should feel like the brochure, not the back office. */
+  .auth-split { @apply grid min-h-screen; grid-template-columns: 1fr; }
+  @screen lg {
+    .auth-split { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
+  }
+  .auth-brand {
+    @apply relative flex flex-col justify-between gap-10 overflow-hidden px-7 py-11 text-white sm:px-12 lg:py-16;
+    background-image: radial-gradient(130% 100% at 12% 0%, #0F766E 0%, #0B4F49 45%, #06322E 100%);
+  }
+  .auth-brand::before {
+    content: ""; @apply absolute inset-y-0 hidden w-px lg:block; right: 3.5rem;
+    background-image: repeating-linear-gradient(180deg, rgba(246,231,200,.35) 0 .375rem, transparent .375rem .75rem);
+  }
+  .auth-brand-mark { @apply flex items-center gap-2.5; }
+  .auth-brand-line { @apply lp-display; font-size: 2rem; line-height: 1.1; color: #FBFAF7; }
+  .auth-brand-sub { @apply mt-4 max-w-[26rem] text-[0.9375rem] leading-relaxed; color: rgba(251,250,247,.72); }
+  .auth-panel-head { @apply lp-mono mt-9 text-[0.625rem] font-bold uppercase; letter-spacing: .18em; color: rgba(246,231,200,.6); }
+  .auth-steps { @apply mt-4 flex flex-col gap-3; }
+  .auth-step { @apply flex items-center gap-3 text-[0.875rem] font-medium; color: rgba(251,250,247,.82); }
+  .auth-step-n {
+    @apply lp-mono flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.5625rem] font-bold;
+    background-color: rgba(246,231,200,.14); border: 1px solid rgba(246,231,200,.4); color: var(--lp-sand-lit);
+  }
+  .auth-brand-foot { @apply mt-8 max-w-[26rem] border-t pt-5 text-[0.75rem]; border-color: rgba(255,255,255,.14); color: rgba(251,250,247,.55); }
+  .auth-form-col { @apply flex items-center justify-center px-5 py-12 sm:px-8; background-color: var(--lp-paper); }
+  .auth-card { @apply w-full; max-width: 27.5rem; }
+  .auth-kicker { @apply text-[0.8125rem]; color: var(--lp-muted); }
+  .auth-kicker a { font-weight: 700; color: var(--lp-teal); }
+  .auth-kicker a:hover { text-decoration: underline; }
+  .auth-title { @apply mt-2.5; font-size: 1.75rem; line-height: 1.15; color: var(--lp-ink); }
+  .auth-sub { @apply mt-2.5 text-[0.9375rem]; color: var(--lp-body); }
+  .auth-form { @apply mt-7 flex flex-col gap-5; }
+  .auth-link { @apply text-[0.75rem] font-semibold; color: var(--lp-teal); }
+  .auth-link:hover { text-decoration: underline; }
+  .auth-errors { @apply mt-5 rounded-xl border px-4 py-3 text-[0.8125rem]; border-color: #FECDD3; background-color: #FFF1F2; color: #9F1239; }
+  .auth-demo { @apply mt-7 rounded-2xl border p-4; border-color: var(--lp-line); background-color: #fff; }
+  .auth-demo-head { @apply lp-mono flex items-center gap-2 text-[0.625rem] font-bold uppercase; letter-spacing: .14em; color: var(--lp-muted); }
+  .auth-demo-note { @apply mt-1.5 text-[0.75rem] leading-relaxed; color: var(--lp-muted); }
+  .auth-demo-btn { @apply flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition; border-color: var(--lp-line); background-color: #fff; }
+  .auth-demo-btn:hover { border-color: var(--lp-teal); background-color: var(--lp-mist); }
+  .auth-demo-name { @apply block text-[0.8125rem] font-bold; color: var(--lp-ink); }
+  .auth-demo-mail { @apply lp-mono block truncate text-[0.6875rem]; color: var(--lp-muted); }
+  /* The form controls, restyled from the console's slate to the landing's paper. */
+  .auth-page .label { @apply mb-2 text-[0.625rem] font-bold tracking-[0.14em]; color: var(--lp-muted); }
+  .auth-page .input,
+  .auth-page .select {
+    @apply rounded-xl border bg-white px-4 py-3 text-[0.9375rem];
+    border-color: var(--lp-line); color: var(--lp-ink);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .auth-page .input::placeholder { color: #A9BDB7; }
+  .auth-page .input:focus,
+  .auth-page .select:focus {
+    outline: none; border-color: var(--lp-teal);
+    box-shadow: 0 0 0 3px rgba(15,118,110,.15);
+  }
+  .auth-page .input-error { border-color: #FDA4AF; }
+  .auth-page .help { @apply mt-1.5 text-[0.75rem]; color: var(--lp-muted); }
+  .auth-note { @apply mt-4 text-center text-[0.75rem] leading-relaxed; color: var(--lp-muted); }
+  .auth-works { @apply mt-5 border-t pt-5 text-[0.75rem] leading-relaxed; border-color: var(--lp-line); color: var(--lp-muted); }
+  .auth-facts { @apply mt-4 flex flex-col gap-2.5; }
+  .auth-fact { @apply flex items-start gap-2.5 text-[0.8125rem] leading-relaxed; color: rgba(251,250,247,.78); }
+  .auth-fact svg { @apply mt-0.5 h-4 w-4 shrink-0; color: var(--lp-sand-lit); }
+}
+
+/* ---- scroll reveal -------------------------------------------------
+   Armed by JS only. With scripting off, or before the observer runs, every
+   section is fully visible — the animation is an enhancement, never a gate. */
+.lp-reveal-ready [data-reveal] {
+  opacity: 0; transform: translateY(1.5rem);
+  transition: opacity .55s cubic-bezier(.22,1,.36,1), transform .55s cubic-bezier(.22,1,.36,1);
+}
+.lp-reveal-ready [data-reveal].is-in {
+  opacity: 1; transform: none;
+  transition: opacity .75s cubic-bezier(.22,1,.36,1), transform .75s cubic-bezier(.22,1,.36,1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-reveal-ready [data-reveal],
+  .lp-reveal-ready [data-reveal].is-in { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .lp-btn:hover, .lp-btn-ghost:hover, .lp-plan:hover { transform: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* Staggered children: one observer entry animates a whole row in sequence. */
+.lp-reveal-ready [data-reveal-group] > * {
+  opacity: 0; transform: translateY(1rem);
+  transition: opacity .45s cubic-bezier(.22,1,.36,1), transform .45s cubic-bezier(.22,1,.36,1);
+}
+.lp-reveal-ready [data-reveal-group].is-in > * {
+  opacity: 1; transform: none;
+  transition: opacity .6s cubic-bezier(.22,1,.36,1), transform .6s cubic-bezier(.22,1,.36,1);
+}
+.lp-reveal-ready [data-reveal-group].is-in > *:nth-child(1) { transition-delay: 40ms; }
+.lp-reveal-ready [data-reveal-group].is-in > *:nth-child(2) { transition-delay: 110ms; }
+.lp-reveal-ready [data-reveal-group].is-in > *:nth-child(3) { transition-delay: 180ms; }
+.lp-reveal-ready [data-reveal-group].is-in > *:nth-child(4) { transition-delay: 250ms; }
+.lp-reveal-ready [data-reveal-group].is-in > *:nth-child(5) { transition-delay: 320ms; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-reveal-ready [data-reveal-group] > *,
+  .lp-reveal-ready [data-reveal-group].is-in > * { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+
+  /* ------------------------------------------------------------ dialogs
+     In-page replacements for confirm() and prompt(). The native ones are
+     prefaced by the browser with "an embedded page at <host> says" whenever
+     the console runs inside the preview iframe, which reads like a phishing
+     attempt, cannot be styled, and cannot be driven by a test. */
+  .qp-dialog-locked { overflow: hidden; }
+
+  .qp-dialog-host {
+    @apply fixed inset-0 z-[120] flex items-center justify-center p-4;
+    background: rgb(15 23 42 / 0.45);
+    /* The console is drawn at 0.9 zoom, so a fixed overlay has to undo it or
+       it lands slightly off-centre against the rest of the chrome. */
+    zoom: 1;
+  }
+  .qp-dialog-host[hidden] { display: none; }
+
+  .qp-dialog {
+    @apply w-full max-w-[26rem] rounded-xl border border-slate-200 bg-white p-5 shadow-xl;
+  }
+  .qp-dialog-title {
+    @apply text-[15px] font-bold tracking-tight text-slate-900;
+  }
+  .qp-dialog-text {
+    @apply mt-1.5 text-[13px] leading-relaxed text-slate-600;
+  }
+  .qp-dialog-field {
+    @apply mt-3 block;
+  }
+  .qp-dialog-field > span {
+    @apply mb-1 block text-[11.5px] font-semibold text-slate-700;
+  }
+  .qp-dialog-field > .input {
+    @apply mt-0 w-full;
+  }
+  .qp-dialog-actions {
+    @apply mt-4 flex flex-wrap items-center justify-end gap-2;
+  }
+  .qp-dialog-actions > .btn-primary,
+  .qp-dialog-actions > .btn-danger,
+  .qp-dialog-actions > .btn-secondary {
+    @apply !w-auto;
+  }
+
+  /* ------------------------------------------------------- desktop header
+     The rail is right for a phone drawer and wrong for a wide screen. This
+     carries the destinations a clinic uses all day, hides on lg-down where
+     the bottom tabs take over, and prints as nothing. */
+  .topnav {
+    @apply sticky top-0 z-30 hidden border-b border-slate-200 bg-white/95 backdrop-blur lg:block no-print;
+  }
+  .topnav-inner {
+    @apply flex h-14 items-center gap-4 px-4 xl:px-6;
+  }
+  .topnav-brand {
+    @apply flex shrink-0 items-center gap-2;
+  }
+  .topnav-links {
+    @apply flex min-w-0 flex-1 items-center gap-0.5;
+  }
+  .topnav-link {
+    @apply flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-slate-600
+           transition hover:bg-slate-100 hover:text-slate-900;
+  }
+  .topnav-link.is-active {
+    @apply bg-teal-50 text-teal-800;
+  }
+  .topnav-more {
+    @apply relative;
+  }
+  .topnav-menu {
+    @apply absolute left-0 top-full z-40 mt-1 w-60 overflow-hidden rounded-xl border border-slate-200
+           bg-white py-1.5 shadow-xl;
+  }
+  .topnav-menu[hidden] { display: none; }
+  .topnav-menu-label {
+    @apply px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-widest text-slate-400;
+  }
+  .topnav-menu-item {
+    @apply flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-slate-700 hover:bg-slate-50;
+  }
+  .topnav-menu-item.is-active {
+    @apply bg-teal-50 font-semibold text-teal-800;
+  }
+  .topnav-right {
+    @apply flex shrink-0 items-center gap-1.5;
+  }
+  .topnav-search {
+    @apply hidden min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5
+           focus-within:border-teal-500 focus-within:bg-white xl:flex;
+  }
+  .topnav-search > input {
+    @apply w-44 border-0 bg-transparent p-0 text-[13px] text-slate-800 placeholder:text-slate-400
+           focus:outline-none focus:ring-0;
+  }
+  .topnav-branch {
+    @apply max-w-[10rem] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] text-slate-700
+           focus:border-teal-500 focus:outline-none;
+  }
+  .topnav-icon {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500
+           transition hover:bg-slate-100 hover:text-slate-900;
+  }
+  .topnav-user {
+    @apply ml-0.5 flex shrink-0 items-center gap-2 rounded-lg px-1.5 py-1;
+  }
+
+  /* ---------------------------------------------------------- bottom tabs
+     The four things a clinic does all day, always within thumb reach. The
+     rail is a drawer you have to open first; this is not. */
+  .bottom-tabs {
+    @apply fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white lg:hidden no-print;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .btab {
+    @apply flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-semibold text-slate-500;
+  }
+  .btab > span {
+    @apply max-w-full truncate;
+  }
+  .btab-active {
+    @apply text-teal-700;
+  }
+
+  /* ------------------------------------------------------- settings tabs
+     One screen, five tabs. The settings page had the clinic profile, the
+     staff list, notification counters, integration switches and account
+     closure all stacked into one scroll. */
+  .st-tabs {
+    @apply flex gap-1 overflow-x-auto border-b border-slate-200 no-print;
+  }
+  .st-tabs::-webkit-scrollbar { display: none; }
+  .st-tab {
+    @apply shrink-0 border-b-2 border-transparent px-3 py-2 text-[13px] font-semibold text-slate-500
+           transition hover:border-slate-300 hover:text-slate-800;
+  }
+  .st-tab.is-active {
+    @apply border-teal-700 text-teal-800;
+  }
+
+  /* ------------------------------------------------- priority rule list
+     Order is the policy, so it is editable in place. The nudge buttons are
+     the keyboard path; the grip is the drag path. Both write the same POST. */
+  .rule-nudge {
+    @apply flex h-5 w-5 items-center justify-center rounded text-slate-400 transition
+           hover:bg-slate-100 hover:text-slate-700 disabled:pointer-events-none disabled:opacity-30;
+  }
+  [data-rule-list] [data-rule-row] {
+    @apply transition-colors;
+  }
+  [data-rule-list] [data-rule-row].is-dragging {
+    @apply bg-teal-50 opacity-60;
+  }
+  [data-rule-list] [data-rule-row].is-drop-target {
+    @apply border-t-2 border-teal-600;
+  }
