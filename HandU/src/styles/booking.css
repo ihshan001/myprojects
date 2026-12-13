@@ -1,0 +1,242 @@
+/* 05 · Dates */
+.calendar-top, .legend, .selected-day { display: flex; align-items: center; justify-content: space-between; }
+.calendar-top { padding: 6px; margin-bottom: clamp(19px, 3cqh, 28px); border-radius: var(--radius-control); box-shadow: var(--shadow-card); }
+.calendar-top h2 { font: 650 clamp(17px, 4.65cqw, 21px)/1.4 var(--font-sans); letter-spacing: -.015em; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; gap: clamp(4px, 1.25cqh, 13px) 4px; font-size: clamp(14px, 3.95cqw, 18px); }
+.calendar-grid span { color: var(--color-muted); font-size: .92em; margin-bottom: 4px; }
+.day { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-width: min(46px, 5.9cqh); color: #838791; font-weight: 500; border-radius: 50%; }
+.day:not(:disabled) { font-weight: 680; }
+.day.available { color: var(--color-pine); background: var(--color-mint); }
+.day.few { color: var(--color-bronze); background: var(--color-sand); }
+.day.full { color: var(--color-muted); background: var(--color-subtle); text-decoration: line-through; }
+.day:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--color-gold); }
+.day[aria-pressed=true] { color: white; background: var(--gold-fill); }
+.legend { margin: clamp(21px, 4.4cqh, 44px) 0; padding-inline: 3cqw; gap: 10px; }
+.legend span { display: flex; align-items: center; gap: 7px; font-size: clamp(13px, 3.7cqw, 16px); }
+.legend span::before { content: ''; border-radius: 50%; width: 13px; height: 13px; background: #189653; }
+.legend span:nth-child(2)::before { background: #eda519; }
+.legend span:nth-child(3)::before { background: #adafb6; }
+.selected-day { padding: clamp(12px, 2.25cqh, 22px) 3.6cqw; gap: 12px; margin-bottom: 12px; }
+.selected-day b { display: block; font-size: clamp(16px, 4.8cqw, 22px); margin-top: 2px; }
+.selected-day small { color: var(--color-muted); font-size: 14px; }
+.selected-day div:last-child { color: var(--color-bronze); font-size: clamp(13px, 3.8cqw, 17px); white-space: nowrap; }
+.date-step .caption { margin-top: 8px; }
+.traveler-options .estimate { margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--color-subtle); }
+
+/* 06 & 09 · Shared traveler and contact controls */
+.travelers { display: grid; gap: 7px; }
+.traveler { display: flex; align-items: center; gap: 14px; min-height: clamp(70px, 9.4cqh, 92px); padding: 9px 3.8cqw; font-size: clamp(15px, 4.1cqw, 18px); border: 1px solid var(--color-subtle); border-radius: var(--radius-control); box-shadow: var(--shadow-card); }
+.traveler small { display: block; color: var(--color-muted); }
+.stepper { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.stepper .icon-btn { width: 36px; height: 36px; border-color: #cdd1d6; }
+.stepper b { width: 24px; text-align: center; font-size: 18px; }
+.form-heading { font: 680 clamp(17px, 4.7cqw, 21px)/1.3 var(--font-sans); letter-spacing: -.015em; }
+.tier-options { margin-top: clamp(23px, 3.4cqh, 32px); }
+.tier-options legend { margin-bottom: 13px; }
+.tier-options .radio-card { min-height: clamp(65px, 9cqh, 88px); padding-block: 8px; }
+.tier-options .radio-card + .radio-card { margin-top: 6px; }
+.traveler-options .caption { margin: 13px 0; font-size: 12px; }
+.estimate { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+.estimate strong { font-size: 18px; }
+.personal-info h2:not(:first-child) { padding-top: 2.25cqh; border-top: 1px solid var(--color-subtle); }
+.compact { gap: 2px; }
+.compact .traveler { min-height: clamp(45px, 6.4cqh, 64px); padding: 0; border: none; box-shadow: none; }
+.compact .traveler small { display: inline; margin-left: 8px; }
+.compact .stepper .icon-btn { border: none; background: var(--color-mist); }
+
+/* 07 & 08 · Method choice and WhatsApp hand-off */
+.method-head .title-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; }
+.method-head { text-align: left; }
+.method-head > p { max-width: none; margin-inline: 0; }
+.booking-options { display: flex; flex-direction: column; justify-content: center; padding-top: clamp(10px, 2.7cqh, 25px); }
+.method-box { display: flex; position: relative; flex: 0 0 auto; flex-direction: column; justify-content: flex-start; gap: clamp(13px, 2.1cqh, 20px); padding-top: clamp(16px, 2.6cqh, 28px); overflow: hidden; }
+.method-box .badge { position: absolute; top: 0; right: 0; }
+.method-title { display: flex; align-items: flex-end; gap: 4cqw; padding-inline: 5.5cqw; }
+.method-box h2 { font: 700 clamp(16px, 4.6cqw, 21px)/1.35 var(--font-sans); letter-spacing: -.02em; }
+.method-box .tile { width: clamp(61px, 18cqw, 84px); height: clamp(61px, 18cqw, 84px); }
+.method-box .checklist { padding-inline: 6cqw; gap: clamp(8px, 1.35cqh, 14px); font-size: clamp(13px, 3.6cqw, 17px); color: var(--color-ink); }
+.method-box .checklist svg { stroke-width: 3; width: 16px; height: 16px; flex: none; }
+.method-box .btn { margin-top: clamp(4px, .8cqh, 10px); position: relative; }
+.method-box .btn svg:first-child, .review + .screen-actions .btn-3 svg:first-child { height: 26px; width: 26px; }
+.method-box .btn svg:last-child, .review + .screen-actions .btn-3 svg:last-child, .whatsapp-entry .btn-5 svg { position: absolute; right: 3cqw; }
+.method-or { display: flex; align-items: center; gap: 18px; margin-block: clamp(15px, 2.4cqh, 26px); }
+.method-or::before, .method-or::after { content: ''; height: 1px; background: var(--color-stroke); flex: 1; }
+.method-box .btn-5 .brand-mark { display: none; }
+.whatsapp-entry { padding-top: calc(var(--safe-top) + 2.6cqh); text-align: center; }
+.whatsapp-entry > .icon-btn { display: flex; margin-left: -7px; }
+.whatsapp-entry .tile { width: min(31cqw, 14cqh); height: min(31cqw, 14cqh); margin-block: 5cqh 3cqh; margin-inline: auto; }
+.whatsapp-entry .tile svg { width: 65%; height: 65%; }
+.whatsapp-entry > p { margin: 15px auto 22px; max-width: 34ch; font-size: clamp(15px, 4.1cqw, 18px); color: #303741; }
+.chat-preview { padding: 17px; text-align: left; font-size: clamp(14px, 3.9cqw, 17px); }
+.chat-preview b { font-size: clamp(15px, 4.1cqw, 18px); }
+.whatsapp-entry .btn-5 { margin-top: 4cqh; position: relative; }
+.whatsapp-entry .btn-6 { margin-top: 3cqh; text-decoration: underline; text-underline-offset: 4px; color: var(--color-pine); }
+
+/* 10 & 11 · Preferences and review */
+.preferences { gap: clamp(20px, 3.4cqh, 34px); }
+.preferences .field { font-size: clamp(15px, 4.2cqw, 18px); }
+.preferences legend { margin-bottom: 8px; }
+.preferences .radio-card { border-color: transparent; padding: 11px 0; font-size: 15px; background: transparent; }
+.preferences .radio-card:has(:checked) b { color: var(--color-bronze); }
+.consent { display: flex; align-items: flex-start; gap: 12px; padding-top: 23px; border-top: 1px solid var(--color-subtle); cursor: pointer; font-size: clamp(14px, 3.95cqw, 17px); }
+.consent input { margin-top: 2px; width: 21px; height: 21px; flex: none; accent-color: var(--color-gold); }
+.consent a { text-decoration: underline; text-underline-offset: 3px; }
+.review-card { padding: 4cqw; }
+.review-trip { display: flex; align-items: center; gap: 4.5cqw; padding-bottom: 16px; border-bottom: 1px solid var(--color-stroke); }
+.review-trip .cover { height: clamp(65px, 20cqw, 90px); width: clamp(65px, 20cqw, 90px); border-radius: var(--radius-control); }
+.review-trip h2 { font-size: clamp(19px, 5.3cqw, 24px); margin-bottom: 5px; }
+.review .data-rows > div { padding-block: clamp(6px, 1.1cqh, 11px); }
+.review .data-rows dd { width: 61%; position: relative; text-align: left; font-weight: 500; }
+.review .icon-btn { color: var(--color-bronze); width: 35px; height: 35px; }
+.review .data-rows .icon-btn { position: absolute; top: 50%; right: -4px; transform: translateY(-50%); }
+.review .caption { margin-top: 14px; }
+.review-total { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-top: clamp(9px, 1.6cqh, 16px); margin-top: clamp(5px, .9cqh, 10px); border-top: 1px solid var(--color-stroke); }
+.review-total small { display: block; color: #5c6370; font-size: clamp(13px, 3.7cqw, 16px); }
+.review-total strong { font-size: clamp(21px, 6cqw, 28px); font-weight: 730; line-height: 1.25; letter-spacing: -.02em; }
+.text-link { color: var(--color-bronze); font-weight: 550; font-size: clamp(14px, 4cqw, 17px); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.review-more { border-top: 1px solid var(--color-stroke); }
+.review-more h2 { display: flex; align-items: center; justify-content: space-between; font: 680 16px/1.3 var(--font-sans); margin-top: 14px; }
+.review-more .data-rows dd { text-align: right; }
+.review + .screen-actions .btn-3 { position: relative; }
+.review + .screen-actions .btn-3 svg:first-child { color: var(--color-pine); }
+
+@container (max-height: 760px) {
+  .calendar-grid { row-gap: 4px; }
+  .calendar-top { margin-bottom: 13px; }
+  .legend { margin-block: 24px; }
+  .traveler { min-height: 52px; padding-block: 4px; }
+  .tier-options .radio-card { min-height: 50px; padding-block: 3px; }
+  .tier-options .radio-card + .radio-card { margin-top: 4px; }
+  .tier-options { margin-top: 13px; }
+  .tier-options legend { margin-bottom: 8px; }
+  .traveler-options.inset-screen { padding-bottom: 8px; }
+  .traveler-options .estimate { margin-top: 8px; padding-top: 7px; }
+  .traveler-options .caption { line-height: 1.4; }
+  .traveler-options .caption { margin-block: 7px; }
+  .method-or { margin-block: 11px; }
+  .booking-options { padding-block: 7px calc(12px + var(--safe-bottom)); }
+  .method-box { padding-top: 10px; gap: 11px; }
+  .method-box .tile { width: 60px; height: 60px; }
+  .method-box .checklist { gap: 7px; }
+  .method-box .checklist li { font-size: 13.5px; }
+  .whatsapp-entry .tile { margin-block: 2cqh; }
+  .review .data-rows > div { padding-block: 4px; }
+  .review-trip { padding-bottom: 10px; }
+  .review-trip .cover { height: 58px; width: 58px; }
+  .preferences, .personal-info { gap: 14px; }
+}
+@container (max-width: 355px) {
+  .calendar-grid { column-gap: 2px; }
+  .selected-day { padding: 12px 10px; gap: 7px; }
+  .legend { padding-inline: 0; }
+  .traveler { gap: 9px; padding-inline: 9px; }
+  .traveler > svg { width: 19px; }
+  .traveler small { font-size: 12px; }
+  .stepper { gap: 4px; }
+  .method-head { padding-inline: 4px; }
+  .method-head .title-row { grid-template-columns: 34px minmax(0, 1fr) 34px; }
+  .method-head .icon-btn { width: 34px; height: 34px; margin-left: -6px; }
+  .method-head h1 { font-size: 16.5px; }
+  .method-box .checklist { grid-template-columns: 1fr; column-gap: 0; }
+  .method-box .btn, .review + .screen-actions .btn { --button-font: 14px; --button-gap: 6px; }
+  .method-box .btn svg:last-child, .review + .screen-actions .btn-3 svg:last-child { right: 5px; }
+  .method-title { gap: 10px; padding-inline: 11px; }
+  .method-title h2 { font-size: 15px; }
+  .review .data-rows dt { font-size: 12px; }
+}
+@container (max-height: 700px) {
+  .screen-head { padding-block: calc(var(--safe-top) + 9px) 9px; }
+  .screen-head > p { margin-top: 3px; }
+  .form-stack { gap: 12px; }
+  .field { gap: 6px; }
+  .control { min-height: 44px; padding: 10px 13px; }
+  .title-row { min-height: 36px; }
+  .preferences { gap: 13px; }
+  .preferences .radio-card { padding-block: 8px; }
+  .consent { padding-top: 14px; }
+  .review-card { padding-block: 3cqh; }
+  .review-trip { gap: 3.6cqw; padding-bottom: 11px; }
+  .review-trip h2 { margin-bottom: 2px; }
+  .review .caption { margin-top: 9px; line-height: 1.45; }
+  .compact .traveler { min-height: 38px; }
+  .date-step .calendar-grid { row-gap: 2px; }
+  .date-step .calendar-top { margin-bottom: 10px; }
+  .date-step .legend { margin-block: 13px; }
+  .date-step .selected-day { padding-block: 10px; }
+}
+@container (max-height: 620px) {
+  .date-step .legend { margin-block: 12px; }
+  .date-step .calendar-top { margin-bottom: 10px; }
+  .date-step .calendar-grid { row-gap: 1px; font-size: 13px; }
+  .date-step .calendar-grid span { margin-bottom: 0; }
+  .day { max-width: 34px; }
+  .date-step .selected-day { padding-block: 9px; }
+  .date-step .caption { display: none; }
+  .success .celebrate { margin-block: 4cqh 3cqh; }
+  .success p:not(.caption) { margin-block: 12px 8px; }
+  .review + .screen-actions { gap: 8px; }
+  .whatsapp-entry .tile { width: min(26cqw, 13cqh); height: min(26cqw, 13cqh); margin-block: 2cqh 1.4cqh; }
+  .whatsapp-entry > p { margin-block: 10px 13px; }
+  .chat-preview { padding: 13px; }
+  .whatsapp-entry .btn-5 { margin-top: 2.4cqh; }
+  .whatsapp-entry .btn-6 { margin-top: 1.8cqh; }
+}
+@container (max-height: 500px) {
+  .screen-head > p { display: none; }
+  .screen-head { padding-block: calc(var(--safe-top) + 6px) 4px; }
+  .date-step .calendar-top { margin-bottom: 6px; padding: 2px 4px; }
+  .date-step .calendar-grid { font-size: 12px; gap: 1px 2px; }
+  .date-step .calendar-grid span { font-size: 11px; }
+  .date-step .legend { margin-block: 8px; font-size: 11px; }
+  .date-step .legend span { font-size: 11px; }
+  .date-step .selected-day { padding-block: 7px; }
+  .date-step .caption { display: none; }
+  .traveler { min-height: 44px; padding-block: 3px; }
+  .tier-options { margin-top: 10px; }
+  .tier-options legend { margin-bottom: 5px; }
+  .tier-options .radio-card { min-height: 42px; padding-block: 2px; }
+  .traveler-options .caption { display: none; }
+  .review .caption { display: none; }
+  .report-caption, .success p.caption { display: none; }
+}
+@container (max-height: 560px) {
+  .calendar .calendar-grid { row-gap: 1px; font-size: 12px; }
+  .calendar .calendar-grid span { font-size: 10px; margin-bottom: 1px; }
+  .day { max-width: 30px; }
+  .date-step .legend { display: none; }
+  .date-step .calendar-top { margin-bottom: 4px; }
+  .calendar-top h2 { font-size: 15px; }
+  .date-step { display: flex; flex-direction: column; gap: 8px; }
+  .date-step .selected-day { margin-bottom: 0; padding-block: 8px; }
+  .date-step .selected-day b { font-size: 15px; }
+}
+
+@container (max-height: 500px) {
+  .screen-head > p { display: none; }
+  .screen-head { padding-block: calc(var(--safe-top) + 6px) 4px; }
+  .date-step .calendar-top { margin-bottom: 6px; padding: 2px 4px; }
+  .date-step .calendar-grid { font-size: 12px; gap: 1px 2px; }
+  .date-step .calendar-grid span { font-size: 11px; }
+  .date-step .legend { margin-block: 8px; font-size: 11px; }
+  .date-step .legend span { font-size: 11px; }
+  .date-step .selected-day { padding-block: 7px; }
+  .date-step .caption { display: none; }
+  .traveler { min-height: 44px; padding-block: 3px; }
+  .tier-options { margin-top: 10px; }
+  .tier-options legend { margin-bottom: 5px; }
+  .tier-options .radio-card { min-height: 42px; padding-block: 2px; }
+  .traveler-options .caption { display: none; }
+  .review .caption { display: none; }
+  .report-caption, .success p.caption { display: none; }
+}
+@container (max-height: 560px) {
+  .calendar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46%); column-gap: 14px; align-items: start; }
+  .calendar .calendar-top { grid-column: 1; margin-bottom: 4px; }
+  .calendar .calendar-grid { grid-column: 1; row-gap: 1px; font-size: 12px; }
+  .calendar .calendar-grid span { font-size: 10px; margin-bottom: 0; }
+  .day { max-width: 30px; }
+  .calendar .legend { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: flex-start; gap: 9px; margin: 4px 0 0; padding-inline: 12px; }
+  .calendar .legend span { font-size: 11px; }
+  .date-step { display: flex; flex-direction: column; gap: 8px; }
+  .date-step .selected-day { margin-bottom: 0; }
+}
