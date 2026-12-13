@@ -125,7 +125,7 @@ function featuredPackages() {
     umrah.find(pkg => pkg.id === 'signature-umrah'),
   ].filter(Boolean)
   const labels = ['Most Popular', 'Family Friendly', 'Small Group']
-  return html`<div class="h-pkg-track" tabindex="0" aria-label="Featured Umrah packages">
+  return html`<div class="h-pkg-track" data-drift tabindex="0" aria-label="Featured Umrah packages">
     ${chosen.map((pkg, i) => packageCard(pkg, { label: labels[i] }))}
   </div>`
 }
@@ -169,7 +169,7 @@ const reviews = [
 function testimonial() {
   const i = Math.min(state.reviewIndex || 0, reviews.length - 1)
   const [name, place, quote] = reviews[i]
-  return html`<section class="h-reviews" aria-label="Reviews">
+  return html`<section data-rise class="h-reviews" aria-label="Reviews">
     <div class="h-reviews-head">
       <div>${eyebrow('What our pilgrims say')}</div>
       <a class="h-viewall" href="/gallery">See All Reviews ${icon('ArrowRight', 16)}</a>
@@ -226,7 +226,7 @@ export function home() {
         <p>Trusted Umrah &amp; Hajj packages<br />for a peaceful and meaningful<br />experience.</p>
         <div class="h-social-proof">
           <span class="h-faces" aria-hidden="true"><i></i><i></i><i></i></span>
-          <p><b>10,000+ pilgrims</b><span>from Sri Lanka since ${company.since}</span></p>
+          <p><b data-count="10000" data-count-format="plain">10,000</b><span>pilgrims from Sri Lanka since ${company.since}</span></p>
         </div>
       </div>
       ${departureCard(trip)}
@@ -241,7 +241,7 @@ export function home() {
       </li>`)}
     </ul>
 
-    <section class="h-section">
+    <section data-rise class="h-section">
       <div class="h-section-head">
         <div>${eyebrow('Featured Packages')}<h2>Popular Umrah Packages</h2>
           <p>Carefully designed for your comfort, convenience and peace of mind.</p></div>
@@ -256,7 +256,7 @@ export function home() {
       ${icon('ChevronRight', 18)}
     </a>
 
-    <section class="h-section h-why">
+    <section data-rise class="h-section h-why">
       ${eyebrow('Why choose Nur Al-Haram')}
       <h2 class="h-why-title">Your Journey, Our Responsibility</h2>
       ${reasonsGrid()}
@@ -277,7 +277,7 @@ export function home() {
           <p>Photographs from recent groups in Makkah and Madinah.</p></div>
         <a class="h-viewall" href="/gallery">Gallery ${icon('ArrowRight', 16)}</a>
       </div>
-      <div class="h-gallery-track">
+      <div class="h-gallery-track" data-drift>
         ${gallery.filter(item => item[1] !== 'Our Groups').slice(0, 6).map(([image, , title]) => html`
           <a class="h-shot" href="/gallery" aria-label=${`Open the gallery: ${title}`}>
             ${photo(image, title, true)}<span>${title}</span>
@@ -315,7 +315,7 @@ export function home() {
       <a class="btn btn-1 h-dock-cta" href="/packages"><span>Book</span>${icon('ArrowRight', 16)}</a>
     </div>
 
-    <footer class="h-footer">
+    <footer data-rise class="h-footer">
       <div class="h-footer-top">
         <div class="h-footer-brand">
           <a href="/home">${logo()}</a>

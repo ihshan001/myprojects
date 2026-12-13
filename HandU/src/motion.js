@@ -53,6 +53,72 @@ function armRise(root, scroll) {
   return tick
 }
 
+// Choreography beyond the block reveal: counters that tick up, rails that drift
+// as they scroll, and a photograph that settles while you read the headline.
+// Everything here is skipped when the reader asks for reduced motion.
+function motionKit(root, scroll) {
+  const jobs = []
+  if (reduce()) return () => {}
+
+  // 1. Numbers count up the first time they arrive.
+  const counters = [...root.querySelectorAll('[data-count]')]
+  const countUp = node => {
+    const target = Number(node.dataset.count)
+    const format = node.dataset.countFormat || 'plain'
+    const start = performance.now()
+    const write = value => {
+      node.textContent = format === 'money'
+        ? `LKR ${Math.round(value).toLocaleString('en-US')}`
+        : Math.round(value).toLocaleString('en-US')
+    }
+    const step = now => {
+      const t = Math.min(1, (now - start) / 1100)
+      write(target * (1 - Math.pow(1 - t, 3)))
+      if (t < 1) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+  if (counters.length) {
+    const seen = new WeakSet()
+    jobs.push(() => {
+      const stage = scroll.getBoundingClientRect()
+      for (const node of counters) {
+        if (seen.has(node)) continue
+        const box = node.getBoundingClientRect()
+        if (box.top > stage.bottom - 60) continue
+        seen.add(node); countUp(node)
+      }
+    })
+  }
+
+  // 2. Horizontal rails drift slightly against the scroll, which makes the
+  //    cards feel laid on the page rather than pasted to it.
+  const drifters = [...root.querySelectorAll('[data-drift]')]
+  const drift = () => {
+    const stage = scroll.getBoundingClientRect()
+    for (const rail of drifters) {
+      const kids = [...rail.children]
+      const box = rail.getBoundingClientRect()
+      const progress = 1 - Math.min(1, Math.max(0, (box.top - stage.top) / stage.height))
+      kids.forEach((kid, i) => {
+        kid.style.transform = `translate3d(0, ${(Math.abs(i - kids.length / 2) * (1 - progress) * 9).toFixed(1)}px, 0)`
+      })
+    }
+  }
+  if (drifters.length) jobs.push(drift)
+
+  // 3. The hero photograph breathes: it settles from a slight zoom while the
+  //    page is at the top, and drifts on a slow loop after that.
+  const heroImg = root.querySelector('.h-hero > img')
+  if (heroImg) {
+    heroImg.animate?.(
+      [{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
+      { duration: 1400, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' },
+    )
+  }
+  return () => jobs.forEach(job => job())
+}
+
 // The bottom booking dock appears once the hero has scrolled away and retreats
 // when you come back to the top, so it never covers the first impression.
 function watchDock(root, scroll) {
@@ -102,8 +168,7 @@ export function animate(root, { fresh = false } = {}) {
   if (!scroll) return
   if (reduce()) { root.querySelectorAll('.reveal, .reveal-group').forEach(node => node.classList.add('is-in')); return }
   // Groups stagger their children once the group itself is in view.
-  root.querySelectorAll('.benefits, .steps, .stats, .h-section, .h-reviews, .h-finale, .h-footer')
-    .forEach(group => group.classList.add('reveal'))
+  root.querySelectorAll('.benefits, .steps, .stats').forEach(group => group.classList.add('reveal'))
   scrollRoot = scroll
   if (fresh) {
     root.querySelectorAll('.is-in').forEach(node => node.classList.remove('is-in'))
@@ -112,11 +177,12 @@ export function animate(root, { fresh = false } = {}) {
   watchNav(root, scroll)
   const rise = armRise(root, scroll)
   const dock = watchDock(root, scroll)
+  const kit = motionKit(root, scroll)
   onScroll = () => {
     cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(() => { checkpoint(root, scroll); rise(); dock?.() })
+    frame = requestAnimationFrame(() => { checkpoint(root, scroll); rise(); dock?.(); kit() })
   }
-  rise()
+  rise(); kit()
   scroll.addEventListener('scroll', onScroll, { passive: true })
 }
 

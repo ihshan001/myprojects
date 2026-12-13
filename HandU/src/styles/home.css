@@ -606,3 +606,59 @@
 @media (prefers-reduced-motion: reduce) {
   [data-rise], [data-rise]:not(.is-risen) { opacity: 1 !important; transform: none !important; }
 }
+
+/* --------------------------------------------------------------- motion */
+/* Micro-interactions layered on the scroll choreography. Kept to transforms and
+   opacity so they stay on the compositor, and switched off for reduced motion. */
+
+/* Cards lean in slightly when touched, and their photograph eases. */
+.h-pkg, .h-shot, .h-quick a, .h-group-cta, .h-socials a, .h-review-arrow, .h-saved, .h-book,
+.h-footer-links a, .h-ribbon a, .h-viewall {
+  transition: transform .32s cubic-bezier(.2,.8,.25,1), box-shadow .32s, color .2s, background .2s;
+}
+.h-pkg img, .h-shot img { transition: transform .6s cubic-bezier(.2,.8,.25,1); }
+@media (hover: hover) {
+  .h-pkg:hover { transform: translateY(calc(-4 * var(--u))); box-shadow: 0 calc(14 * var(--u)) calc(28 * var(--u)) #2a1a060f; }
+  .h-pkg:hover img, .h-shot:hover img { transform: scale(1.06); }
+  .h-shot:hover, .h-group-cta:hover { transform: translateY(calc(-2 * var(--u))); }
+  .h-quick a:hover { transform: translateY(calc(-3 * var(--u))); }
+  .h-quick a:hover .h-quick-icon { background: linear-gradient(170deg, #f7e9c6, #efdcb4); }
+  .h-socials a:hover, .h-saved:hover, .h-review-arrow:hover { transform: scale(1.1); }
+  .h-book:hover { filter: brightness(1.08); }
+  .h-ribbon a:hover, .h-viewall:hover, .h-footer-links a:hover { color: #a9741c; }
+}
+/* Press feedback that reads on touch screens, where hover never fires. */
+.h-pkg:active, .h-shot:active, .h-quick a:active, .h-group-cta:active, .h-book:active, .h-saved:active {
+  transform: scale(.985);
+}
+.h-quick-icon { transition: background .3s, transform .3s; }
+
+/* The hero photograph settles, then drifts on a very slow loop while the reader
+   is still on the first screen. */
+.h-hero > img { animation: h-breathe 22s ease-in-out infinite alternate; }
+@keyframes h-breathe { from { transform: scale(1); } to { transform: scale(1.045) translate3d(0, -0.6%, 0); } }
+
+/* Countdown blocks tick: the value nudges when it changes. */
+.h-count b { transition: color .2s; }
+.h-count div { transition: box-shadow .3s, background .3s; }
+
+/* Stars twinkle in once the testimonial arrives. */
+.h-stars { letter-spacing: calc(2.4 * var(--u)); }
+.h-review-card.is-risen .h-stars {
+  animation: h-twinkle .9s .15s ease-out both;
+}
+@keyframes h-twinkle { from { opacity: 0; transform: translateY(calc(4 * var(--u))) scale(.94); } }
+
+/* The section motif draws itself as each section arrives. */
+.h-section::before { transition: opacity .6s ease; opacity: 0; }
+.h-section.is-risen::before, .h-section:not([data-rise])::before { opacity: .85; }
+
+/* The dock's action gets a single soft pulse the first time it appears, so the
+   eye finds it without it becoming an advert. */
+.h-dock.is-up .h-dock-cta { animation: h-nudge .7s .25s ease-out 1 both; }
+@keyframes h-nudge { 0% { transform: scale(1); } 45% { transform: scale(1.035); } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .h-hero > img, .h-review-card .h-stars, .h-dock.is-up .h-dock-cta { animation: none !important; }
+  .h-section::before { opacity: .85; }
+}
