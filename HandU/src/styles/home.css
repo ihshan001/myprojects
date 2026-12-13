@@ -54,12 +54,13 @@
   color: #14202b;
 }
 
-/* Content leaves the stage softly at both edges. Webkit prefixes cover older
-   mobile browsers; without support the stage simply has hard edges. */
+/* The stage softens at its foot. This belongs on the frame, not on the scrolling
+   pane: a mask on a scroller clips its painting to the box and would hide
+   everything past the first screen. */
 @supports (mask-image: linear-gradient(#000, transparent)) {
-  .h-home {
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
+  #app:has(.h-home) {
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 20px), transparent 100%);
   }
 }
 
@@ -197,100 +198,87 @@
 @media (prefers-reduced-motion: reduce) { .h-hero::after { animation: none; opacity: .5; } }
 
 /* -------------------------------------------------------- departure card */
-/* 314 units wide: a gold ribbon, a 104×104 photograph with a route beside it,
-   a countdown strip and a solid call to action. */
+/* Compact ticket: 318 units wide and about 190 tall. The photograph sits beside
+   the route, the countdown runs under the name, and one action closes it — so it
+   fits under the headline without crowding it. */
 .h-next {
   position: relative; z-index: 1;
-  margin: 0 calc(17 * var(--u)) calc(20 * var(--u));
+  margin: 0 calc(17 * var(--u)) calc(16 * var(--u));
   overflow: hidden;
-  border-radius: calc(18 * var(--u));
+  border-radius: calc(15 * var(--u));
   background: #fffdf7;
   border: 1px solid #f4e5c6;
-  box-shadow: 0 calc(16 * var(--u)) calc(38 * var(--u)) #3f2a0614, 0 calc(3 * var(--u)) calc(8 * var(--u)) #3f2a060f;
+  box-shadow: 0 calc(12 * var(--u)) calc(30 * var(--u)) #3f2a0614, 0 calc(2 * var(--u)) calc(6 * var(--u)) #3f2a060f;
 }
-/* Ribbon: gold wash, the flight glyph, then the catalogue link. */
 .h-ribbon {
   display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u));
-  padding: calc(9 * var(--u)) calc(13 * var(--u));
+  padding: calc(7 * var(--u)) calc(11 * var(--u));
   background: linear-gradient(100deg, #f9edcf, #fdf6e6 58%, #fbf0d8);
   border-bottom: 1px solid #f2e2c0;
 }
 .h-ribbon p {
-  display: flex; align-items: center; gap: calc(6 * var(--u));
-  font-size: calc(9.4 * var(--u)); font-weight: 700; letter-spacing: .1em;
+  display: flex; align-items: center; gap: calc(5 * var(--u));
+  font-size: calc(8.4 * var(--u)); font-weight: 700; letter-spacing: .1em;
   text-transform: uppercase; color: #8a6414;
 }
-.h-ribbon p svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); color: #b98a24; }
-.h-ribbon a { display: flex; align-items: center; gap: calc(3 * var(--u)); font-size: calc(8.8 * var(--u)); font-weight: 600; color: #4a5560; }
-.h-ribbon a svg { width: calc(11 * var(--u)); height: calc(11 * var(--u)); }
+.h-ribbon p svg { width: calc(12 * var(--u)); height: calc(12 * var(--u)); color: #b98a24; }
+.h-ribbon a { display: flex; align-items: center; gap: calc(3 * var(--u)); font-size: calc(8.2 * var(--u)); font-weight: 600; color: #4a5560; }
+.h-ribbon a svg { width: calc(10 * var(--u)); height: calc(10 * var(--u)); }
 
 .h-next-body {
-  display: grid; grid-template-columns: calc(104 * var(--u)) minmax(0, 1fr);
-  gap: calc(13 * var(--u)); align-items: center;
-  padding: calc(15 * var(--u)) calc(13 * var(--u)) 0;
+  display: grid; grid-template-columns: calc(84 * var(--u)) minmax(0, 1fr);
+  gap: calc(11 * var(--u)); align-items: start;
+  padding: calc(11 * var(--u)) calc(11 * var(--u)) 0;
 }
 .h-next-thumb {
   position: relative; display: block; overflow: hidden;
-  height: calc(104 * var(--u)); border-radius: calc(12 * var(--u)); background: #e8dfcd;
+  height: calc(84 * var(--u)); border-radius: calc(10 * var(--u)); background: #e8dfcd;
 }
 .h-next-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 64% center; }
-/* A small live dot on the photograph, so the card reads as bookable now. */
 .h-next-seats {
-  position: absolute; left: calc(6 * var(--u)); bottom: calc(6 * var(--u));
-  display: inline-flex; align-items: center; gap: calc(4 * var(--u));
-  padding: calc(2.5 * var(--u)) calc(6 * var(--u)) calc(2.5 * var(--u)) calc(5 * var(--u));
-  border-radius: 50px; font-size: calc(6.6 * var(--u)); font-weight: 600; letter-spacing: .02em;
+  position: absolute; left: calc(5 * var(--u)); bottom: calc(5 * var(--u));
+  display: inline-flex; align-items: center; gap: calc(3.5 * var(--u));
+  padding: calc(2 * var(--u)) calc(5 * var(--u));
+  border-radius: 50px; font-size: calc(6.2 * var(--u)); font-weight: 600;
   color: #fff; background: #12241ee0; backdrop-filter: blur(4px);
 }
-.h-next-seats i { width: calc(4 * var(--u)); height: calc(4 * var(--u)); border-radius: 50%; background: #55c48a; }
+.h-next-seats i { width: calc(3.6 * var(--u)); height: calc(3.6 * var(--u)); border-radius: 50%; background: #55c48a; }
 
 .h-next-info { min-width: 0; }
 .h-next-info h3 {
-  font-size: calc(17 * var(--u)); font-weight: 600; line-height: 1.12;
+  font-size: calc(15.5 * var(--u)); font-weight: 600; line-height: 1.1;
   letter-spacing: -.025em; color: #14202b;
 }
 .h-next-route {
-  display: flex; align-items: center; gap: calc(5 * var(--u));
-  margin-top: calc(5 * var(--u)); font-size: calc(9.2 * var(--u)); color: #5a6672;
+  display: flex; align-items: center; gap: calc(4 * var(--u)); flex-wrap: wrap;
+  margin-top: calc(3 * var(--u)); font-size: calc(8.6 * var(--u)); color: #5a6672;
 }
 .h-next-route span { font-weight: 600; color: #24313d; }
-.h-next-route svg { width: calc(11 * var(--u)); height: calc(11 * var(--u)); color: #b98a24; }
-.h-next-route em {
-  margin-left: auto; padding: calc(1.5 * var(--u)) calc(5 * var(--u));
-  border-radius: 3px; font-size: calc(7.4 * var(--u)); font-style: normal;
-  font-weight: 600; color: #7d5a12; background: #f8edD3;
-}
-.h-next-meta { display: flex; flex-wrap: wrap; gap: calc(4 * var(--u)) calc(10 * var(--u)); margin-top: calc(8 * var(--u)); }
-.h-next-meta li { display: flex; align-items: center; gap: calc(3.5 * var(--u)); font-size: calc(8.6 * var(--u)); font-weight: 550; color: #48555f; white-space: nowrap; }
-.h-next-meta svg { width: calc(11 * var(--u)); height: calc(11 * var(--u)); color: #a3813a; }
-
-/* Countdown strip: quiet label on the left, three solid blocks on the right. */
-.h-count-row {
-  display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u));
-  margin: calc(14 * var(--u)) calc(13 * var(--u)) 0;
-  padding: calc(9 * var(--u)) calc(10 * var(--u));
-  border-radius: calc(10 * var(--u));
-  background: #fbf4e4; border: 1px solid #f6e8cc;
-}
-.h-count-label { font-size: calc(8.2 * var(--u)); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: #8a6414; white-space: nowrap; }
-.h-count { display: flex; gap: calc(4 * var(--u)); }
+.h-next-route svg { width: calc(10 * var(--u)); height: calc(10 * var(--u)); color: #b98a24; }
+.h-next-route em { font-style: normal; color: #8a6414; font-weight: 600; }
+/* The clock rides inside the same column, under the route. */
+.h-count { display: flex; gap: calc(5 * var(--u)); margin-top: calc(8 * var(--u)); }
 .h-count div {
   display: grid; place-items: center; gap: calc(1 * var(--u));
-  min-width: calc(36 * var(--u)); padding: calc(4 * var(--u)) calc(3 * var(--u)) calc(3 * var(--u));
-  border-radius: calc(7 * var(--u));
-  background: #fffdf8; border: 1px solid #f0e2c4;
+  flex: 1; padding: calc(3.5 * var(--u)) calc(2 * var(--u)) calc(2.5 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: #fbf4e4; border: 1px solid #f4e6c9;
 }
-.h-count b { font: 700 calc(14 * var(--u))/1.1 var(--font-sans); color: #16222e; font-variant-numeric: tabular-nums; }
-.h-count span { font-size: calc(7 * var(--u)); color: #7c858e; }
+.h-count b { font: 700 calc(12.4 * var(--u))/1.05 var(--font-sans); color: #16222e; font-variant-numeric: tabular-nums; }
+.h-count span { font-size: calc(6.2 * var(--u)); letter-spacing: .02em; color: #7c858e; }
+.h-next-date {
+  margin-top: calc(6 * var(--u));
+  font-size: calc(7.8 * var(--u)); font-weight: 600; letter-spacing: .01em; color: #6d7780;
+}
 
 .h-next-cta {
-  --button-height: calc(38 * var(--u)); --button-font: calc(10.6 * var(--u));
-  --button-gap: calc(7 * var(--u)); --button-padding: calc(12 * var(--u));
+  --button-height: calc(33 * var(--u)); --button-font: calc(10 * var(--u));
+  --button-gap: calc(6 * var(--u)); --button-padding: calc(10 * var(--u));
   display: flex; width: auto; box-sizing: border-box;
-  margin: calc(12 * var(--u)) calc(13 * var(--u)) calc(13 * var(--u));
-  border-radius: calc(9 * var(--u));
+  margin: calc(10 * var(--u)) calc(11 * var(--u)) calc(11 * var(--u));
+  border-radius: calc(8 * var(--u));
 }
-.h-next-cta svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); }
+.h-next-cta svg { width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
 
 /* --------------------------------------------------------- quick shortcuts */
 /* Four 80-unit medallions on a 88-unit pitch. */
