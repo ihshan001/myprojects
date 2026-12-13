@@ -119,6 +119,9 @@ The phone screenshots are unchanged by any of it: every rule is inside the wide
 query. When adding a screen, build it for the stage first; only add wide rules
 where a full-width phone layout reads badly across 1120 px.
 
+Every route as it renders at 1440×900 is in `docs/desktop/` — one JPEG per
+screen, taken from the PHP templates with the built stylesheet.
+
 ## Requests & going live
 
 The website accepts **requests**, not immediate reservations. The server validates traveler counts, dates and selected options, recalculates the total and writes one private JSON file per request to `~/.local/share/handu/requests` by default. A successful write returns a reference such as `NAH-1A2B3C4D`. No public endpoint lists or reads these files. Set `HANDU_DATA_DIR` to a private, writable, persistent directory outside the site when deploying. Preview storage is temporary; use test data only.
