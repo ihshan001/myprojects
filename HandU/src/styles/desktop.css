@@ -60,16 +60,31 @@
   /* The hero is a full phone screen tall. On a desktop a screenful of Kaaba
      pushes everything else below the fold, so it becomes a band and the copy is
      placed against it rather than measured down from the headline. */
-  .h-hero { min-height: min(660px, 72cqh); }
+  /* A phone stacks the copy over the departure ticket and lets the hero be a
+     screen tall. A desktop band is shorter than both together at small window
+     heights, so they stand side by side instead: the copy on the left, the
+     ticket on the right. They cannot overlap at any size. */
+  .h-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: center;
+    column-gap: 40px;
+    min-height: min(520px, 64cqh);
+    padding: calc(38 * var(--u) + 30px) 56px 30px;
+  }
   .h-hero > img { height: 100%; object-position: 50% 62%; }
   .h-hero-copy {
-    bottom: auto; top: calc(38 * var(--u) + 54px);
-    left: 56px; width: max-content; max-width: 33cqw;
+    position: relative; z-index: 2;
+    bottom: auto; top: auto; left: auto;
+    grid-column: 1; width: auto; max-width: 46ch;
   }
   .h-hero-copy > p { max-width: 34ch; }
-  /* The ticket keeps its place at the foot of the hero, set in from the edges
-     instead of stretched across the whole frame. */
-  .h-next { max-width: 820px; margin: 0 0 26px 56px; }
+  /* The ticket keeps its place at the foot of the hero on a phone; here it is
+     the right half of the band, set in from the edges. */
+  .h-next {
+    grid-column: 2; position: relative; z-index: 2;
+    max-width: 640px; margin: 0;
+  }
 
   /* Four shortcut tiles read as a strip rather than a block. */
   .h-quick { gap: calc(10 * var(--u)); padding-inline: calc(26 * var(--u)); }
