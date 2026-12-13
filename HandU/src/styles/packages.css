@@ -179,6 +179,10 @@
 .photo-tools .icon-btn:first-child { margin-right: auto; }
 .photo-tools .icon-btn[aria-pressed=true] { color: var(--red-4); }
 .detail-panel { position: relative; margin-top: -22px; border-radius: var(--radius-cap); background: var(--on-dark); padding: clamp(17px, 2.55cqh, 25px) var(--gutter) 10px; }
+/* Only the first panel rides up over the photograph. Later panels are stacked
+   sections of the same sheet, so they must not climb over the one above them. */
+.detail-panel + .detail-panel { margin-top: 0; }
+.detail-panel + .detail-panel h2:first-child { margin-top: clamp(8px, 1.6cqh, 16px); }
 /* The head is two stacked bands instead of two competing columns: the journey on
    the left, the price on its own tinted plate at the right, so neither has to
    shrink to make room for the other. */

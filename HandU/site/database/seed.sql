@@ -130,19 +130,19 @@ INSERT INTO packages (id, slug, trip_type, name, cover_image, price_sar, days, s
 -- ------------------------------------------------------------- inclusions
 
 INSERT INTO package_includes (package_id, icon, label, sort_order) VALUES
-(1,'Plane','Flights',1),(1,'BusFront','Transfers',2),(1,'Hotel','Hotels',3),(1,'FileCheck2','Visa help',4);
+(1,'Plane','Flight',1),(1,'BusFront','Transport',2),(1,'Hotel','Hotel',3),(1,'FileCheck2','Visa',4);
 INSERT INTO package_includes (package_id, icon, label, sort_order) VALUES
-(2,'Plane','Flights',1),(2,'BusFront','Transfers',2),(2,'Hotel','Hotels',3),(2,'FileCheck2','Visa help',4);
+(2,'Plane','Flight',1),(2,'BusFront','Transport',2),(2,'Hotel','Hotel',3),(2,'FileCheck2','Visa',4);
 INSERT INTO package_includes (package_id, icon, label, sort_order) VALUES
-(3,'Plane','Flights',1),(3,'BusFront','Mina transfers',2),(3,'Hotel','Hotels',3),(3,'FileCheck2','Hajj permit',4);
+(3,'Plane','Flight',1),(3,'BusFront','Mina bus',2),(3,'Hotel','Hotel',3),(3,'FileCheck2','Visa',4);
 INSERT INTO package_includes (package_id, icon, label, sort_order) VALUES
-(4,'Plane','Flights',1),(4,'BusFront','Transfers',2),(4,'Hotel','Family rooms',3),(4,'FileCheck2','Visa help',4);
+(4,'Plane','Flight',1),(4,'BusFront','Transport',2),(4,'Hotel','Hotel',3),(4,'FileCheck2','Visa',4);
 INSERT INTO package_includes (package_id, icon, label, sort_order) VALUES
-(5,'Plane','Flights',1),(5,'BusFront','Private transfers',2),(5,'Hotel','5★ hotels',3),(5,'FileCheck2','Visa help',4);
+(5,'Plane','Flight',1),(5,'BusFront','Transport',2),(5,'Hotel','Hotel',3),(5,'FileCheck2','Visa',4);
 INSERT INTO package_includes (package_id, icon, label, sort_order) VALUES
-(6,'Plane','Flights',1),(6,'BusFront','Mina transfers',2),(6,'Hotel','Hotels',3),(6,'FileCheck2','Hajj permit',4);
+(6,'Plane','Flight',1),(6,'BusFront','Mina bus',2),(6,'Hotel','Hotel',3),(6,'FileCheck2','Visa',4);
 INSERT INTO package_includes (package_id, icon, label, sort_order) VALUES
-(7,'Plane','Flights',1),(7,'BusFront','Private transfers',2),(7,'Hotel','5★ hotels',3),(7,'FileCheck2','Hajj permit',4);
+(7,'Plane','Flight',1),(7,'BusFront','Transport',2),(7,'Hotel','Hotel',3),(7,'FileCheck2','Visa',4);
 
 -- ----------------------------------------------------------------- hotels
 
@@ -255,7 +255,9 @@ INSERT INTO media (slug, file_path, thumb_path, alt, category, caption, sort_ord
 ('guide','images/guide.webp','images/guide-sm.webp','Meeting the guide','Our Groups','Meeting the guide',11,NOW()),
 ('mina','images/mina.webp','images/mina-sm.webp','The tents of Mina','Makkah','The tents of Mina',12,NOW()),
 ('hotel','images/hotel.webp','images/hotel-sm.webp','A hotel room in Makkah','Makkah','Where our groups stay',13,NOW()),
-('makkah-day','images/makkah-day.webp','','The Makkah Clock Tower and the Grand Mosque','Makkah','The Clock Tower by day',14,NOW());
+('makkah-day','images/makkah-day.webp','','The Makkah Clock Tower and the Grand Mosque','Makkah','The Clock Tower by day',14,NOW()),
+('home-day','images/home-day.webp','','Pilgrims walking towards the Grand Mosque in daylight','Makkah','Walking to the Haram',15,NOW()),
+('makkah-evening','images/makkah-evening.webp','','The Grand Mosque and its minarets in the evening','Makkah','Evening at the Haram',16,NOW());
 -- ------------------------------------------------------- departure dates
 
 INSERT INTO package_dates (package_id, depart_date, seats_total, seats_left, seats_held, group_size, is_open) VALUES

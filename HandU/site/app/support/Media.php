@@ -80,6 +80,12 @@ final class Media
         return '<img ' . implode(' ', $attrs) . '>';
     }
 
+    /** Drop the cache after an edit. */
+    public static function forget(): void
+    {
+        self::$bySlug = null;
+    }
+
     /** Gallery rows for a category, in display order. */
     public static function gallery(string $category = ''): array
     {

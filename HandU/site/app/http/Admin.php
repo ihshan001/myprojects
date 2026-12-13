@@ -1,0 +1,807 @@
+<?php
+/**
+ * The admin area: everything on the site, editable.
+ *
+ * Routes are flat and explicit rather than a mini-framework, because this has
+ * to be readable by whoever maintains it next.
+ *
+ *   /admin                  dashboard
+ *   /admin/packages         list
+ *   /admin/package/{id}     edit one  (id = 0 to create)
+ *   /admin/departures       all dates for a package
+ *   /admin/enquiries        inbox
+ *   /admin/enquiry/{id}     one enquiry
+ *   /admin/content          pages, FAQs, benefits, reviews
+ *   /admin/settings         every string on the site
+ *   /admin/media            photos
+ *   /admin/users            staff accounts
+ *   /admin/audit            who changed what
+ */
+
+declare(strict_types=1);
+
+namespace App\Http;
+
+use App\Data\Content;
+use App\Data\Enquiries;
+use App\Data\Packages;
+use App\Data\Users;
+use App\Support\Media;
+use App\Support\Settings;
+use App\Support\View;
+
+final class Admin
+{
+    public function handle(string $path): void
+    {
+        $user = Users::requireLogin();
+        $path = trim($path, '/');
+        $segments = $path === '' ? [] : explode('/', $path);
+        // Drop the 'admin' prefix.
+        if (($segments[0] ?? '') === 'admin') {
+            array_shift($segments);
+        }
+        $route = $segments[0] ?? '';
+
+        match ($route) {
+            ''            => $this->dashboard($user),
+            'packages'    => $this->packages($user),
+            'package'     => $this->packageForm($user, (int)($segments[1] ?? 0)),
+            'departures'  => $this->departures($user, (int)($segments[1] ?? 0)),
+            'enquiries'   => $this->enquiries($user),
+            'enquiry'     => $this->enquiry($user, (int)($segments[1] ?? 0)),
+            'content'     => $this->content($user, $segments[1] ?? ''),
+            'settings'    => $this->settings($user),
+            'media'       => $this->media($user),
+            'users'       => $this->users($user),
+            'audit'       => $this->audit($user),
+            default       => $this->notFound(),
+        };
+    }
+
+    // ------------------------------------------------------------ dashboard
+
+    private function dashboard(array $user): void
+    {
+        // Housekeeping happens on the screen the office looks at daily.
+        $released = Packages::releaseExpiredHolds(Settings::int('hold_hours', 24));
+
+        View::admin('dashboard', [
+            'pageTitle' => 'Dashboard',
+            'user' => $user,
+            'counts' => Enquiries::counts(),
+            'recent' => Enquiries::paginate('', '', 1, 6)['items'],
+            'packageCount' => count(Packages::all(true)),
+            'departureCount' => (int)scalar(
+                'SELECT COUNT(*) FROM package_dates WHERE depart_date >= ? AND seats_left > 0',
+                [gmdate('Y-m-d')],
+                0
+            ),
+            'released' => $released,
+            'revenue' => (int)scalar("SELECT COALESCE(SUM(total_lkr),0) FROM enquiries WHERE status = 'booked'", [], 0),
+        ]);
+    }
+
+    // ------------------------------------------------------------- packages
+
+    private function packages(array $user): void
+    {
+        if (is_post()) {
+            csrf_check();
+            $action = post('action');
+            $id = int_post('id');
+
+            if ($action === 'delete' && $id) {
+                q('DELETE FROM packages WHERE id = ?', [$id]);
+                audit('package.delete', 'packages', $id, post('name'));
+                flash('Package deleted.');
+            }
+            if ($action === 'toggle' && $id) {
+                q('UPDATE packages SET is_published = 1 - is_published WHERE id = ?', [$id]);
+                audit('package.toggle', 'packages', $id);
+                flash('Visibility updated.');
+            }
+            if ($action === 'duplicate' && $id) {
+                $source = Packages::find($id);
+                if ($source) {
+                    $newId = $this->duplicatePackage($source);
+                    audit('package.duplicate', 'packages', $newId, $source['name']);
+                    flash('Package duplicated.');
+                }
+            }
+            redirect('/admin/packages');
+        }
+
+        View::admin('packages', [
+            'pageTitle' => 'Packages',
+            'user' => $user,
+            'packages' => Packages::all(true),
+        ]);
+    }
+
+    private function duplicatePackage(array $source): int
+    {
+        $slug = $source['slug'] . '-copy';
+        $n = 2;
+        while (scalar('SELECT COUNT(*) FROM packages WHERE slug = ?', [$slug], 0) > 0) {
+            $slug = $source['slug'] . '-copy-' . $n++;
+        }
+        q(
+            'INSERT INTO packages (slug, trip_type, name, cover_image, price_sar, days, stars, description,
+                route, group_size, is_published, is_featured, featured_label, sort_order, created_at, updated_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,0,0,"",?,?,?)',
+            [
+                $slug, $source['trip_type'], $source['name'] . ' (copy)', $source['cover_image'],
+                $source['price_sar'], $source['days'], $source['stars'], $source['description'],
+                $source['route'], $source['group_size'], (int)$source['sort_order'] + 1, now(), now(),
+            ]
+        );
+        return (int)db()->lastInsertId();
+    }
+
+    private function packageForm(array $user, int $id): void
+    {
+        $errors = [];
+        if (is_post()) {
+            csrf_check();
+            $errors = $this->savePackage($id);
+            if (!$errors) {
+                flash('Package saved.');
+                redirect('/admin/packages');
+            }
+        }
+
+        $package = $id > 0 ? Packages::find($id) : $this->blankPackage();
+        if (!$package) {
+            $this->notFound();
+            return;
+        }
+
+        View::admin('package-form', [
+            'pageTitle' => $id > 0 ? 'Edit package' : 'New package',
+            'user' => $user,
+            'package' => $package,
+            'isNew' => $id === 0,
+            'errors' => $errors,
+            'media' => rows('SELECT slug, alt, category FROM media ORDER BY sort_order, id'),
+            'includes' => $id > 0 ? Packages::includes($id) : [],
+            'hotels' => $id > 0 ? Packages::hotels($id) : [],
+            'dates' => $id > 0 ? rows('SELECT * FROM package_dates WHERE package_id = ? ORDER BY depart_date', [$id]) : [],
+        ]);
+    }
+
+    private function blankPackage(): array
+    {
+        return [
+            'id' => 0, 'slug' => '', 'trip_type' => 'Umrah', 'name' => '', 'cover_image' => '',
+            'price_sar' => 0, 'days' => 10, 'stars' => 3, 'description' => '',
+            'route' => 'Jeddah · Makkah · Madinah', 'group_size' => 40,
+            'is_published' => 0, 'is_featured' => 0, 'featured_label' => '', 'sort_order' => 99,
+        ];
+    }
+
+    /** @return array<int, string> validation errors */
+    private function savePackage(int $id): array
+    {
+        $errors = [];
+        $name = post('name');
+        $slug = post('slug');
+        $price = int_post('price_sar');
+        $days = int_post('days');
+        $stars = int_post('stars');
+        $type = post('trip_type', 'Umrah');
+
+        if ($name === '') {
+            $errors[] = 'The package needs a name.';
+        }
+        if ($price < 1) {
+            $errors[] = 'Enter a price in SAR above zero.';
+        }
+        if ($days < 1) {
+            $errors[] = 'Enter the number of days.';
+        }
+        if (!in_array($type, ['Umrah', 'Hajj'], true)) {
+            $errors[] = 'Choose Umrah or Hajj.';
+        }
+        if ($slug === '') {
+            $slug = $this->slugify($name);
+        }
+        $clash = scalar('SELECT COUNT(*) FROM packages WHERE slug = ? AND id <> ?', [$slug, $id], 0);
+        if ($clash > 0) {
+            $errors[] = 'That URL slug is already used.';
+        }
+        if ($errors) {
+            return $errors;
+        }
+
+        $fields = [
+            'slug' => $slug, 'trip_type' => $type, 'name' => $name,
+            'cover_image' => post('cover_image'), 'price_sar' => $price,
+            'days' => $days, 'stars' => max(1, min(5, $stars)),
+            'description' => post('description'), 'route' => post('route'),
+            'group_size' => max(1, int_post('group_size', 40)),
+            'is_published' => post('is_published') === '1' ? 1 : 0,
+            'is_featured' => post('is_featured') === '1' ? 1 : 0,
+            'featured_label' => post('featured_label'),
+            'sort_order' => int_post('sort_order', 99),
+        ];
+
+        if ($id > 0) {
+            q(
+                'UPDATE packages SET slug=?, trip_type=?, name=?, cover_image=?, price_sar=?, days=?, stars=?,
+                        description=?, route=?, group_size=?, is_published=?, is_featured=?, featured_label=?,
+                        sort_order=?, updated_at=? WHERE id=?',
+                [...array_values($fields), now(), $id]
+            );
+            audit('package.update', 'packages', $id, $name);
+        } else {
+            q(
+                'INSERT INTO packages (slug, trip_type, name, cover_image, price_sar, days, stars, description,
+                    route, group_size, is_published, is_featured, featured_label, sort_order, created_at, updated_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                [...array_values($fields), now(), now()]
+            );
+            $id = (int)db()->lastInsertId();
+            audit('package.create', 'packages', $id, $name);
+        }
+
+        // Inclusions: "Icon|Label" one per line.
+        $lines = array_filter(array_map('trim', explode("\n", post('includes'))));
+        q('DELETE FROM package_includes WHERE package_id = ?', [$id]);
+        foreach (array_values($lines) as $i => $line) {
+            [$icon, $label] = array_pad(explode('|', $line, 2), 2, 'Check');
+            q(
+                'INSERT INTO package_includes (package_id, icon, label, sort_order) VALUES (?,?,?,?)',
+                [$id, trim($icon), trim($label), $i + 1]
+            );
+        }
+
+        return [];
+    }
+
+    // ----------------------------------------------------------- departures
+
+    private function departures(array $user, int $packageId): void
+    {
+        if (is_post()) {
+            csrf_check();
+            $action = post('action');
+
+            if ($action === 'add') {
+                $date = post('depart_date');
+                $seats = max(1, int_post('seats_total', 20));
+                $group = max(1, int_post('group_size', 40));
+                $pkg = Packages::find($packageId);
+                if ($pkg && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                    try {
+                        q(
+                            'INSERT INTO package_dates (package_id, depart_date, seats_total, seats_left, seats_held, group_size, is_open)
+                             VALUES (?,?,?,?,0,?,1)',
+                            [$packageId, $date, $seats, $seats, $group]
+                        );
+                        audit('departure.add', 'package_dates', (int)db()->lastInsertId(), $date);
+                        flash('Departure added.');
+                    } catch (\PDOException $e) {
+                        flash('That date already exists for this package.', 'error');
+                    }
+                }
+            }
+
+            if ($action === 'close') {
+                $dateId = int_post('date_id');
+                q('UPDATE package_dates SET is_open = 1 - is_open WHERE id = ?', [$dateId]);
+                audit('departure.toggle', 'package_dates', $dateId);
+                flash('Departure updated.');
+            }
+
+            if ($action === 'offline') {
+                // Seats sold by phone: take them out of circulation.
+                $dateId = int_post('date_id');
+                $seats = max(1, int_post('seats', 1));
+                if (Packages::takeOffSale($dateId, $seats)) {
+                    audit('departure.offline_sale', 'package_dates', $dateId, (string)$seats . ' seats');
+                    flash($seats . ' seat(s) marked sold offline.');
+                } else {
+                    flash('Not enough seats left on that date.', 'error');
+                }
+            }
+
+            if ($action === 'delete') {
+                $dateId = int_post('date_id');
+                q('DELETE FROM package_dates WHERE id = ?', [$dateId]);
+                audit('departure.delete', 'package_dates', $dateId);
+                flash('Departure removed.');
+            }
+
+            if ($action === 'price') {
+                $dateId = int_post('date_id');
+                $override = int_post('price_override_sar');
+                q(
+                    'UPDATE package_dates SET price_override_sar = ? WHERE id = ?',
+                    [$override > 0 ? $override : null, $dateId]
+                );
+                audit('departure.price', 'package_dates', $dateId, (string)$override);
+                flash('Date price updated.');
+            }
+
+            redirect('/admin/departures/' . $packageId);
+        }
+
+        $package = Packages::find($packageId);
+        if (!$package) {
+            $this->notFound();
+            return;
+        }
+
+        View::admin('departures', [
+            'pageTitle' => 'Departures — ' . $package['name'],
+            'user' => $user,
+            'package' => $package,
+            'dates' => rows('SELECT * FROM package_dates WHERE package_id = ? ORDER BY depart_date', [$packageId]),
+        ]);
+    }
+
+    // ------------------------------------------------------------ enquiries
+
+    private function enquiries(array $user): void
+    {
+        $status = get('status');
+        $search = get('q');
+        $page = max(1, (int)(get('page') ?: 1));
+
+        if (is_post()) {
+            csrf_check();
+            if (post('action') === 'export') {
+                $this->exportCsv();
+                return;
+            }
+            redirect('/admin/enquiries');
+        }
+
+        View::admin('enquiries', [
+            'pageTitle' => 'Enquiries',
+            'user' => $user,
+            'result' => Enquiries::paginate($status, $search, $page, 25),
+            'counts' => Enquiries::counts(),
+            'status' => $status,
+            'search' => $search,
+        ]);
+    }
+
+    private function enquiry(array $user, int $id): void
+    {
+        $enquiry = Enquiries::find($id);
+        if (!$enquiry) {
+            $this->notFound();
+            return;
+        }
+
+        if (is_post()) {
+            csrf_check();
+            $action = post('action');
+            if ($action === 'status') {
+                Enquiries::setStatus($id, post('status'));
+                audit('enquiry.status', 'enquiries', $id, post('status'));
+                flash('Status updated.');
+            }
+            if ($action === 'notes') {
+                Enquiries::setAdminNotes($id, post('admin_notes'));
+                audit('enquiry.notes', 'enquiries', $id);
+                flash('Notes saved.');
+            }
+            if ($action === 'release') {
+                $party = json_decode($enquiry['party_json'] ?: '{}', true) ?: [];
+                $seats = \App\Support\Money::partySize($party);
+                if ($seats > 0 && $enquiry['package_date_id']) {
+                    Packages::releaseSeats((int)$enquiry['package_date_id'], $seats);
+                    Enquiries::setStatus($id, 'lost');
+                    audit('enquiry.release_seats', 'enquiries', $id, (string)$seats);
+                    flash('Seats released back into circulation.');
+                }
+            }
+            if ($action === 'delete') {
+                $party = json_decode($enquiry['party_json'] ?: '{}', true) ?: [];
+                $seats = \App\Support\Money::partySize($party);
+                if ($seats > 0 && $enquiry['package_date_id'] && $enquiry['status'] === 'new') {
+                    Packages::releaseSeats((int)$enquiry['package_date_id'], $seats);
+                }
+                q('DELETE FROM enquiries WHERE id = ?', [$id]);
+                audit('enquiry.delete', 'enquiries', $id, $enquiry['reference']);
+                flash('Enquiry deleted.');
+                redirect('/admin/enquiries');
+            }
+            redirect('/admin/enquiry/' . $id);
+        }
+
+        View::admin('enquiry', [
+            'pageTitle' => 'Enquiry ' . $enquiry['reference'],
+            'user' => $user,
+            'enquiry' => $enquiry,
+            'party' => json_decode($enquiry['party_json'] ?: '{}', true) ?: [],
+            'date' => $enquiry['package_date_id'] ? Packages::date((int)$enquiry['package_date_id']) : null,
+        ]);
+    }
+
+    private function exportCsv(): void
+    {
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="enquiries-' . gmdate('Y-m-d') . '.csv"');
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['Reference', 'Type', 'Status', 'Name', 'Phone', 'Email', 'Notes',
+            'Package', 'Departure', 'Party', 'Tier', 'Room', 'Payment', 'SAR', 'LKR', 'Received']);
+        foreach (Enquiries::exportRows() as $row) {
+            fputcsv($out, [
+                $row['reference'], $row['kind'], $row['status'], $row['name'], $row['phone'], $row['email'],
+                $row['notes'], $row['package'], $row['depart_date'], $row['party_json'], $row['tier'],
+                $row['room'], $row['payment'], $row['total_sar'], $row['total_lkr'], $row['created_at'],
+            ]);
+        }
+        fclose($out);
+        exit;
+    }
+
+    // --------------------------------------------------------------- content
+
+    private function content(array $user, string $section): void
+    {
+        if (is_post()) {
+            csrf_check();
+            $this->saveContentSection(post('section', $section));
+            redirect('/admin/content' . ($section !== '' ? '/' . $section : ''));
+        }
+
+        View::admin('content', [
+            'pageTitle' => 'Content',
+            'user' => $user,
+            'section' => $section,
+            'pages' => Content::pages(),
+            'faqs' => Content::faqs(false),
+            'benefits' => Content::benefits(),
+            'credentials' => Content::credentials(),
+            'reasons' => Content::reasons(),
+            'howSteps' => Content::howSteps(),
+            'reviews' => Content::reviews(false),
+            'policySections' => rows('SELECT * FROM policy_sections ORDER BY policy, sort_order'),
+        ]);
+    }
+
+    private function saveContentSection(string $section): void
+    {
+        $action = post('row_action');
+        $id = int_post('id');
+
+        // ---- pages
+        if ($section === 'pages') {
+            if ($action === 'save') {
+                q(
+                    'UPDATE pages SET title=?, intro=?, meta_title=?, meta_description=?, is_published=?, updated_at=? WHERE id=?',
+                    [post('title'), post('intro'), post('meta_title'), post('meta_description'),
+                     post('is_published') === '1' ? 1 : 0, now(), $id]
+                );
+                audit('page.update', 'pages', $id, post('title'));
+                flash('Page saved.');
+            }
+            return;
+        }
+
+        // ---- faqs
+        if ($section === 'faqs') {
+            if ($action === 'save') {
+                q('UPDATE faqs SET question=?, answer=?, show_on_home=?, is_published=?, sort_order=? WHERE id=?',
+                  [post('question'), post('answer'), post('show_on_home') === '1' ? 1 : 0,
+                   post('is_published') === '1' ? 1 : 0, int_post('sort_order'), $id]);
+                audit('faq.update', 'faqs', $id);
+                flash('FAQ saved.');
+            }
+            if ($action === 'create') {
+                q('INSERT INTO faqs (question, answer, show_on_home, is_published, sort_order) VALUES (?,?,0,1,?)',
+                  [post('question'), post('answer'), int_post('sort_order', 99)]);
+                audit('faq.create', 'faqs', (int)db()->lastInsertId());
+                flash('FAQ added.');
+            }
+            if ($action === 'delete') {
+                q('DELETE FROM faqs WHERE id = ?', [$id]);
+                audit('faq.delete', 'faqs', $id);
+                flash('FAQ deleted.');
+            }
+            return;
+        }
+
+        // ---- benefits
+        if ($section === 'benefits') {
+            if ($action === 'save') {
+                q('UPDATE benefits SET icon=?, title=?, body=?, sort_order=? WHERE id=?',
+                  [post('icon'), post('title'), post('body'), int_post('sort_order'), $id]);
+                audit('benefit.update', 'benefits', $id);
+                flash('Saved.');
+            }
+            if ($action === 'create') {
+                q('INSERT INTO benefits (icon, title, body, sort_order) VALUES (?,?,?,?)',
+                  [post('icon', 'BadgeCheck'), post('title'), post('body'), int_post('sort_order', 99)]);
+                flash('Added.');
+            }
+            if ($action === 'delete') {
+                q('DELETE FROM benefits WHERE id = ?', [$id]);
+                flash('Deleted.');
+            }
+            return;
+        }
+
+        // ---- reviews
+        if ($section === 'reviews') {
+            if ($action === 'save') {
+                q('UPDATE reviews SET author=?, location=?, quote=?, stars=?, is_published=?, sort_order=? WHERE id=?',
+                  [post('author'), post('location'), post('quote'), max(1, min(5, int_post('stars', 5))),
+                   post('is_published') === '1' ? 1 : 0, int_post('sort_order'), $id]);
+                flash('Review saved.');
+            }
+            if ($action === 'create') {
+                q('INSERT INTO reviews (author, location, quote, stars, is_published, sort_order) VALUES (?,?,?,?,1,?)',
+                  [post('author'), post('location'), post('quote'), 5, int_post('sort_order', 99)]);
+                flash('Review added.');
+            }
+            if ($action === 'delete') {
+                q('DELETE FROM reviews WHERE id = ?', [$id]);
+                flash('Review deleted.');
+            }
+            return;
+        }
+
+        // ---- policies
+        if ($section === 'policies') {
+            if ($action === 'save') {
+                q('UPDATE policy_sections SET title=?, body=?, sort_order=? WHERE id=?',
+                  [post('title'), post('body'), int_post('sort_order'), $id]);
+                flash('Section saved.');
+            }
+            if ($action === 'create') {
+                q('INSERT INTO policy_sections (policy, title, body, sort_order) VALUES (?,?,?,?)',
+                  [post('policy', 'terms'), post('title'), post('body'), int_post('sort_order', 99)]);
+                flash('Section added.');
+            }
+            if ($action === 'delete') {
+                q('DELETE FROM policy_sections WHERE id = ?', [$id]);
+                flash('Section deleted.');
+            }
+        }
+    }
+
+    // -------------------------------------------------------------- settings
+
+    private function settings(array $user): void
+    {
+        if (is_post()) {
+            csrf_check();
+            $saved = 0;
+            foreach ($_POST as $key => $value) {
+                if (!str_starts_with($key, 'set_') || !is_string($value)) {
+                    continue;
+                }
+                $settingKey = substr($key, 4);
+                q('UPDATE settings SET value = ? WHERE `key` = ?', [$value, $settingKey]);
+                $saved++;
+            }
+            Settings::forget();
+            audit('settings.update', 'settings', null, $saved . ' values');
+            flash($saved . ' setting(s) saved.');
+            redirect('/admin/settings');
+        }
+
+        View::admin('settings', [
+            'pageTitle' => 'Site settings',
+            'user' => $user,
+            'grouped' => Settings::grouped(),
+        ]);
+    }
+
+    // ----------------------------------------------------------------- media
+
+    private function media(array $user): void
+    {
+        if (is_post()) {
+            csrf_check();
+            $action = post('action');
+
+            if ($action === 'upload') {
+                $result = $this->handleUpload();
+                if ($result['ok']) {
+                    flash('Photo uploaded.');
+                    audit('media.upload', 'media', $result['id'], $result['slug']);
+                } else {
+                    flash($result['error'], 'error');
+                }
+            }
+            if ($action === 'save') {
+                q('UPDATE media SET alt=?, caption=?, category=?, thumb_path=?, sort_order=? WHERE id=?',
+                  [post('alt'), post('caption'), post('category'), post('thumb_path'),
+                   int_post('sort_order'), int_post('id')]);
+                Media::forget();
+                flash('Photo saved.');
+            }
+            if ($action === 'delete') {
+                $row = row('SELECT * FROM media WHERE id = ?', [int_post('id')]);
+                if ($row && str_starts_with($row['file_path'], 'uploads/')) {
+                    @unlink(nah_path('public/' . $row['file_path']));
+                }
+                q('DELETE FROM media WHERE id = ?', [int_post('id')]);
+                Media::forget();
+                flash('Photo removed.');
+            }
+            redirect('/admin/media');
+        }
+
+        View::admin('media', [
+            'pageTitle' => 'Photos',
+            'user' => $user,
+            'media' => rows('SELECT * FROM media ORDER BY sort_order, id'),
+            'categories' => Content::galleryCategories(),
+            'uploadMax' => (string)ini_get('upload_max_filesize'),
+        ]);
+    }
+
+    /** @return array{ok:bool, id?:int, slug?:string, error?:string} */
+    private function handleUpload(): array
+    {
+        if (empty($_FILES['photo']) || ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return ['ok' => false, 'error' => 'No file arrived. Check the upload limit (' . ini_get('upload_max_filesize') . ').'];
+        }
+
+        $file = $_FILES['photo'];
+        $max = (int)(config('upload_max_bytes') ?: 4194304);
+        if ($file['size'] > $max) {
+            return ['ok' => false, 'error' => 'That image is larger than ' . round($max / 1048576) . ' MB.'];
+        }
+
+        // Validate by CONTENT, never by the filename or the client's MIME type.
+        $info = @getimagesize($file['tmp_name']);
+        if ($info === false) {
+            return ['ok' => false, 'error' => 'That file is not a readable image.'];
+        }
+        [$width, $height] = $info;
+        $allowed = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+        if (!isset($allowed[$info[2]])) {
+            return ['ok' => false, 'error' => 'Use a JPEG, PNG or WebP image.'];
+        }
+
+        $slug = $this->slugify(post('slug') !== '' ? post('slug') : pathinfo($file['name'], PATHINFO_FILENAME));
+        $base = $slug;
+        $n = 2;
+        while (scalar('SELECT COUNT(*) FROM media WHERE slug = ?', [$slug], 0) > 0) {
+            $slug = $base . '-' . $n++;
+        }
+
+        $dir = nah_path('public/uploads');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        $filename = $slug . '.' . $allowed[$info[2]];
+        $target = $dir . '/' . $filename;
+
+        if (!move_uploaded_file($file['tmp_name'], $target)) {
+            return ['ok' => false, 'error' => 'Could not save the file. Check that uploads/ is writable.'];
+        }
+
+        // Downscale large photos when GD is available. Never fatal.
+        $thumbPath = '';
+        if (function_exists('imagecreatetruecolor')) {
+            [$width, $height] = $this->resize($target, $info[2], 1600);
+            $thumbName = $slug . '-sm.' . $allowed[$info[2]];
+            if ($this->resize($target, $info[2], 600, nah_path('public/uploads/' . $thumbName))) {
+                $thumbPath = 'uploads/' . $thumbName;
+            }
+        }
+
+        q(
+            'INSERT INTO media (slug, file_path, thumb_path, alt, category, caption, width, height, bytes, sort_order, created_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            [
+                $slug, 'uploads/' . $filename, $thumbPath,
+                post('alt'), post('category', 'Makkah'), post('caption'),
+                $width, $height, (int)$file['size'],
+                (int)scalar('SELECT COALESCE(MAX(sort_order),0) + 1 FROM media', [], 1),
+                now(),
+            ]
+        );
+        Media::forget();
+
+        return ['ok' => true, 'id' => (int)db()->lastInsertId(), 'slug' => $slug];
+    }
+
+    /** Resize a file in place (or to $to). Returns [w,h]. */
+    private function resize(string $path, int $type, int $maxEdge, ?string $to = null): array|false
+    {
+        $image = match ($type) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
+            IMAGETYPE_PNG  => @imagecreatefrompng($path),
+            IMAGETYPE_WEBP => @imagecreatefromwebp($path),
+            default        => false,
+        };
+        if (!$image) {
+            return false;
+        }
+        $width = imagesx($image);
+        $height = imagesy($image);
+        if ($width <= $maxEdge) {
+            imagedestroy($image);
+            return [$width, $height];
+        }
+        $ratio = $maxEdge / $width;
+        $newW = $maxEdge;
+        $newH = (int)round($height * $ratio);
+        $canvas = imagecreatetruecolor($newW, $newH);
+        imagecopyresampled($canvas, $image, 0, 0, 0, 0, $newW, $newH, $width, $height);
+
+        $target = $to ?? $path;
+        match ($type) {
+            IMAGETYPE_JPEG => imagejpeg($canvas, $target, 86),
+            IMAGETYPE_PNG  => imagepng($canvas, $target, 7),
+            IMAGETYPE_WEBP => imagewebp($canvas, $target, 86),
+            default        => null,
+        };
+        imagedestroy($image);
+        imagedestroy($canvas);
+        return [$newW, $newH];
+    }
+
+    // ----------------------------------------------------------------- users
+
+    private function users(array $user): void
+    {
+        if (is_post()) {
+            csrf_check();
+            $action = post('action');
+            try {
+                if ($action === 'create') {
+                    $id = Users::create(post('email'), (string)($_POST['password'] ?? ''), post('name'), post('role', 'admin'));
+                    audit('user.create', 'users', $id, post('email'));
+                    flash('Account created.');
+                }
+                if ($action === 'password') {
+                    Users::changePassword(int_post('id'), (string)($_POST['password'] ?? ''));
+                    audit('user.password', 'users', int_post('id'));
+                    flash('Password changed.');
+                }
+                if ($action === 'toggle') {
+                    q('UPDATE users SET is_active = 1 - is_active WHERE id = ? AND id <> ?', [int_post('id'), $user['id']]);
+                    flash('Account updated.');
+                }
+            } catch (\InvalidArgumentException $e) {
+                flash($e->getMessage(), 'error');
+            }
+            redirect('/admin/users');
+        }
+
+        View::admin('users', [
+            'pageTitle' => 'Staff accounts',
+            'user' => $user,
+            'users' => Users::all(),
+        ]);
+    }
+
+    // ----------------------------------------------------------------- audit
+
+    private function audit(array $user): void
+    {
+        View::admin('audit', [
+            'pageTitle' => 'Activity log',
+            'user' => $user,
+            'entries' => rows(
+                'SELECT a.*, u.email FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
+                  ORDER BY a.created_at DESC, a.id DESC LIMIT 200'
+            ),
+        ]);
+    }
+
+    private function notFound(): void
+    {
+        http_response_code(404);
+        View::admin('not-found', ['pageTitle' => 'Not found', 'user' => Users::current()]);
+    }
+
+    private function slugify(string $value): string
+    {
+        $value = strtolower(trim($value));
+        $value = preg_replace('/[^a-z0-9]+/', '-', $value) ?? '';
+        return trim($value, '-') ?: 'item';
+    }
+}

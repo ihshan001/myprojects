@@ -68,6 +68,13 @@ final class Site
             'canonical' => url('packages' . ($type !== '' ? '?type=' . $type : '')),
             'packages' => $decorated,
             'type' => $type,
+            // Counts for the type tabs, so "Umrah (4)" is true rather than guessed.
+            'counts' => [
+                'All' => count(Packages::all()),
+                'Umrah' => count(Packages::byType('Umrah')),
+                'Hajj' => count(Packages::byType('Hajj')),
+            ],
+            'types' => ['All', 'Umrah', 'Hajj'],
         ]);
     }
 
@@ -83,7 +90,7 @@ final class Site
 
         View::page('pages/package', [
             'title' => $package['name'] . ' — ' . Money::sarAsLkr((int)$package['price_sar']),
-            'description' => mb_substr($package['description'], 0, 155),
+            'description' => excerpt($package['description'], 155),
             'canonical' => url('package/' . $package['slug']),
             'ogImage' => Media::url($package['cover_image']),
             'package' => $package,
@@ -99,11 +106,23 @@ final class Site
 
     public function departures(): void
     {
+        $type = $_GET['type'] ?? '';
+        $type = in_array($type, ['Umrah', 'Hajj'], true) ? $type : 'All';
+
+        $rows = Packages::allUpcoming(60);
+        if ($type !== 'All') {
+            $rows = array_values(array_filter(
+                $rows,
+                fn(array $row): bool => ($row['trip_type'] ?? '') === $type
+            ));
+        }
+
         View::page('pages/departures', [
-            'title' => 'Group Departures',
+            'title' => $type === 'All' ? 'Group Departures' : $type . ' Group Departures',
             'description' => 'Upcoming group departures to Makkah and Madinah, with the number of places remaining.',
-            'canonical' => url('departures'),
-            'departures' => Packages::allUpcoming(40),
+            'canonical' => url('departures' . ($type !== 'All' ? '?type=' . $type : '')),
+            'departures' => $rows,
+            'type' => $type,
         ]);
     }
 
@@ -118,17 +137,26 @@ final class Site
             return;
         }
 
+        $dates = Packages::departures((int)$package['id'], false);
+
         View::page('pages/booking', [
             'title' => 'Book ' . $package['name'],
             'description' => 'Request seats on ' . $package['name'] . '. No payment is taken online.',
             'package' => $package,
             'packages' => $packages,
-            'dates' => Packages::departures((int)$package['id'], false),
+            'dates' => $dates,
             'tiers' => Packages::tiers(),
             'rooms' => Packages::rooms(),
             'payments' => Packages::payments(),
             'ageGroups' => Packages::ageGroups(),
+            // The first open departure is preselected; the rate is read from
+            // settings so the live estimate matches the server's arithmetic.
+            'selectedDate' => (string)($dates[0]['id'] ?? ''),
+            'rate' => (int)setting('rate_lkr', '92'),
+            'old' => $_SESSION['form_old'] ?? [],
+            'errors' => $_SESSION['form_errors'] ?? [],
         ]);
+        unset($_SESSION['form_old'], $_SESSION['form_errors']);
     }
 
     /** POST target for every public form. */
@@ -256,7 +284,7 @@ final class Site
 
         View::page('pages/' . $slug, [
             'title' => ($pageMeta['meta_title'] ?: $pageMeta['title']) . ' — ' . setting('company_name'),
-            'description' => $pageMeta['meta_description'] ?: mb_substr($pageMeta['intro'], 0, 155),
+            'description' => $pageMeta['meta_description'] ?: excerpt($pageMeta['intro'], 155),
             'canonical' => url($slug),
             'pageMeta' => $pageMeta,
             'benefits' => Content::benefits(),
@@ -290,7 +318,12 @@ final class Site
                 : 'A question about visas, hotels or a group booking? Write to us.',
             'canonical' => url($kind === 'custom' ? 'customize' : 'contact'),
             'kind' => $kind,
+            // Errors and values survive a failed POST so the visitor does not
+            // retype the form; they are read and cleared here.
+            'error' => (string)($_SESSION['form_error'] ?? ''),
+            'old' => $_SESSION['form_old'] ?? [],
         ]);
+        unset($_SESSION['form_error'], $_SESSION['form_old']);
     }
 
     public function menu(): void

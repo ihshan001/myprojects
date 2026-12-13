@@ -1,0 +1,29 @@
+#!/bin/bash
+# Every test that has to pass before a commit.
+set -o pipefail
+fail=0
+run() {
+  local name="$1"; shift
+  printf '\n\033[1m%s\033[0m\n' "$name"
+  if "$@" 2>&1 | grep -aE "PASS|FAIL|error|Error" | head -20; then :; fi
+  if ! "$@" >/dev/null 2>&1; then fail=1; printf '  \033[31mSUITE FAILED\033[0m\n'; fi
+}
+
+run "PHP · pricing and seat claims" node tools/php-run.cjs site/tests/pricing.php --seed
+run "PHP · booking flow"            node tools/php-run.cjs site/tests/booking.php --seed
+run "PHP · public routes"           node tools/php-run.cjs site/tests/routes.php --seed
+run "PHP · admin"                   node tools/php-run.cjs site/tests/admin.php --seed
+run "PHP · clean install"           node tools/php-run.cjs site/tests/install.php --sqlite
+
+printf '\n\033[1mPHP · view guards\033[0m\n'
+node tools/classcheck.mjs || fail=1
+node tools/keycheck.mjs || fail=1
+
+printf '\n\033[1mJS · design tokens\033[0m\n'
+node preview/tokencheck.mjs 2>&1 | tail -2 || fail=1
+
+printf '\n\033[1mJS · app tests\033[0m\n'
+npm test 2>&1 | tail -3 || fail=1
+
+if [ $fail -eq 0 ]; then printf '\n\033[32mAll suites passed\033[0m\n'; else printf '\n\033[31mSomething failed\033[0m\n'; fi
+exit $fail

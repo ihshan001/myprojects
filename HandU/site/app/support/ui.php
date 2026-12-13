@@ -63,8 +63,14 @@ function iconButton(string $name, string $label, array $options = []): string
     $inner = icon($name, $size);
 
     if ($href !== null) {
+        $attrs = '';
+        foreach (['target', 'rel'] as $key) {
+            if (isset($options[$key])) {
+                $attrs .= ' ' . $key . '="' . e((string)$options[$key]) . '"';
+            }
+        }
         return '<a class="' . e($classes) . '" aria-label="' . e($label) . '" title="' . e($label)
-            . '" href="' . e($href) . '">' . $inner . '</a>';
+            . '" href="' . e($href) . '"' . $attrs . '>' . $inner . '</a>';
     }
     return '<button type="button" class="' . e($classes) . '" aria-label="' . e($label)
         . '" title="' . e($label) . '">' . $inner . '</button>';

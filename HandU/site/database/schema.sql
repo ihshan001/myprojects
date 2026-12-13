@@ -329,3 +329,6 @@ CREATE TABLE schema_meta (
 
 INSERT INTO schema_meta (`key`, value) VALUES ('version', '1');
 INSERT INTO schema_meta (`key`, value) VALUES ('installed_at', '');
+-- Filled in by the installer if the sample data fails to load, so the state is
+-- visible in phpMyAdmin rather than only in a log nobody reads.
+INSERT INTO schema_meta (`key`, value) VALUES ('seed_error', '');

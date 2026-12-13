@@ -43,7 +43,15 @@ try {
         return;
     }
 
-    // Admin area.
+    // Admin area. Login and logout are handled before the guard.
+    if ($path === 'admin/login') {
+        (new Auth())->login();
+        return;
+    }
+    if ($path === 'admin/logout') {
+        (new Auth())->logout();
+        return;
+    }
     if (str_starts_with($path, 'admin')) {
         (new Admin())->handle($path);
         return;

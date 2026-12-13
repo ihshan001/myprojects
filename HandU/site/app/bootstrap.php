@@ -86,7 +86,15 @@ function config(string $key, mixed $default = null): mixed
 
 // ---------------------------------------------------------------- database
 
-function db(): PDO
+/**
+ * The shared PDO handle.
+ *
+ * Normally a failure here ends the request with a neutral 503, because a public
+ * page has nothing useful to say about a broken database. The installer is the
+ * exception: it needs to *report* the failure, so it asks for a handle with
+ * $throw = true and catches the PDOException itself.
+ */
+function db(bool $throw = false): PDO
 {
     static $pdo = null;
     if ($pdo instanceof PDO) {
@@ -127,7 +135,7 @@ function db(): PDO
     } catch (PDOException $e) {
         // A database error must never leak credentials into the page.
         error_log('DB connection failed: ' . $e->getMessage());
-        if (!empty($config['debug'])) {
+        if ($throw || !empty($config['debug'])) {
             throw $e;
         }
         http_response_code(503);

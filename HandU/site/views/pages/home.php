@@ -78,7 +78,7 @@ $nextDeparture = $nextDeparture ?? $trip;
             <?= icon('ArrowRight', 11) ?><span>Makkah</span>
             <em><?= (int)$nextDeparture['days'] ?> nights · <?= (int)$nextDeparture['stars'] ?>★</em>
           </p>
-          <div class="h-count" data-countdown="<?= e((string)strtotime($nextDeparture['depart_date'] . ' 09:00:00 +03:00')) ?>" role="timer" aria-label="Time until departure">
+          <div class="h-count" data-countdown="<?= e((string)(strtotime($nextDeparture['depart_date'] . ' 09:00:00 +03:00') * 1000)) ?>" role="timer" aria-label="Time until departure">
             <div><b>--</b><span>Days</span></div>
             <div><b>--</b><span>Hours</span></div>
             <div><b>--</b><span>Mins</span></div>

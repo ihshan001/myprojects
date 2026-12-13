@@ -5,6 +5,33 @@
 
 declare(strict_types=1);
 
+/**
+ * Cut text to a length without depending on mbstring.
+ *
+ * mb_substr is not guaranteed on shared hosts, so this falls back to a
+ * word-boundary trim. Meta descriptions are the main caller and they read
+ * worse mid-word anyway.
+ */
+function excerpt(string $text, int $length = 155): string
+{
+    $text = trim(preg_replace('/\s+/', ' ', $text) ?? $text);
+    if ($text === '') {
+        return '';
+    }
+    if (function_exists('mb_substr')) {
+        return mb_strlen($text) <= $length ? $text : rtrim(mb_substr($text, 0, $length - 1)) . '…';
+    }
+    if (strlen($text) <= $length) {
+        return $text;
+    }
+    $cut = substr($text, 0, $length - 1);
+    $space = strrpos($cut, ' ');
+    if ($space !== false && $space > $length * 0.6) {
+        $cut = substr($cut, 0, $space);
+    }
+    return rtrim($cut, " ,.;:") . '…';
+}
+
 /** Escape for HTML text and attribute contexts. */
 function e(?string $value): string
 {
