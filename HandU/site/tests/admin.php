@@ -144,6 +144,19 @@ check('  seats reduced', (int)App\Data\Packages::date($newDateId)['seats_left'] 
 $entries = (int)scalar('SELECT COUNT(*) FROM audit_log', [], 0);
 check('audit log has entries', $entries > 0, $entries . ' entries');
 
+// The about page is editable end to end: copy, stats and photo all come from
+// settings, so a change in the admin must show on the public page.
+q('UPDATE settings SET value = ? WHERE `key` = ?', ['Our own words about the office.', 'about_lede']);
+App\Support\Settings::forget();
+ob_start(); (new App\Http\Site())->page('about'); $about = ob_get_clean();
+check('about copy edits appear', str_contains($about, 'Our own words about the office.'));
+
+// Gallery headings come from its page row, not the template.
+q('UPDATE pages SET intro = ? WHERE slug = ?', ['Photographs from the last three groups.', 'gallery']);
+App\Support\Settings::forget();
+ob_start(); (new App\Http\Site())->gallery(); $gal = ob_get_clean();
+check('gallery intro edits appear', str_contains($gal, 'Photographs from the last three groups.'));
+
 // Settings change the rate and every price follows.
 q('UPDATE settings SET value = ? WHERE `key` = ?', ['100', 'rate_lkr']);
 App\Support\Settings::forget();

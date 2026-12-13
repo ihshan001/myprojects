@@ -83,16 +83,35 @@ check('  consent block present', str_contains($book, 'class="consent"'));
 check('  estimate box present', str_contains($book, 'data-estimate'));
 check('  live script loaded', str_contains($book, 'assets/booking.js'));
 
-// Content pages.
+// Content pages. Assert what a reader sees, not how many bytes it took: the
+// phone layout is legitimately smaller than the desktop one.
 $_GET = [];
-foreach (['about', 'why-us', 'faqs'] as $slug) {
-    ob_start(); $site->page($slug); $html = ob_get_clean();
-    check($slug . ' renders', strlen($html) > 5000, strlen($html) . ' bytes');
-}
+ob_start(); $site->page('about'); $html = ob_get_clean();
+check('about renders', str_contains($html, 'About Nur Al-Haram'));
+check('  opening paragraph present', str_contains($html, 'meaningful Hajj or Umrah journey'));
+// The lede is seeded as a fragment that follows "At <company>,", so it has to
+// start with a subject or the sentence reads "At X, helps you plan...".
+check('  opening sentence reads correctly', str_contains($html, 'At ' . setting('company_name') . ', we '));
+check('  photograph present', substr_count($html, '<img') >= 1);
+check('  no empty paragraphs', !str_contains($html, '<p></p>'));
+
+ob_start(); $site->page('why-us'); $html = ob_get_clean();
+check('why-us renders', str_contains($html, 'Why Choose Us'));
+check('  benefit cards present', substr_count($html, 'benefit-card') === 5);
+
+ob_start(); $site->page('faqs'); $html = ob_get_clean();
+check('faqs renders', str_contains($html, 'Frequently Asked Questions'));
+check('  questions present', substr_count($html, '<details') >= 6, substr_count($html, '<details') . ' questions');
+
+// The contact details page, then the form it links to.
+ob_start(); $site->page('contact'); $contactPage = ob_get_clean();
+check('contact details render', str_contains($contactPage, 'Chat on WhatsApp'));
+check('  office hours from settings', str_contains($contactPage, setting('hours')));
+check('  links to the form', str_contains($contactPage, url('message')));
 
 ob_start(); $site->enquiry('contact'); $contact = ob_get_clean();
-check('contact renders', str_contains($contact, 'Send Message'));
-check('  office hours from settings', str_contains($contact, 'Sat'));
+check('message form renders', str_contains($contact, 'Send Message'));
+check('  office hours from settings on the form', str_contains($contact, 'Sat'));
 
 ob_start(); $site->enquiry('custom'); $custom = ob_get_clean();
 check('custom trip renders', str_contains($custom, 'Customize Your Trip'));

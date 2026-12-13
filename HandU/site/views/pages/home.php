@@ -21,7 +21,7 @@ $since = setting('since', '2011');
 $nextDeparture = $nextDeparture ?? $trip;
 ?>
 <div class="screen screen-scroll h-home">
-  <h1 class="sr-only"><?= e($company) ?> Hajj &amp; Umrah journeys</h1>
+  <h1 class="sr-only"><?= e($company) ?> <?= e(setting('screen_title', 'Hajj & Umrah journeys')) ?></h1>
 
   <header class="h-top">
     <button type="button" class="h-burger" aria-label="Open navigation" data-nav="/menu">

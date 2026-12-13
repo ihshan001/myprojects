@@ -316,7 +316,7 @@ final class Site
             'description' => $kind === 'custom'
                 ? 'Tell us your dates, group and preferences and we will design the journey around you.'
                 : 'A question about visas, hotels or a group booking? Write to us.',
-            'canonical' => url($kind === 'custom' ? 'customize' : 'contact'),
+            'canonical' => url($kind === 'custom' ? 'customize' : 'message'),
             'kind' => $kind,
             // Errors and values survive a failed POST so the visitor does not
             // retype the form; they are read and cleared here.
@@ -349,6 +349,7 @@ final class Site
             'category' => $category,
             'categories' => $categories,
             'items' => Content::gallery($category),
+            'pageMeta' => Content::page('gallery') ?? [],
         ]);
     }
 

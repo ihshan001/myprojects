@@ -18,6 +18,7 @@ run "PHP · clean install"           node tools/php-run.cjs site/tests/install.p
 printf '\n\033[1mPHP · view guards\033[0m\n'
 node tools/classcheck.mjs || fail=1
 node tools/keycheck.mjs || fail=1
+node tools/copycheck.mjs || fail=1
 
 printf '\n\033[1mJS · design tokens\033[0m\n'
 node preview/tokencheck.mjs 2>&1 | tail -2 || fail=1

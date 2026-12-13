@@ -98,7 +98,12 @@ try {
         'menu'                    => $site->menu(),
         'gallery'                 => $site->gallery(),
         'about', 'why-us', 'faqs' => $site->page($path),
-        'contact'                 => $method === 'GET' ? $site->enquiry('contact') : $site->notFound(),
+        // /contact is the contact details page; /message carries the form. A
+        // ?form=1 on /contact opens the form the button links to.
+        'contact'                 => $method === 'GET'
+            ? (get('form') ? $site->enquiry('contact') : $site->page('contact'))
+            : $site->notFound(),
+        'message'                 => $method === 'GET' ? $site->enquiry('contact') : $site->notFound(),
         'customize'               => $method === 'GET' ? $site->enquiry('custom') : $site->notFound(),
         'terms', 'privacy'        => $site->policy($path),
         'design'                  => $site->page('why-us'),

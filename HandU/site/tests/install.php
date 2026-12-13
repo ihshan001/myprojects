@@ -73,7 +73,7 @@ check('schema has 24 tables', (int)scalar("SELECT COUNT(*) FROM sqlite_master WH
 
 $expected = [
     'packages' => 7, 'package_dates' => 18, 'package_includes' => 28,
-    'tiers' => 3, 'settings' => 62, 'pages' => 9, 'media' => 16,
+    'tiers' => 3, 'settings' => 77, 'pages' => 9, 'media' => 16,
     'faqs' => 8, 'benefits' => 5, 'reviews' => 4, 'policy_sections' => 12,
     'package_hotels' => 14, 'users' => 1,
 ];
