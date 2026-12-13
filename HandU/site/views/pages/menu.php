@@ -6,6 +6,7 @@ $links = [
   ['Gallery', 'gallery', 'Images'], ['FAQs', 'faqs', 'CircleHelp'], ['Contact Us', 'contact', 'Phone'],
 ];
 ?>
+<div class="screen">
 <div class="menu-screen">
   <section>
     <h1 class="sr-only">Navigation</h1>
@@ -31,4 +32,5 @@ $links = [
       <a class="icon-btn icon-btn-4" href="<?= e(phoneUrl()) ?>" aria-label="Call us"><?= icon('Phone', 21) ?></a>
     </div>
   </section>
+</div>
 </div>

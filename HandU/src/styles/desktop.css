@@ -196,8 +196,31 @@
   .detail-photo { height: min(430px, 52cqh); }
   .trip-rows, .group-note { max-width: none; }
 
-  /* Departures and the other lists read as rows in a table-like rhythm. */
-  .departures { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  /* Departures: the next group stands beside the reasons for travelling in one,
+     and the list of every departure spans the width underneath. The page is
+     placed with one named area per block, because the scroll container and the
+     list inside it share a class and so cannot be told apart by position. */
+  .screen-scroll.departures {
+    display: grid; align-items: start;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-areas:
+      'lead  why-title'
+      'lead  why'
+      'list-title list-title'
+      'list  list'
+      'more  more';
+    column-gap: 36px;
+  }
+  .screen-scroll.departures > .group-lead { grid-area: lead; margin: 0; }
+  .screen-scroll.departures > .group-head:nth-of-type(1) { grid-area: why-title; margin: 4px 0 0; }
+  .screen-scroll.departures > .group-why { grid-area: why; margin-top: 18px; }
+  .screen-scroll.departures > .group-head:nth-of-type(2) { grid-area: list-title; margin: 36px 0 0; }
+  .screen-scroll.departures > .departures { grid-area: list; margin-top: 14px; }
+  .screen-scroll.departures > .empty-state { grid-area: list; margin-top: 14px; }
+  .screen-scroll.departures > .mt-5 { grid-area: more; justify-self: start; min-width: 300px; margin-top: 22px; }
+
+  .departures { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .departure-row { min-height: 96px; }
 
   /* ---- information pages ------------------------------------------------ */
 
