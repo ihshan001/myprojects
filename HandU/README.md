@@ -93,6 +93,32 @@ Icon buttons (`.icon-btn-1` to `-4`), panels (`.surface-1` to `-3`), badges, ico
 
 Below 960 px, or in portrait, the stage fills the window (`--frame-width: 100vw`, `--frame-height: 100dvh`). From 600 px up it becomes the centred rounded frame from the references, capped at `462 px` wide and `100dvh - 32px` tall. `#app` is a size container, so the stage type scales with `cqw`/`cqh` tokens in `src/styles/system.css` and stays legible from a small phone to the framed view. `src/styles/site.css` never applies there; add phone changes to the stage sheets, and desktop changes to `site.css` under its media query.
 
+## The same design on a desktop
+
+The PHP product ships the phone design and one wide-screen layer:
+`src/styles/desktop.css`, imported last and wrapped in
+`@media (min-width: 960px) and (orientation: landscape)`. Nothing in it restyles
+a component — the colours, type, radii and spacing scale are the phone sheets'.
+
+It exists because the stage is measured in artboard units: `--u` is one pixel of
+the 352-wide reference, calculated from the stage width. At 462 px that is right.
+Widen the frame to a desktop and the same multiplication makes the page four
+times too big — a 750 px hero and 114 px shortcut icons. The wide layer therefore
+
+- widens the frame to 1120 px but holds `--u` near its phone value, and restates
+  the handful of home-page sizes in pixels for a desktop type scale;
+- spends the extra width on arrangement: card grids instead of drifting
+  carousels, the photograph beside the about copy, the WhatsApp card beside the
+  other ways to contact the office, the next group beside the reasons for
+  travelling in one, one reading measure on the policy pages and the forms;
+- turns the pieces that were pinned to the window (the home bar, the chat
+  button, the toast) into children pinned to the frame, and gives the menu the
+  `.screen` wrapper the stage's flex column needs.
+
+The phone screenshots are unchanged by any of it: every rule is inside the wide
+query. When adding a screen, build it for the stage first; only add wide rules
+where a full-width phone layout reads badly across 1120 px.
+
 ## Requests & going live
 
 The website accepts **requests**, not immediate reservations. The server validates traveler counts, dates and selected options, recalculates the total and writes one private JSON file per request to `~/.local/share/handu/requests` by default. A successful write returns a reference such as `NAH-1A2B3C4D`. No public endpoint lists or reads these files. Set `HANDU_DATA_DIR` to a private, writable, persistent directory outside the site when deploying. Preview storage is temporary; use test data only.
