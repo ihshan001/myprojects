@@ -5,9 +5,9 @@ down to the 352-wide artboard the mobile design was drawn on.
 
 | File | What it is |
 | --- | --- |
-| `home-mobile-full.png` | The whole phone home page as one image, 390 × 3466. |
-| `home-mobile-sheet.png` | The same page as a two-column sheet (828 × 1757), easier to read. |
-| `home-frame-01.png` … `05` | The page in phone-height frames, in scroll order. Frame 05 is the last 90 px. |
+| `home-mobile-full.png` | The whole phone home page as one image, 390 × 3743. |
+| `home-mobile-sheet.png` | The same page as a two-column sheet (828 × 1896), easier to read. |
+| `home-frame-01.png` … `05` | The page in phone-height frames, in scroll order. Frame 01 is the whole arrival screen. |
 | `desk-home.png` | The desktop home page at 1440 × 900, unchanged by the phone redesign. |
 
 Order of the page, top to bottom: app bar → Kaaba photograph with headline, deck and pilgrim
@@ -32,8 +32,8 @@ freezes the countdown, then writes the frames. Stitch them with:
 ```sh
 cd preview
 convert $(ls home-frame-*.png | sort) -append home-mobile-full.png
-convert home-mobile-full.png -crop 390x1733+0+0 +repage col-a.png
-convert home-mobile-full.png -crop 390x1733+0+1733 +repage col-b.png
+convert home-mobile-full.png -crop 390x1872+0+0 +repage col-a.png
+convert home-mobile-full.png -crop 390x1871+0+1872 +repage col-b.png
 montage col-a.png col-b.png -tile 2x1 -geometry +12+12 -background '#e8e3d8' home-mobile-sheet.png
 rm col-a.png col-b.png
 ```
