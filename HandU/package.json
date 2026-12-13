@@ -11,7 +11,8 @@
     "build": "vite build",
     "start": "node server.js",
     "test": "node --test",
-    "check:motion": "node preview/motiontest.mjs"
+    "check:motion": "node preview/motiontest.mjs",
+    "check:coverage": "node preview/motioncoverage.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

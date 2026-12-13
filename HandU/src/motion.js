@@ -22,22 +22,6 @@ let scrollRoot
 let onScroll
 let frame
 
-// Elements reveal when they rise into the visible part of the stage. The check
-// uses geometry from the scrolling frame, because list content outside the frame
-// is still "intersecting" a detached observer root.
-const hidden = root => [...root.querySelectorAll('.reveal:not(.is-in), .reveal-group:not(.is-in)')]
-
-function checkpoint(root, scroll) {
-  const height = scroll.clientHeight
-  const top = scroll.getBoundingClientRect().top
-  for (const node of hidden(root)) {
-    // Tall groups reveal as soon as their top edge shows, so a section never
-    // looks empty while you scroll; single blocks wait until they are properly in.
-    const limit = node.classList.contains('reveal-group') ? height : height * 0.94
-    if (node.getBoundingClientRect().top - top < limit) node.classList.add('is-in')
-  }
-}
-
 // Curves and timings come from the theme file like every colour does. The Web
 // Animations API wants numbers, not var(), so the tokens are read once per
 // render and used as plain values — reading them inside a rAF loop would force
@@ -99,7 +83,17 @@ function settleScreen(root) {
 //
 // `observe` takes a scroller (the phone stage) or null (the desktop, which
 // scrolls the window), so both layouts share this one implementation.
-const revealSelector = '[data-reveal], .d-reveal, .reveal'
+// Which blocks move is a design decision, so it lives in the theme with the
+// colours and the distances: theme.css names the roles in --reveal-roles and
+// --reveal-groups, and this file reads that same list. One source of truth means
+// CSS and JS can never drift apart about what is animated.
+const themeList = name => (getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '')
+const roleList = () => themeList('--reveal-roles') || '.h-section'
+const groupList = () => themeList('--reveal-groups') || '[data-reveal-group], .reveal-group'
+const markedSelector = '[data-reveal], .d-reveal, .reveal'
+// Read on demand: a brand swap can change the catalogue at runtime, and the
+// selector must follow the theme rather than the value it had at load time.
+const revealSelectorNow = () => `${markedSelector}, :is(${roleList()})`
 
 function revealBlock(node, delay) {
   node.style.setProperty('--reveal-delay', `${delay}ms`)
@@ -121,16 +115,41 @@ function armReveal(root, scroll, desk = false) {
   if (desk) {
     root.querySelectorAll(deskBlocks).forEach(node => node.classList.add('d-reveal'))
   }
-  const nodes = [...root.querySelectorAll(revealSelector)]
-  if (!nodes.length) return () => {}
-  if (reduce()) { nodes.forEach(node => node.classList.add('is-in')); return () => {} }
+  // Blocks recognised by role behave exactly like hand-marked ones; tagging them
+  // keeps a single class contract for the rest of the engine and lets a page
+  // override any individual block by removing the role from the theme.
+  const nodes = [...root.querySelectorAll(markedSelector)]
+  for (const node of root.querySelectorAll(`:is(${roleList()})`)) {
+    if (node.closest('[data-reveal], .reveal, .d-reveal')) continue
+    node.classList.add('reveal')
+    nodes.push(node)
+  }
+  // A group's children arrive one after another. Only the group *itself* is
+  // kept out of the reveal list — filtering out everything it contains would
+  // silently drop a whole page's blocks from the engine, so its children stay
+  // in and inherit their delay from the group.
+  for (const group of root.querySelectorAll(groupList())) group.classList.add('reveal-group')
+  // The classes above are added in the same frame the first tick runs, so the
+  // browser would otherwise never paint the hidden resting state and every
+  // block would jump straight to visible. Reading a layout property here forces
+  // one style pass, which is what makes the fade actually animate.
+  if (nodes.length) void root.offsetHeight
+  // A group is a container, not a target: its children carry the choreography.
+  // But it may also appear in the role catalogue, and then it would otherwise be
+  // left holding a hidden resting state forever — so a group is always settled,
+  // whether or not it was named as a block.
+  for (const node of nodes) {
+    if (node.classList.contains('reveal-group')) node.classList.add('is-in')
+  }
+  const targets = nodes.filter(node => !node.classList.contains('reveal-group'))
+  if (!targets.length) return () => {}
 
   // A marked group reveals its own children one after another; anything else
   // is measured on its own.
   const delayFor = node => {
     const group = node.parentElement?.closest('[data-reveal-group], .reveal-group')
     if (!group) return 0
-    const kids = [...group.children].filter(kid => kid.matches(revealSelector))
+    const kids = [...group.children].filter(kid => kid.matches(revealSelectorNow()) || kid.classList.contains('reveal'))
     return Math.min(kids.indexOf(node), 4) * tokens.revealStagger
   }
 
@@ -138,25 +157,28 @@ function armReveal(root, scroll, desk = false) {
   // not wait for a scroll event that may never come.
   const tick = () => {
     const stage = scroll.getBoundingClientRect()
-    // Safety net: anything sitting inside the stage is made visible no matter
-    // what the measurement says. A resize, a lazy font or a late image can move
-    // a block between two scroll events, and a reader must never be shown an
-    // empty section because an event was missed.
-    for (const node of nodes) {
-      const box = node.getBoundingClientRect()
-      if (box.top < stage.bottom - 40 && box.bottom > stage.top + 40) {
-        if (!node.classList.contains('is-in')) revealBlock(node, 0)
-      }
-    }
     const limit = stage.height * .94
-    for (const node of nodes) {
+    for (const node of targets) {
       const box = node.getBoundingClientRect()
       const showing = node.classList.contains('is-in')
+      // Arriving is the primary rule, and it carries the stagger delay, so a
+      // block always fades in rather than appearing. The safety net below must
+      // not pre-empt it with a zero delay, or the reveal would look like a pop.
       const arrived = box.top - stage.top < limit && box.bottom > stage.top + 24
       // Fully clear of the stage in either direction, so it can replay later.
       const gone = box.bottom < stage.top - 40 || box.top > stage.bottom + 40
       if (arrived && !showing) revealBlock(node, delayFor(node))
       else if (gone && showing) withdrawBlock(node)
+    }
+    // Safety net: anything sitting inside the stage is made visible no matter
+    // what the measurement says. A resize, a lazy font or a late image can move
+    // a block between two scroll events, and a reader must never be shown an
+    // empty section because an event was missed. It runs second, so it only
+    // ever catches blocks the arrival rule did not already pick up.
+    for (const node of targets) {
+      if (node.classList.contains('is-in')) continue
+      const box = node.getBoundingClientRect()
+      if (box.top < stage.bottom - 80 && box.bottom > stage.top + 80) revealBlock(node, delayFor(node))
     }
   }
   return tick
@@ -277,21 +299,23 @@ export function animate(root, { fresh = false } = {}) {
     settleScreen(root)
     return
   }
-  if (reduce()) { root.querySelectorAll(revealSelector).forEach(node => node.classList.add('is-in')); settleScreen(root); return }
+  // Reduced motion still gets the fade, just without the travel: system.css
+  // shortens the transition and shrinks the distance under the same media query,
+  // so the reveals are armed here exactly as they are for everyone else.
   // Groups stagger their children once the group itself is in view.
   root.querySelectorAll('.benefits, .steps, .stats').forEach(group => group.classList.add('reveal'))
   scrollRoot = scroll
   if (fresh) {
     root.querySelectorAll('.is-in').forEach(node => node.classList.remove('is-in'))
   }
-  if (!desk) { checkpoint(root, scroll); watchNav(root, scroll) }
+  if (!desk) watchNav(root, scroll)
   const reveal = armReveal(root, scroll, desk)
   const dock = desk ? null : watchDock(root, scroll)
   const kit = motionKit(root, scroll)
   onScroll = () => {
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => {
-      if (!desk) { checkpoint(root, scroll); dock?.() }
+      if (!desk) dock?.()
       reveal(); kit()
     })
   }

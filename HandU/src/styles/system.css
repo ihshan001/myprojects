@@ -1,14 +1,18 @@
 /* Shared design system. Edit tokens here; preview components at /design. */
 /* ---------------------------------------------------------------- motion */
-/* One reveal language for the whole site. Any element marked with `data-reveal`
-   (or `.reveal` inside a phone screen, or `.d-reveal` on the desktop) starts a
-   little low and faint, then settles when it arrives. The distances, the curve
-   and the stagger all come from the theme's motion block, so phone screens and
-   the desktop page behave identically and retune together.
+/* One reveal language for the whole site. A block starts a little low and
+   faint, then settles when it arrives: on the phone, the desktop and every
+   route between them. The distances, the curve and the stagger all come from
+   the theme's motion block, so retiming the site is one edit.
 
-   `src/motion.js` only adds/removes the arrival class; nothing here depends on
-   a script having run — the "off" state is opt-in through the attribute, so a
-   block can never be stranded invisible. */
+   `src/motion.js` only adds and removes the arrival class; the "off" state is
+   opt-in, through an attribute or a role, so a block can never be stranded
+   invisible by a script that did not run. */
+/* Every block the motion system touches, whether it was marked by hand
+   ([data-reveal]) or recognised by role. Roles are named once in theme.css
+   (--reveal-roles) and src/motion.js reads that list and tags the matching
+   blocks with `.reveal`, because a CSS selector cannot be built from a custom
+   property. The styles stay generic and the catalogue stays single. */
 [data-reveal]:not(:has([data-reveal])), .reveal, .d-reveal {
   opacity: 0;
   transform: translate3d(0, var(--reveal-distance), 0) scale(var(--reveal-scale));
@@ -35,13 +39,24 @@
    everything below it, or a whole page can be marked as one. */
 [data-reveal-group] > [data-reveal],
 .reveal-group > .reveal { --reveal-delay: 0ms; }
+
+/* Reduced motion is a preference for calm, not for nothing. The travel shrinks
+   to a hint and the durations shorten, so the page still feels alive and, more
+   importantly, still reads as moving without any large displacement. This is the
+   one place the preference is handled; nothing else needs to know about it. */
 @media (prefers-reduced-motion: reduce) {
+  /* Tailwind's base reset kills every transition under this preference, so the
+     reveal's own transition is restored here deliberately: the fade is the part
+     worth keeping, and only the travel is reduced. */
   [data-reveal], .reveal, .d-reveal,
   [data-reveal].is-out, .reveal.is-out, .d-reveal.is-out {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
+    transform: translate3d(0, var(--reveal-distance-reduced), 0);
+    transition-property: opacity, transform !important;
+    transition-duration: var(--dur-base) !important;
+    transition-timing-function: var(--reveal-ease) !important;
+    transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms) !important;
   }
+  [data-reveal].is-in, .reveal.is-in, .d-reveal.is-in { transform: none; }
 }
 
 @theme {
@@ -237,11 +252,11 @@
 .screen-actions { animation: fade-up var(--dur-slow) var(--ease-out) both; }
 .catalog-tools { animation: fade-up var(--dur-slow) var(--dur-fast) var(--ease-out) both; }
 .inset-screen > .form-stack, .inset-screen > .travelers, .inset-screen > .accordion, .inset-screen > .contact-panel { animation: fade-up var(--dur-slow) var(--dur-fast) var(--ease-out) both; }
-.package-card, .departure-row, .promo-card, .contact-row { animation: fade-up var(--dur-slow) var(--ease-out) both; }
-.package-card:nth-child(2), .departure-row:nth-child(2), .contact-row:nth-child(2) { animation-delay: var(--dur-fast); }
-.package-card:nth-child(3), .departure-row:nth-child(3), .contact-row:nth-child(3) { animation-delay: var(--dur-fast); }
-.package-card:nth-child(4), .departure-row:nth-child(4), .contact-row:nth-child(4) { animation-delay: var(--dur-fast); }
-.package-card:nth-child(n+5), .departure-row:nth-child(n+5) { animation-delay: var(--dur-fast); }
+/* Lists, cards and rows used to play their own entrance animation on mount,
+   which fought the scroll reveal: the animation always ran, so a card that was
+   off screen had already "arrived" before you reached it and the reveal had
+   nothing left to animate. The entrance belongs to the one engine now, so these
+   rules are gone and a card fades in when it is actually scrolled to. */
 .gallery-grid > * { animation: zoom-in var(--dur-slow) var(--ease-out) both; }
 .gallery-grid > *:nth-child(2) { animation-delay: var(--dur-fast); }
 .gallery-grid > *:nth-child(3) { animation-delay: var(--dur-fast); }
@@ -259,11 +274,30 @@
 .btn-1 { position: relative; overflow: hidden; }
 .btn-1::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 42%; background: linear-gradient(90deg, transparent, var(--film-paper-24), transparent); transform: translateX(-130%) skewX(-16deg); }
 .btn-1:hover::after { animation: sheen var(--dur-slow) var(--ease-out); }
-.radio-card, .segments-1 button, .icon-btn, .contact-row, .departure-row, .package-card { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast); }
+/* Hover feedback. Blocks that the reveal engine also animates must keep the
+   reveal's opacity/transform transition, so those two properties are declared
+   here with the reveal's own tokens and only the colour/shadow feedback is
+   added. Declaring a bare `transition` would replace the reveal's list and the
+   block would snap instead of fading in. */
+.radio-card, .segments-1 button, .icon-btn { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast); }
+.contact-row, .departure-row, .package-card, .promo-card {
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast),
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
 @media (hover: hover) {
   .package-card:hover, .departure-row:hover { transform: translateY(-3px); box-shadow: var(--shadow-float); }
   .contact-row:hover { transform: translateX(3px); }
 }
+/* Entrance animations and hover travel stop under reduced motion, but blocks the
+   reveal engine controls keep their fade: this rule must not force opacity or
+   transform on them, or it would blank the very choreography the reader is
+   still allowed to have. */
 @media (prefers-reduced-motion: reduce) {
-  .screen-head, .screen-actions, .catalog-tools, .package-card, .departure-row, .promo-card, .contact-row, .gallery-grid > *, .menu-screen nav a, .detail-panel, .detail-photo img, .btn-1::after { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .screen-head, .screen-actions, .catalog-tools, .promo-card, .gallery-grid > *, .menu-screen nav a, .detail-photo img, .btn-1::after { animation: none !important; }
+  .package-card:hover, .departure-row:hover, .contact-row:hover { transform: none; }
 }

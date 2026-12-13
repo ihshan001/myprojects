@@ -15,6 +15,42 @@ src/styles/theme.css     ← the only place a design is described
         └── src/motion.js           counts, reveals, drift (reads tokens at runtime)
 ```
 
+### What moves is a design decision too
+
+The motion system does not depend on pages remembering to tag anything. `theme.css`
+names the roles that take part:
+
+```css
+--reveal-roles:  .h-section, .package-card, .departure-row, .contact-row, ... ;
+--reveal-groups: .package-list, .departures, .contact-panel, .form-stack, ... ;
+--reveal-distance-reduced: 6px;
+```
+
+`src/motion.js` reads that list at runtime and gives each matching block the same
+`.reveal` treatment a hand-marked `[data-reveal]` gets. A new screen therefore
+inherits the choreography by using the shared classes — and a block can be taken
+out of the motion by removing its role here, with no page edit.
+
+Notes worth keeping:
+
+- A CSS selector cannot be built from a custom property, so `:is(var(--reveal-roles))`
+  does **not** work. The token is read in JavaScript and turned into classes.
+- A group is a container, never a target. If a group also appears in
+  `--reveal-roles` it is settled immediately, otherwise it would sit at `opacity: 0`
+  forever (this happened to the FAQ and privacy accordions).
+- Blocks compete for the `transition` property. Any component rule that declares a
+  bare `transition` (hover effects, for instance) must also list `opacity` and
+  `transform` with the reveal tokens, or the reveal snaps instead of fading.
+- The same applies to entrance animations: a `fade-up` on mount means a block has
+  already "arrived" before you scroll to it, and the reveal has nothing to animate.
+- Reduced motion keeps the fade and reduces the travel (6px, 0.32s). Tailwind's
+  base reset forces `transition: none !important`, so the reveal rules restore
+  their transition with `!important` inside that media query.
+
+Guard: `npm run check:coverage` walks every route in both motion modes and fails if
+a route has no motion, if a block pops instead of fading, or if any block is left
+hidden once it is fully on screen.
+
 ## How the file is built
 
 | Layer | What it holds | Who reads it |

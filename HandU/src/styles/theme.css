@@ -238,6 +238,17 @@
   /* Touch and hover feedback travel. */
   --press-scale: .985;
 
+  /* ---- WHAT MOVES ------------------------------------------------------
+     The roles that take part in the entrance choreography, named once so every
+     screen behaves the same without any page sprinkling attributes. A card row,
+     a form field, a contact row and a trip row are all one thing to the motion
+     system: a block that settles as it arrives. src/motion.js reads this list. */
+  --reveal-roles: .h-section, .package-card, .departure-row, .contact-row, .accordion, .method-box, .chat-preview, .selected-day, .calendar, .estimate, .detail-panel, .detail-photo, .included-icons, .empty-state, .form-heading, .field, .search-field, .segments, .traveler, .tier-options, .review-block, .policy-block, .faq-row, .about-block, .gallery-tile, .stat-tile;
+  /* Blocks that arrive one after another instead of all at once. */
+  --reveal-groups: .package-list, .departures, .contact-panel, .accordion, .form-stack, .tier-options, .policy-blocks, .about-blocks;
+  /* How much reduced motion still keeps: the travel shrinks, the fade stays. */
+  --reveal-distance-reduced: 6px;
+
   /* Plain numbers, because src/motion.js cannot hand a var() to the Web
      Animations API. It reads these at runtime, so retiming is still one edit. */
   --motion-counter-ms: 1100;
@@ -512,6 +523,17 @@
   --reveal-threshold: .94;
   /* Touch and hover feedback travel. */
   --press-scale: .985;
+
+  /* ---- WHAT MOVES ------------------------------------------------------
+     The roles that take part in the entrance choreography, named once so every
+     screen behaves the same without any page sprinkling attributes. A card row,
+     a form field, a contact row and a trip row are all one thing to the motion
+     system: a block that settles as it arrives. src/motion.js reads this list. */
+  --reveal-roles: .h-section, .package-card, .departure-row, .contact-row, .accordion, .method-box, .chat-preview, .selected-day, .calendar, .estimate, .detail-panel, .detail-photo, .included-icons, .empty-state, .form-heading, .field, .search-field, .segments, .traveler, .tier-options, .review-block, .policy-block, .faq-row, .about-block, .gallery-tile, .stat-tile;
+  /* Blocks that arrive one after another instead of all at once. */
+  --reveal-groups: .package-list, .departures, .contact-panel, .accordion, .form-stack, .tier-options, .policy-blocks, .about-blocks;
+  /* How much reduced motion still keeps: the travel shrinks, the fade stays. */
+  --reveal-distance-reduced: 6px;
 
   /* Read by src/motion.js, which cannot put a var() inside the Web Animations
      API. Both are plain numbers so the script can parse them. */
