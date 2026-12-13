@@ -61,6 +61,35 @@ const readTokens = () => {
   }
 }
 
+// An entrance animation is a decoration, never a precondition. The splash fades
+// its logo, headline and button in, and the button is the only way into the site,
+// so a stalled entrance must never strand the reader on a photograph. This waits
+// for the entrance to play normally, then checks that the timeline actually
+// advanced: a paused animation, a background tab or a starved compositor leaves
+// it sitting at its opening frame, and only then is it finished on the spot. The
+// healthy path is untouched, so the fade still plays for everyone else.
+const entranceSelector = '.splash .brand-night, .splash-copy, .splash-open, .splash .ornament'
+const STALL_GRACE_MS = 260
+function settleScreen(root) {
+  if (!root.querySelector('.splash')) return
+  const check = () => {
+    for (const node of root.querySelectorAll(entranceSelector)) {
+      // A node whose entrance never started still paints its opaque resting
+      // state, so only genuinely running-but-frozen animations need help.
+      for (const animation of node.getAnimations?.() ?? []) {
+        const stalled = animation.playState === 'paused'
+          || (animation.playState === 'running' && !(animation.currentTime > 0))
+        if (!stalled) continue
+        try { animation.finish() } catch { /* already settled */ }
+      }
+    }
+  }
+  setTimeout(check, STALL_GRACE_MS)
+  // A tab that was hidden while the splash opened is the common way to strand
+  // it; catching the wake-up covers the case the timer could not.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check() }, { once: true })
+}
+
 // ---- the shared reveal engine -------------------------------------------
 // One vocabulary for the whole site: any element marked [data-reveal], or a
 // .d-reveal block on the desktop page, settles when it enters the viewport and
@@ -240,8 +269,15 @@ export function animate(root, { fresh = false } = {}) {
     [{ transform: 'scale(1.09)' }, { transform: 'scale(1)' }],
     { duration: tokens.splashMs, easing: tokens.loop, fill: 'backwards' },
   ))
-  if (!scroll) return
-  if (reduce()) { root.querySelectorAll(revealSelector).forEach(node => node.classList.add('is-in')); return }
+  if (!scroll) {
+    // No scroll stage (the splash): there is nothing to arm, but the current
+    // screen's elements must still be settled. Never return before that is
+    // guaranteed — a bare `return` here is what leaves an entrance animation
+    // holding its first frame, and the way forward hidden inside it.
+    settleScreen(root)
+    return
+  }
+  if (reduce()) { root.querySelectorAll(revealSelector).forEach(node => node.classList.add('is-in')); settleScreen(root); return }
   // Groups stagger their children once the group itself is in view.
   root.querySelectorAll('.benefits, .steps, .stats').forEach(group => group.classList.add('reveal'))
   scrollRoot = scroll

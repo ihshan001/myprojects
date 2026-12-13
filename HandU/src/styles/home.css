@@ -1,7 +1,10 @@
 /* The entry screen: one viewport of photograph, the mark at the top, the
    promise above the button and the button itself clear of the safe area. */
 [data-screen="splash"] .screen { animation: none; }
-.splash { position: relative; isolation: isolate; height: 100%; text-align: center; color: var(--on-dark); background: var(--night-7); }
+/* The splash owns the only door into the site, so it scrolls if its bottom band
+   is ever taller than the space it was given (a short preview panel, a landscape
+   phone). A bottom-anchored button must never be unreachable by design. */
+.splash { position: relative; isolation: isolate; height: 100%; overflow-y: auto; overscroll-behavior: contain; text-align: center; color: var(--on-dark); background: var(--night-7); }
 .splash-image, .splash::before { position: absolute; inset: 0; width: 100%; height: 100%; }
 .splash-image { z-index: -2; object-fit: cover; object-position: 50% 44%; }
 .splash::before {

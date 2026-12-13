@@ -27,5 +27,28 @@ for (const route of routes) {
   console.log(ok ? 'ok  ' : 'FAIL', route, JSON.stringify(r), errs.slice(0, 2).join(' | '))
   await p.close()
 }
+// The splash guards the only way into the site with a CSS entrance animation, so
+// a timeline that never advances must not be able to hide the button. Freeze
+// every animation and assert the splash still presents its way forward.
+{
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const cdp = await p.context().newCDPSession(p)
+  await cdp.send('Animation.enable')
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 })
+  await p.goto(base + '/', { waitUntil: 'networkidle' })
+  await p.waitForTimeout(1200)
+  const r = await p.evaluate(() => {
+    const op = s => { const n = document.querySelector(s); return n ? +getComputedStyle(n).opacity : null }
+    const btn = document.querySelector('.splash-open a')
+    const box = btn?.getBoundingClientRect()
+    const hit = box ? document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) : null
+    return { cta: op('.splash-open'), copy: op('.splash-copy'), logo: op('.splash .brand-night'),
+      reachable: !!hit?.closest('.splash-open'), label: btn?.textContent.trim() }
+  })
+  const ok = r.cta === 1 && r.copy === 1 && r.logo === 1 && r.reachable
+  if (!ok) bad++
+  console.log(ok ? 'ok  ' : 'FAIL', '/ stalled-entrance', JSON.stringify(r))
+  await p.close()
+}
 await browser.close()
 process.exit(bad ? 1 : 0)

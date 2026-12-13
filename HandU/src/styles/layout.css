@@ -24,7 +24,7 @@
 html, body { height: 100%; width: 100%; overflow: hidden; overscroll-behavior: none; }
 body { display: grid; place-items: center; background: radial-gradient(ellipse at center, var(--slate-6) 0%, var(--night-7) 52%, var(--night-7) 100%); }
 body::before { content: ''; inset: 0; position: fixed; background: url(/pattern.svg) center / 138px; color: var(--pattern); opacity: .052; pointer-events: none; }
-#app { width: var(--frame-width); height: var(--frame-height); container-type: size; position: relative; overflow: hidden; border-radius: var(--frame-radius); background: var(--surface); isolation: isolate; box-shadow: var(--shadow-frame); }
+#app { width: var(--frame-width); height: var(--frame-height); max-height: 100%; container-type: size; position: relative; overflow: hidden; border-radius: var(--frame-radius); background: var(--surface); isolation: isolate; box-shadow: var(--shadow-frame); }
 #main, .screen { height: 100%; overflow: hidden; }
 .screen, .screen-form { display: flex; flex-direction: column; min-height: 0; }
 .screen { background: var(--surface); animation: screen-in var(--dur-fast) var(--ease-out); }
@@ -73,14 +73,12 @@ body::before { content: ''; inset: 0; position: fixed; background: url(/pattern.
 @keyframes screen-in { from { opacity: .1; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 /* The splash rises out of the picture as it opens. */
 @keyframes splash-lift { from { opacity: 0; transform: translateY(26px); } }
-[data-screen=splash] .brand-night { animation: fade-down var(--dur-reveal) var(--dur-fast) var(--ease-out) both; }
+@keyframes splash-lift-brand { from { opacity: 0; transform: translate(-50%, -12px); } }
+@keyframes splash-lift-ornament { from { opacity: 0; transform: translate(-50%, 14px); } }
+[data-screen=splash] .brand-night { animation: splash-lift-brand var(--dur-reveal) var(--dur-fast) var(--ease-out) both; }
 [data-screen=splash] .splash-copy { animation: splash-lift var(--dur-reveal) var(--dur-fast) var(--ease-out) both; }
 [data-screen=splash] .splash-open { animation: splash-lift var(--dur-reveal) var(--dur-base) var(--ease-out) both; }
-[data-screen=splash] .ornament { animation: fade-up var(--dur-slow) var(--dur-slow) var(--ease-out) both; }
-@keyframes fade-down { from { opacity: 0; transform: translateY(-12px); } }
-@keyframes fade-up { from { opacity: 0; transform: translateY(14px); } }
-[data-screen=splash] .brand-night { animation-name: splash-brand; }
-@keyframes splash-brand { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translateX(-50%); } }
+[data-screen=splash] .ornament { animation: splash-lift-ornament var(--dur-slow) var(--dur-slow) var(--ease-out) both; }
 @container (max-height: 640px) {
   .screen-head { padding-block: calc(var(--safe-top) + 7px) 8px; }
   .screen-head > p { margin-top: 0; font-size: 13px; }
