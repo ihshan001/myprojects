@@ -1,5 +1,5 @@
 import { html, nothing } from 'lit-html'
-import { benefits, faqs } from '../content.js'
+import { faqs, gallery } from '../content.js'
 import { bookingLeadTime, company, departureTime, groupTrips, money, nextSlot, packages, shortDate } from '../catalog.js'
 import { accordions, icon, imagePath, logo, ornament, photo, tile } from '../ui.js'
 import { chatUrl, go, phoneUrl, refresh, state } from '../state.js'
@@ -219,7 +219,12 @@ export function home() {
         <span></span><span></span><span></span>
       </button>
       <a class="h-logo" href="/home" aria-label="${company.name} — home">${logo()}</a>
-      <a class="h-call" href=${phoneUrl} aria-label="Call us">${icon('PhoneCall', 21)}</a>
+      <div class="h-top-actions">
+        <a class="h-saved" href="/saved" aria-label="Saved packages">
+          ${icon('Heart', 15)}${state.saved.length ? html`<b>${state.saved.length}</b>` : nothing}
+        </a>
+        <a class="h-book" href="/packages">Book${icon('ArrowRight', 12)}</a>
+      </div>
     </header>
 
     <section class="h-hero">
@@ -265,6 +270,20 @@ export function home() {
         <h2>More Than a Trip<br />A Spiritual Experience</h2>
         <p>We take care of every detail, so you can focus on what truly matters.</p>
         <a class="h-pill" href="/gallery"><i>${icon('Play', 10, true)}</i>Watch Our Video</a>
+      </div>
+    </section>
+
+    <section class="h-section h-gallery" data-rise>
+      <div class="h-section-head">
+        <div>${eyebrow('From our journeys')}<h2>Moments in the Holy Cities</h2>
+          <p>Photographs from recent groups in Makkah and Madinah.</p></div>
+        <a class="h-viewall" href="/gallery">Gallery ${icon('ArrowRight', 16)}</a>
+      </div>
+      <div class="h-gallery-track">
+        ${gallery.filter(item => item[1] !== 'Our Groups').slice(0, 6).map(([image, , title]) => html`
+          <a class="h-shot" href="/gallery" aria-label=${`Open the gallery: ${title}`}>
+            ${photo(image, title, true)}<span>${title}</span>
+          </a>`)}
       </div>
     </section>
 
