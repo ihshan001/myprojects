@@ -44,7 +44,8 @@ await page.evaluate(() => {
   // The stage fades its own edges; that would band the stitched sheet, so the
   // capture runs without it.
   css.textContent = '* { scroll-behavior: auto !important; transition: none !important; animation: none !important; }' +
-    '.h-home { -webkit-mask-image: none !important; mask-image: none !important; }'
+    '.h-home { -webkit-mask-image: none !important; mask-image: none !important; }' +
+    '.h-dock { display: none !important; }'
   document.head.append(css)
 })
 

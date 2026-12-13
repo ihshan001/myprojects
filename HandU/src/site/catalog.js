@@ -1,5 +1,5 @@
 import { html, nothing } from 'lit-html'
-import { departures, groupTrips, money, monthLabel, nextSlot, packages, routeFor, shortDate, dateLabel } from '../catalog.js'
+import { departures, groupTrips, money, monthLabel, nextSlot, packages, priceOf, routeFor, shortDate, dateLabel } from '../catalog.js'
 import { button, empty, icon, iconButton, photo, segments } from '../ui.js'
 import { go, path, query, refresh, showDialog, state, toggleSaved, updateUrl } from '../state.js'
 import { siteHeader, siteFooter } from './shell.js'
@@ -9,7 +9,7 @@ export const detailUrl = (pkg, date) => `/package/${pkg.id}${date ? `?date=${dat
 
 const types = ['All', 'Umrah', 'Hajj', 'Groups']
 const includes = [['Plane', 'Flight'], ['Hotel', 'Hotel'], ['FileCheck2', 'Visa'], ['BusFront', 'Transport']]
-const priceBands = [['', 'Any price'], ['low', 'Under SAR 5,500'], ['mid', 'SAR 5,500 – 9,999'], ['high', 'SAR 10,000 – 24,999'], ['top', 'SAR 25,000 and up']]
+const priceBands = [['', 'Any price'], ['low', 'Under LKR 500,000'], ['mid', 'LKR 500,000 – 899,999'], ['high', 'LKR 900,000 – 2,299,999'], ['top', 'LKR 2,300,000 and up']]
 const hotels = [['', 'Any hotel category'], ['3', '3 stars'], ['4', '4 stars'], ['5', '5 stars']]
 const lengths = [['', 'Any duration'], ['short', 'Up to 12 days'], ['regular', '13 – 17 days'], ['long', '18 days or more']]
 const sorts = [['', 'Recommended'], ['soon', 'Next departure'], ['low', 'Lowest price'], ['high', 'Highest price']]
@@ -64,7 +64,7 @@ export function siteCard({ pkg, date }, lead = false) {
       <div class="d-pkg-meta"><span>${icon('CalendarDays', 16)}${date ? shortDate(date) : 'On request'}</span><span>${icon('Clock', 16)}${pkg.days} Days</span></div>
       <p class="d-pkg-desc">${pkg.description}</p>
       <div class="d-pkg-inc">${includes.map(([glyph, label]) => html`<span>${icon(glyph, 18)}${label}</span>`)}</div>
-      <div class="d-pkg-foot"><span>From <strong>${money(pkg.price)}</strong></span>
+      <div class="d-pkg-foot"><span>From <strong>${money(priceOf(pkg))}</strong></span>
         ${button('View Package', { href: detailUrl(pkg, date), extra: 'd-pkg-btn' })}</div>
     </div>
   </article>`
@@ -158,7 +158,7 @@ export function sitePackageDetail(pkg) {
           <div><dt>${icon('MapPin', 18)}Route</dt><dd>${routeFor(pkg)}</dd></div>
           <div><dt>${icon('Users', 18)}Group</dt><dd>${slot ? `${slot.seats} seats left` : 'On request'}</dd></div>
         </dl>
-        <div class="d-detail-price"><span>From</span><strong>${money(pkg.price)}</strong><small>per person</small></div>
+        <div class="d-detail-price"><span>From</span><strong>${money(priceOf(pkg))}</strong><small>per person</small></div>
         <div class="d-detail-actions">${button(slot ? 'Book Now' : 'Request Dates', { href: book, after: 'ArrowRight', size: 'lg' })}
           ${button(saved ? 'Saved' : 'Save Package', { variant: 3, before: 'Heart', onClick: () => toggleSaved(pkg) })}
           ${iconButton('Share2', 'Share package', { variant: 3, size: 21, onClick: () => showDialog('share', { pkg }) })}</div>
@@ -174,7 +174,7 @@ export function sitePackageDetail(pkg) {
       <div class="d-dep-list">${slots.filter(s => s.seats).slice(0, 6).map(s => html`<a class="d-dep" href=${`/package/${pkg.id}?date=${s.date}`}>
         <span class="d-dep-date">${icon('CalendarDays', 18)}<b>${shortDate(s.date)}</b><small>${monthLabel(s.date.slice(0, 7))}</small></span>
         <span class="d-dep-seats">${s.seats <= 6 ? `Only ${s.seats} seats` : `${s.seats} seats available`}</span>
-        <span class="d-dep-price">${money(pkg.price)}${icon('ArrowRight', 16)}</span>
+        <span class="d-dep-price">${money(priceOf(pkg))}${icon('ArrowRight', 16)}</span>
       </a>`)}</div>
     </section>
     ${siteFooter()}
@@ -222,7 +222,7 @@ export function siteDepartures() {
         <div><b>${pkg.name}</b><small>${pkg.type} · ${pkg.stars}-star · ${pkg.days} days</small></div>
         <span>${icon('CalendarDays', 16)}${shortDate(date)}</span>
         <span>${icon('Users', 16)}${pkg.type === 'Hajj' ? 'Guided group' : 'Group of 24'}</span>
-        <strong>${money(pkg.price)}</strong>
+        <strong>${money(priceOf(pkg))}</strong>
         ${button('View', { href: detailUrl(pkg, date), size: 'sm' })}
       </div>`)}
     </div>

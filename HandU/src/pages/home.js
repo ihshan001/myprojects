@@ -1,6 +1,8 @@
 import { html, nothing } from 'lit-html'
 import { faqs, gallery } from '../content.js'
-import { bookingLeadTime, company, departureTime, groupTrips, money, nextSlot, packages, shortDate } from '../catalog.js'
+import {
+  bookingLeadTime, company, credentials, departureTime, groupTrips, money, nextSlot, packages, priceOf, shortDate,
+} from '../catalog.js'
 import { accordions, icon, imagePath, logo, ornament, photo, tile } from '../ui.js'
 import { chatUrl, go, phoneUrl, refresh, state } from '../state.js'
 import { detailUrl } from './packages.js'
@@ -99,30 +101,27 @@ function departureCard(trip) {
       </div>
     </div>
     <a class="btn btn-1 btn-block h-next-cta" href=${detailUrl(pkg, date)}>
-      <span>View Package · From ${money(pkg.price)}</span>${icon('ArrowRight', 17)}
+      <span>View Package · From ${money(priceOf(pkg))}</span>${icon('ArrowRight', 17)}
     </a>
   </section>`
 }
 
-// Package card with a badge on the photo, three inclusion icons and a round arrow.
-function packageCard(pkg, { label, blurb, href } = {}) {
+// Photo-forward package card: the photograph carries the badge and the price,
+// the body is stripped back to the name, one fact and what is included.
+function packageCard(pkg, { label, href } = {}) {
   const includes = [['Plane', 'Flights'], ['BusFront', 'Transfers'], ['Hotel', 'Hotels']]
   return html`<a class="h-pkg" data-rise href=${href || detailUrl(pkg, nextSlot(pkg)?.date)}>
     <div class="h-pkg-photo">
       ${photo(pkg.cover, pkg.name, true)}
       ${label ? html`<span class="h-pkg-badge">${label}</span>` : nothing}
+      <span class="h-pkg-price"><small>From</small>${money(priceOf(pkg))}</span>
     </div>
     <div class="h-pkg-body">
       <h3>${pkg.name}</h3>
-      <p class="h-pkg-sub">${pkg.days} Days • ${pkg.stars}★ Hotels</p>
+      <p class="h-pkg-sub">${pkg.days} days · ${pkg.stars}★ hotels · ${pkg.type}</p>
       <ul class="h-pkg-inc">
-        ${includes.map(([glyph, name]) => html`<li>${icon(glyph, 19)}<span>${name}</span></li>`)}
+        ${includes.map(([glyph, name]) => html`<li>${icon(glyph, 17)}<span>${name}</span></li>`)}
       </ul>
-      <div class="h-pkg-foot">
-        <p><small>From</small><strong>${money(pkg.price)}</strong></p>
-        <span class="h-pkg-go" aria-hidden="true">${icon('ArrowRight', 18)}</span>
-      </div>
-      ${blurb ? html`<p class="h-pkg-blurb">${blurb}</p>` : nothing}
     </div>
   </a>`
 }
@@ -170,10 +169,10 @@ function howItWorks() {
 
 // The testimonial carousel: one card at a time, arrows and dots underneath.
 const reviews = [
-  ['Aisha K.', 'United Kingdom', 'Everything was well organized from start to finish. The team was very supportive and made our Umrah journey truly memorable.'],
+  ['Aisha K.', 'Colombo', 'Everything was well organized from start to finish. The team was very supportive and made our Umrah journey truly memorable.'],
   ['Mohammed R.', 'Saudi Arabia', 'Excellent service and great value. The hotels, transport and support were beyond our expectations. Highly recommended!'],
   ['Yusuf M.', 'Malaysia', 'A truly spiritual and hassle-free experience. May Allah reward the entire team for their dedication.'],
-  ['Fatima S.', 'United Kingdom', 'A calm, well-paced itinerary with time for worship. Our guide answered every question with patience and care.'],
+  ['Fatima S.', 'Colombo', 'A calm, well-paced itinerary with time for worship. Our guide answered every question with patience and care.'],
 ]
 function testimonial() {
   const i = Math.min(state.reviewIndex || 0, reviews.length - 1)
@@ -235,13 +234,20 @@ export function home() {
         <p>Trusted Umrah &amp; Hajj packages<br />for a peaceful and meaningful<br />experience.</p>
         <div class="h-social-proof">
           <span class="h-faces" aria-hidden="true"><i></i><i></i><i></i></span>
-          <p><b>10,000+ pilgrims</b><span>have travelled with us</span></p>
+          <p><b>10,000+ pilgrims</b><span>from Sri Lanka since ${company.since}</span></p>
         </div>
       </div>
       ${departureCard(trip)}
     </section>
 
     ${quickLinks()}
+
+    <ul class="h-credentials" data-rise aria-label="Credentials">
+      ${credentials.map(([glyph, title, detail]) => html`<li>
+        <span class="h-cred-icon">${icon(glyph, 16)}</span>
+        <div><b>${title}</b><small>${detail}</small></div>
+      </li>`)}
+    </ul>
 
     <section class="h-section">
       <div class="h-section-head">
@@ -311,6 +317,11 @@ export function home() {
         </div>
       </div>
     </section>
+
+    <div class="h-dock" data-dock>
+      <div class="h-dock-price"><small>Next departure from</small><b>${money(priceOf(hero))}</b></div>
+      <a class="btn btn-1 h-dock-cta" href="/packages"><span>Book</span>${icon('ArrowRight', 16)}</a>
+    </div>
 
     <footer class="h-footer">
       <div class="h-footer-top">

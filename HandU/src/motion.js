@@ -53,6 +53,20 @@ function armRise(root, scroll) {
   return tick
 }
 
+// The bottom booking dock appears once the hero has scrolled away and retreats
+// when you come back to the top, so it never covers the first impression.
+function watchDock(root, scroll) {
+  const dock = root.querySelector('[data-dock]')
+  const hero = root.querySelector('.h-hero')
+  if (!dock || !hero) return
+  const update = () => {
+    const stage = scroll.getBoundingClientRect()
+    dock.classList.toggle('is-up', hero.getBoundingClientRect().bottom < stage.top + 40)
+  }
+  update()
+  return update
+}
+
 // Runs after every render: revives the splash, arms the landing blocks and links
 // the on-page navigation to the section in view.
 // Desktop pages scroll with the window, so they get their own reveal pass.
@@ -97,9 +111,10 @@ export function animate(root, { fresh = false } = {}) {
   checkpoint(root, scroll)
   watchNav(root, scroll)
   const rise = armRise(root, scroll)
+  const dock = watchDock(root, scroll)
   onScroll = () => {
     cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(() => { checkpoint(root, scroll); rise() })
+    frame = requestAnimationFrame(() => { checkpoint(root, scroll); rise(); dock?.() })
   }
   rise()
   scroll.addEventListener('scroll', onScroll, { passive: true })
