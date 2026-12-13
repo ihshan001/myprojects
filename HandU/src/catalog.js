@@ -1,9 +1,15 @@
 // The browser and the request API use the same departures, prices and rules.
 export const company = {
   name: 'Nur Al-Haram',
-  phone: '+966 50 123 4567',
+  phone: '+94 77 123 4567',
+  whatsapp: '94771234567',
   email: 'info@nuralharam.com',
-  office: 'Jeddah, Saudi Arabia',
+  office: 'Colombo, Sri Lanka',
+  makkahOffice: 'Jeddah, Saudi Arabia',
+  licence: 'SLTDA TA 2841',
+  since: 2011,
+  // Departure cities our Sri Lankan pilgrims fly from.
+  gateways: ['Colombo', 'Kandy', 'Jaffna'],
 }
 
 // Umrah: [day of month, places]. Hajj: [days before the season starts, places].
@@ -58,7 +64,22 @@ export const ageGroups = [
   { id: 'infants', label: 'Infants', ages: 'Under 2 years', factor: 0.1 },
 ]
 
-export const money = n => `SAR ${n.toLocaleString('en-US')}`
+// Sri Lankan pilgrims plan in rupees, so the catalogue is priced in LKR and the
+// riyal figure travels alongside it as the supplier's reference price.
+export const RATE = 92
+export const money = n => `LKR ${Math.round(n).toLocaleString('en-US')}`
+export const moneySar = n => `SAR ${Math.round(n / RATE).toLocaleString('en-US')}`
+// Package prices in the table below stay in riyals; everything shown is rupees.
+export const priceOf = pkg => pkg.price * RATE
+
+// What the Colombo office has to show before a family books: a licence number,
+// a track record and a person to call. Kept here so every page quotes the same.
+export const credentials = [
+  ['ShieldCheck', 'SLTDA licensed', 'Registration TA 2841'],
+  ['MapPin', 'Colombo office', 'Walk in, or call us'],
+  ['Users', 'Since 2011', 'Departures every month'],
+  ['BadgeCheck', 'Saudi partners', 'Licensed Makkah guides'],
+]
 export const isoDate = date => date.toISOString().slice(0, 10)
 function formatDate(options) {
   const formatter = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' })

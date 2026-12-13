@@ -2,14 +2,14 @@ import { html, nothing } from 'lit-html'
 import { repeat } from 'lit-html/directives/repeat.js'
 import {
   packages, departures, groupTrips, nextSlot, dateLabel, monthLabel, shortDate, money, routeFor,
-} from '../catalog.js'
+  priceOf, RATE } from '../catalog.js'
 import { accordions, button, empty, icon, iconButton, list, photo, rows, segments, select } from '../ui.js'
 import { actions, screenHeader } from '../layout.js'
 import { back, dismiss, go, notify, path, query, refresh, showDialog, state, toggleSaved, updateUrl } from '../state.js'
 
 const types = ['All', 'Umrah', 'Hajj', 'Groups']
 const includes = [['Plane', 'Flight'], ['Hotel', 'Hotel'], ['FileCheck2', 'Visa'], ['BusFront', 'Transport']]
-const priceBands = [['', 'Any price'], ['low', 'Under SAR 5,500'], ['mid', 'SAR 5,500 – 9,999'], ['high', 'SAR 10,000 – 24,999'], ['top', 'SAR 25,000 and up']]
+const priceBands = [['', 'Any price'], ['low', 'Under LKR 500,000'], ['mid', 'LKR 500,000 – 899,999'], ['high', 'LKR 900,000 – 2,299,999'], ['top', 'LKR 2,300,000 and up']]
 const hotels = [['', 'Any hotel category'], ['3', '3 stars'], ['4', '4 stars'], ['5', '5 stars']]
 const lengths = [['', 'Any duration'], ['short', 'Up to 12 days'], ['regular', '13 – 17 days'], ['long', '18 days or more']]
 const sorts = [['', 'Recommended'], ['soon', 'Next departure'], ['low', 'Lowest price'], ['high', 'Highest price']]
@@ -25,18 +25,32 @@ function includedIcons() {
   return html`<div class="included-icons">${includes.map(([glyph, name]) => html`
     <div><span>${icon(glyph, 21)}</span>${name}</div>`)}</div>`
 }
-const fromPrice = price => html`<span class="from-price">From <strong>${money(price)}</strong></span>`
+const fromPrice = price => html`<span class="from-price">From <strong>${money(price * RATE)}</strong></span>`
 
+/* The card reads in three bands, top to bottom: what it is (photograph, name,
+   the holiday in one line), what is included (the four pills), and what it
+   costs (the price set as the anchor, with the action beside it). Everything
+   that used to be a row of bare facts is now a shape with a place. */
 export function packageCard(pkg, slot = nextSlot(pkg), upcoming = false) {
+  const href = detailUrl(pkg, slot?.date)
   return html`<article class="package-card surface surface-1">
-    <div class="card-image">${photo(pkg.cover, '', true)}${favorite(pkg)}</div>
-    <a class="card-body" href=${detailUrl(pkg, slot?.date)}>
-      ${upcoming ? html`<span class="upcoming">Upcoming</span>` : nothing}
-      <h2>${pkg.name}</h2>
-      ${includedIcons()}
-      <div class="meta-row">${slot ? shortDate(slot.date) : 'On request'}<i></i>${pkg.days} Days</div>
-      <div class="card-foot">${fromPrice(pkg.price)}${icon('ChevronRight', 19)}</div>
+    <a class="card-image" href=${href} tabindex="-1" aria-hidden="true">
+      ${photo(pkg.cover, '', true)}
+      <span class="card-nights">${pkg.days} nights</span>
     </a>
+    ${favorite(pkg)}
+    <div class="card-body">
+      <a class="card-head" href=${href}>
+        ${upcoming ? html`<span class="upcoming">Next departure</span>` : nothing}
+        <h2>${pkg.name}</h2>
+        <p class="card-route">${slot ? shortDate(slot.date) : 'On request'}<i></i>${pkg.stars}★ hotels</p>
+      </a>
+      ${includedIcons()}
+      <div class="card-foot">
+        <span class="card-price">${fromPrice(pkg.price)}<small>per person</small></span>
+        <a class="card-go" href=${href} aria-label=${`View ${pkg.name}`}>${icon('ArrowRight', 17)}</a>
+      </div>
+    </div>
   </article>`
 }
 function packageList(items) {
@@ -68,7 +82,10 @@ function filterPackages({ q, type, month, stars, duration, price, sort }) {
     if (!grouped && type !== 'All' && pkg.type !== type) continue
     if (stars && pkg.stars !== Number(stars)) continue
     if (duration && duration !== (pkg.days <= 12 ? 'short' : pkg.days <= 17 ? 'regular' : 'long')) continue
-    if (price && price !== (pkg.price < 5500 ? 'low' : pkg.price < 10000 ? 'mid' : pkg.price < 25000 ? 'high' : 'top')) continue
+    if (price) {
+      const lkr = priceOf(pkg)
+      if (price !== (lkr < 500000 ? 'low' : lkr < 900000 ? 'mid' : lkr < 2300000 ? 'high' : 'top')) continue
+    }
     const text = `${pkg.name} ${pkg.type} ${routeFor(pkg)} ${pkg.days} days ${pkg.stars} star`.toLowerCase()
     const slots = departures(pkg).filter(slot => {
       if (!slot.seats || !slot.date.startsWith(month)) return false
@@ -196,8 +213,8 @@ export function detailPage(pkg) {
     </div>
     <article class="detail-panel">
       <div class="detail-title">
-        <div><h1>${pkg.name}</h1><p>${pkg.days} Days Package</p></div>
-        <div class="detail-price">From<strong>${money(pkg.price)}</strong>per person</div>
+        <div><h1>${pkg.name}</h1><p>${icon('CalendarDays', 13)}${pkg.days} day journey · ${pkg.stars}★ hotels</p></div>
+        <div class="detail-price">From<strong>${money(priceOf(pkg))}</strong><small>per person</small></div>
       </div>
       ${includedIcons()}
       <div class="trip-rows surface surface-1">

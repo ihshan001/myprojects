@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit-html'
 import { faqs } from '../content.js'
-import { bookingLeadTime, company, dateLabel, departureTime, groupTrips, money, monthLabel, nextSlot, packages, shortDate } from '../catalog.js'
+import { bookingLeadTime, company, dateLabel, departureTime, groupTrips, money, monthLabel, nextSlot, packages, priceOf, shortDate } from '../catalog.js'
 import { detailUrl } from './catalog.js'
 import { accordions, badge, button, icon, imagePath, logo, photo, tile } from '../ui.js'
 import { chatUrl, go, phoneUrl, refresh } from '../state.js'
@@ -57,7 +57,7 @@ function countdownCard(trip) {
       ${timeParts(departure).map((value, i) => html`<div><b .textContent=${value}></b><span>${timerLabels[i]}</span></div>`)}
     </div>
     <div class="d-next-side">
-      <span>From</span><strong>${money(trip.pkg.price)}</strong><small>per person</small>
+      <span>From</span><strong>${money(priceOf(trip.pkg))}</strong><small>per person</small>
       ${button('View Package', { href: detailUrl(trip.pkg, trip.date), after: 'ArrowRight' })}
     </div>
   </div>`
@@ -115,7 +115,7 @@ function featured() {
           <h3>${pkg.type} – ${slot ? monthLabel(slot.date.slice(0, 7)) : 'On request'}</h3>
           <div class="d-pkg-meta"><span>${icon('CalendarDays', 16)}${date}</span><span>${icon('Clock', 16)}${pkg.days} Days</span></div>
           <div class="d-pkg-inc">${[['Plane', 'Flight'], ['Hotel', 'Hotel'], ['FileCheck2', 'Visa'], ['BusFront', 'Transport']].map(([glyph, label]) => html`<span>${icon(glyph, 18)}${label}</span>`)}</div>
-          <div class="d-pkg-foot"><span>From <strong>${money(pkg.price)}</strong></span>
+          <div class="d-pkg-foot"><span>From <strong>${money(priceOf(pkg))}</strong></span>
             ${button('View Package', { href: detailUrl(pkg, slot?.date), extra: 'd-pkg-btn' })}</div>
         </div>
       </article>`})}</div>

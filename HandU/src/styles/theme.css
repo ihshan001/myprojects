@@ -1,0 +1,589 @@
+/* ===========================================================================
+   THEME — the one file that decides how this site looks.
+   ===========================================================================
+
+   No other file in the project contains a colour, a typeface, a radius, a
+   shadow or a motion curve. Every stylesheet asks for a role (canvas, ink,
+   line, accent…), and the roles are built here. Rebranding is editing this
+   file.
+
+   HOW IT IS PUT TOGETHER
+     BRAND VALUES  ~26 values per client: five neutrals, four accent steps, a
+                   reassurance green, the night palette, the photo scrim and
+                   two information colours, then type, shape, depth and motion.
+     RAMP          eight families of tints and shades, each mixed from two
+                   brand anchors so every step keeps the brand's hue. The
+                   percentages were fitted to the reference palette.
+     ROLES         what components actually use. A page never reads a ramp
+                   step or a brand value directly.
+     FILM          every transparent layer — photo scrims, hero veils, glass
+                   bars — is a role mixed with `transparent`, so the
+                   see-through layers are branded too.
+
+   TO REBRAND
+     1. Edit the BRAND VALUES under "Nur Al-Haram" below, or
+     2. Add data-brand="emerald" to <html> to load the alternate brand at the
+        bottom of this file, or paste a client's block there and point
+        data-brand at it. Put the attribute on <html> so the roles, which are
+        declared on :root, pick up the new values.
+   =========================================================================== */
+
+/* The typefaces the roles below name. Swapping a client's type is editing this
+   block: the @font-face src and the family name in --type-sans / --type-display. */
+@font-face {
+  font-family: 'DM Sans'; font-weight: 100 1000; font-display: swap;
+  src: url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Playfair Display'; font-weight: 400 900; font-display: swap;
+  src: url('@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2') format('woff2');
+}
+
+/* ---------------------------------------------------------------------------
+   BRAND ONE — Nur Al-Haram. Warm cream paper, gold accent, deep green night.
+   --------------------------------------------------------------------------- */
+:root,
+[data-brand='nur-al-haram'] {
+  /* ---- BRAND VALUES ---------------------------------------------------- */
+  /* Neutrals: the paper the site is printed on, and the ink on it. */
+  --brand-paper: #ffffff;
+  --brand-ivory: #fbf8f1;
+  --brand-sand: #d9c290;
+  --brand-ink: #16222e;
+  --brand-charcoal: #4b545f;
+
+  /* The accent: the action colour, from its palest wash to its shadows. */
+  --brand-accent-light: #fff8e6;
+  --brand-accent: #bc841a;
+  --brand-accent-deep: #906006;
+  --brand-accent-shadow: #3f2a06;
+
+  /* Reassurance: trust marks, inclusions, "seats left". */
+  --brand-green-light: #eff6f2;
+  --brand-green: #1d4a3c;
+  --brand-green-bright: #108d46;
+
+  /* Night: splash, menu, footer and dark panels. */
+  --brand-night-light: #dfe4ea;
+  --brand-night: #051320;
+  --brand-night-forest: #03201b;
+
+  /* Photographs: the scrim laid over a photo for legible text, and the
+     flat colour shown while the photo loads. */
+  --brand-scrim: #0b1a14;
+  --brand-glass: #23384b;
+  --brand-photo: #e2dccf;
+
+  /* Information colours. */
+  --brand-blue: #075ebf;
+  --brand-red: #a3212f;
+
+  /* ---- RAMP ------------------------------------------------------------
+     Tints and shades mixed from the brand values above, so every step
+     keeps the brand hue. Components use the roles below, never a step. */
+  --sand-0: color-mix(in oklab, var(--brand-paper) 94%, var(--brand-sand));
+  --sand-1: color-mix(in oklab, var(--brand-ivory) 93%, var(--brand-sand));
+  --sand-2: color-mix(in oklab, var(--brand-paper) 88%, var(--brand-sand));
+  --sand-3: color-mix(in oklab, var(--brand-paper) 78%, var(--brand-sand));
+  --sand-4: color-mix(in oklab, var(--brand-paper) 68%, var(--brand-sand));
+  --sand-5: color-mix(in oklab, var(--brand-paper) 56%, var(--brand-sand));
+  --sand-6: color-mix(in oklab, var(--brand-paper) 40%, var(--brand-sand));
+  --sand-7: color-mix(in oklab, var(--brand-paper) 20%, var(--brand-sand));
+  --sand-8: var(--brand-sand);
+
+  --accent-0: var(--brand-accent-light);
+  --accent-wash-1: var(--brand-accent-light);
+  --accent-wash-2: color-mix(in oklab, var(--brand-accent-light) 93%, var(--brand-accent));
+  --accent-wash-3: color-mix(in oklab, var(--brand-accent-light) 78%, var(--brand-accent));
+  --accent-wash-4: color-mix(in oklab, var(--brand-accent-light) 60%, var(--brand-accent));
+  --accent-1: color-mix(in oklab, var(--brand-accent-light) 87%, var(--brand-accent));
+  --accent-2: color-mix(in oklab, var(--brand-accent-light) 82%, var(--brand-accent));
+  --accent-3: color-mix(in oklab, var(--brand-accent-light) 79%, var(--brand-accent));
+  --accent-4: color-mix(in oklab, var(--brand-accent-light) 40%, var(--brand-accent));
+  --accent-5: var(--brand-accent);
+  --accent-6: color-mix(in oklab, var(--brand-accent) 42%, var(--brand-accent-deep));
+  --accent-7: var(--brand-accent-deep);
+
+  --slate-0: color-mix(in oklab, var(--brand-paper) 96%, var(--brand-ink));
+  --slate-1: color-mix(in oklab, var(--brand-paper) 92%, var(--brand-ink));
+  --slate-2: color-mix(in oklab, var(--brand-paper) 88%, var(--brand-ink));
+  --slate-3: color-mix(in oklab, var(--brand-paper) 81%, var(--brand-ink));
+  --slate-4: color-mix(in oklab, var(--brand-paper) 71%, var(--brand-ink));
+  --slate-5: color-mix(in oklab, var(--brand-paper) 54%, var(--brand-ink));
+  --slate-6: color-mix(in oklab, var(--brand-paper) 41%, var(--brand-ink));
+  --slate-7: color-mix(in oklab, var(--brand-paper) 31%, var(--brand-ink));
+  --slate-8: color-mix(in oklab, var(--brand-paper) 18%, var(--brand-ink));
+  --slate-9: var(--brand-ink);
+
+  --azure-0: color-mix(in oklab, var(--brand-paper) 93%, var(--brand-blue));
+  --azure-1: color-mix(in oklab, var(--brand-paper) 84%, var(--brand-blue));
+  --azure-2: color-mix(in oklab, var(--brand-paper) 70%, var(--brand-blue));
+  --azure-3: color-mix(in oklab, var(--brand-paper) 43%, var(--brand-blue));
+  --azure-4: var(--brand-blue);
+
+  --green-0: var(--brand-green-light);
+  --green-1: color-mix(in oklab, var(--brand-green-light) 84%, var(--brand-green-bright));
+  --green-2: color-mix(in oklab, var(--brand-green-light) 64%, var(--brand-green-bright));
+  --green-3: color-mix(in oklab, var(--brand-green-light) 30%, var(--brand-green-bright));
+  --green-4: var(--brand-green-bright);
+
+  --pine-0: var(--brand-green-light);
+  --pine-1: color-mix(in oklab, var(--brand-green-light) 92%, var(--brand-green));
+  --pine-2: color-mix(in oklab, var(--brand-green-light) 78%, var(--brand-green));
+  --pine-3: color-mix(in oklab, var(--brand-green-light) 57%, var(--brand-green));
+  --pine-4: color-mix(in oklab, var(--brand-green-light) 30%, var(--brand-green));
+  --pine-5: var(--brand-green);
+
+  --night-0: var(--brand-night-light);
+  --night-1: color-mix(in oklab, var(--brand-night-light) 84%, var(--brand-night));
+  --night-2: color-mix(in oklab, var(--brand-night-light) 66%, var(--brand-night));
+  --night-3: color-mix(in oklab, var(--brand-night-light) 46%, var(--brand-night));
+  --night-4: color-mix(in oklab, var(--brand-night-light) 29%, var(--brand-night));
+  --night-5: color-mix(in oklab, var(--brand-night-light) 14%, var(--brand-night));
+  --night-6: color-mix(in oklab, var(--brand-night-light) 4%, var(--brand-night));
+  --night-7: var(--brand-night);
+
+  --red-0: color-mix(in oklab, var(--brand-paper) 93%, var(--brand-red));
+  --red-1: color-mix(in oklab, var(--brand-paper) 78%, var(--brand-red));
+  --red-2: color-mix(in oklab, var(--brand-paper) 53%, var(--brand-red));
+  --red-3: color-mix(in oklab, var(--brand-paper) 5%, var(--brand-red));
+  --red-4: var(--brand-red);
+
+  /* ---- TYPE, SHAPE, DEPTH, MOTION -------------------------------------- */
+  --type-sans: 'DM Sans', Arial, sans-serif;
+  --type-display: 'Playfair Display', Georgia, serif;
+  --font-sans: var(--type-sans);
+  --font-display: var(--type-display);
+  --type-heading-weight: 600;
+  --type-heading-track: -.025em;
+  --type-eyebrow-track: .17em;
+  --type-body-size: 15px;
+  --type-body-leading: 1.5;
+
+  /* Radii on the phone artboard scale with --u (1/352 of screen width). */
+  --radius-card: calc(13 * var(--u, 1px));
+  --radius-chip: calc(10 * var(--u, 1px));
+  --radius-panel: 16px;
+  --radius-control: 12px;
+  --radius-large: 24px;
+  --radius-pill: 50px;
+  /* A card whose top-left corner is cut back for a tab or a price flag. */
+  --radius-notch: 0 0 0 var(--radius-control);
+  --radius-notch-sm: 0 0 0 var(--radius-chip);
+  --radius-cap: var(--radius-large) var(--radius-large) 0 0;
+  --radius-arch: calc(var(--radius-large) * 10) 210px var(--radius-large) var(--radius-large);
+
+  --shadow-tint: var(--brand-accent-shadow);
+  --shadow-card: 0 3px 12px var(--film-ink-4);
+  --shadow-float: 0 10px 36px var(--film-ink-10), 0 2px 8px var(--film-ink-4);
+  --shadow-raise: 0 calc(12 * var(--u, 1px)) calc(30 * var(--u, 1px)) var(--film-ink-8),
+                 0 calc(2 * var(--u, 1px)) calc(6 * var(--u, 1px)) var(--film-ink-6);
+  --shadow-dock: 0 -1px 0 var(--line);
+  --shadow-hairline: 0 1px 3px var(--film-accent-13);
+  --shadow-accent-soft: 0 2px 6px var(--film-accent-12);
+  --shadow-button: 0 3px 7px var(--film-accent-10), inset 0 1px 0 var(--film-accent-23);
+  --shadow-button-hover: 0 4px 18px var(--film-accent-23);
+  --shadow-inset-line: inset 0 0 0 1px var(--accent);
+  --shadow-frame: 0 23px 90px var(--film-ink-40);
+  --text-shadow-hero: 0 4px 26px var(--film-ink-35);
+  --shadow-focus: 0 0 0 3px var(--film-accent-15);
+  --shadow-inset-press: inset 0 0 0 100vmax var(--film-ink-2);
+  --shadow-lift: 0 calc(3 * var(--u, 1px)) calc(12 * var(--u, 1px)) var(--film-night-5);
+  --shadow-brand: inset 0 1px 0 var(--film-accent-23), 0 calc(4 * var(--u, 1px)) calc(20 * var(--u, 1px)) var(--film-accent-10);
+  --text-shadow-mark: 0 calc(2 * var(--u, 1px)) calc(7 * var(--u, 1px)) var(--film-ink-40);
+  --text-shadow-copy: 0 calc(2 * var(--u, 1px)) calc(9 * var(--u, 1px)) var(--film-ink-80);
+  --text-shadow-tag: 0 1px 2px var(--film-ink-40);
+  --shadow-dock-up: 0 -4px 12px var(--film-night-5);
+  --shadow-tile: 0 6px 20px var(--film-pine-13);
+  --shadow-chip: 0 2px 8px var(--film-accent-8);
+  --shadow-heart: 0 3px 10px var(--film-night-5);
+  --shadow-medallion: inset 0 1px 2px var(--film-ivory-54), 0 6px 14px var(--film-accent-18);
+  --shadow-panel: 0 26px 60px var(--film-night-8);
+  --text-shadow-display: 0 4px 26px var(--film-night-32);
+  --text-shadow-brand: 0 3px 14px var(--film-ink-47);
+  --confetti-1: var(--accent-bright);
+  --confetti-2: var(--green-3);
+  --confetti-3: var(--pine);
+  /* The confetti burst on the booking-success screen. */
+  --shadow-confetti: 8cqw 21cqw var(--confetti-1), 6cqw 10cqw var(--confetti-1),
+    20cqw -18cqw var(--confetti-2), 30cqw -18cqw var(--confetti-1), 37cqw -8cqw var(--confetti-3);
+  /* A one-line hint of depth on a primary button's label. */
+  --text-shadow-button: 0 1px 3px var(--film-accent-23);
+
+  --ease-brand: cubic-bezier(.2, .8, .25, 1);
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+  --ease-settle: cubic-bezier(.16, .84, .3, 1);
+  --ease-hero: cubic-bezier(.2, .75, .2, 1);
+  --ease-loop: cubic-bezier(.2, .7, .2, 1);
+  --dur-fast: .2s;
+  --dur-base: .32s;
+  --dur-slow: .6s;
+  --dur-reveal: .75s;
+  --dur-ambient: 22s;
+  --dur-zoom: 26s;
+  /* ---- MOTION SYSTEM ---------------------------------------------------
+     One reveal language for the whole site: phone screens and the desktop
+     page read these same distances, so a section arrives the same way
+     wherever it appears. src/motion.js drives the classes; the CSS owns the
+     look, so retiming or softening the site is editing this block. */
+  /* These decide whether the site feels alive or merely present. Distance and
+     duration are tuned to be felt: a block travels far enough to read as motion
+     and takes long enough that the eye catches it. Raise for a bolder client,
+     lower for a calmer one — everything else follows from this block. */
+  --reveal-distance: 46px;
+  --reveal-scale: .985;
+  --rise-distance: 56px;
+  --rise-scale: .96;
+  --reveal-stagger: 110ms;
+  --reveal-duration: .95s;
+  --reveal-ease: cubic-bezier(.16, .84, .28, 1);
+  /* A soft focus-in as the block settles — the cue that reads as "premium". */
+  --reveal-blur: 7px;
+  /* Hero copy drifts against the scroll, so the page has depth under a thumb. */
+  --drift-amount: 34px;
+  /* The opening statement arrives line by line; these pace that sequence. */
+  --hero-rise: 1.15s;
+  --hero-ease: cubic-bezier(.16, .9, .24, 1);
+  --hero-delay-1: .12s;
+  --hero-delay-2: .22s;
+  --hero-delay-3: .42s;
+  --hero-delay-4: .50s;
+  --hero-delay-5: .58s;
+  --hero-delay-6: .30s;
+  /* How far a photographed card lifts and tilts as it arrives. */
+  --card-tilt: 2.2deg;
+  /* How much of the stage a block crosses before it counts as arrived. */
+  --reveal-threshold: .94;
+  /* Touch and hover feedback travel. */
+  --press-scale: .97;
+
+  /* ---- WHAT MOVES ------------------------------------------------------
+     The roles that take part in the entrance choreography, named once so every
+     screen behaves the same without any page sprinkling attributes. A card row,
+     a form field, a contact row and a trip row are all one thing to the motion
+     system: a block that settles as it arrives. src/motion.js reads this list. */
+  --reveal-roles: .h-section, .package-card, .departure-row, .contact-row, .accordion, .method-box, .chat-preview, .selected-day, .calendar, .estimate, .detail-panel, .detail-photo, .included-icons, .empty-state, .form-heading, .field, .search-field, .segments, .traveler, .tier-options, .review-block, .policy-block, .faq-row, .about-block, .gallery-tile, .stat-tile;
+  /* Blocks that arrive one after another instead of all at once. */
+  --reveal-groups: .package-list, .departures, .contact-panel, .accordion, .form-stack, .tier-options, .policy-blocks, .about-blocks;
+  /* How much reduced motion still keeps: the travel shrinks, the fade stays. */
+  --reveal-distance-reduced: 6px;
+
+  /* Plain numbers, because src/motion.js cannot hand a var() to the Web
+     Animations API. It reads these at runtime, so retiming is still one edit. */
+  --motion-counter-ms: 1100;
+  --motion-hero-ms: 1400;
+  --motion-splash-ms: 11000;
+  --motion-stagger-ms: 55;
+  --motion-reveal-stagger-ms: 70;
+
+  /* ---- MOTIF ----------------------------------------------------------- */
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 11' fill='none' stroke='%23bc841a' stroke-width='1'%3E%3Cpath d='M0 5.5h18M40 5.5h18'/%3E%3Cpath d='M23 5.5a4.4 4.4 0 1 0 3-7.4 5.2 5.2 0 1 1 0 10.3 4.4 4.4 0 0 0-3-2.9Z' fill='%23bc841a' stroke='none'/%3E%3Cpath d='m34 1.6.8 2 2.1.2-1.6 1.4.5 2-1.8-1.1-1.8 1.1.5-2-1.6-1.4 2.1-.2Z' fill='%23bc841a' stroke='none'/%3E%3C/svg%3E");
+  --motif-opacity: .85;
+  --motif-width: calc(58 * var(--u, 1px));
+  /* The faint star lattice behind the phone stage (public/pattern.svg). */
+  --pattern: var(--accent);
+}
+
+/* ===========================================================================
+   ROLES — the vocabulary the components speak.
+   These read the brand values above, so they follow whichever brand is active.
+   =========================================================================== */
+:root {
+  /* Surfaces */
+  --canvas: var(--brand-paper);
+  --surface: var(--brand-paper);
+  --surface-warm: var(--sand-0);
+  --surface-cream: color-mix(in oklab, var(--brand-accent-light) 32%, var(--brand-ivory));
+  --surface-tint: var(--accent-wash-2);
+  --surface-tint-strong: var(--accent-wash-3);
+  --surface-sand: var(--sand-4);
+  --surface-cool: var(--slate-0);
+  --surface-mist: var(--slate-0);
+  --surface-dark: var(--brand-night-forest);
+  --surface-deep: var(--night-5);
+
+  /* Text */
+  --ink: var(--brand-ink);
+  --ink-soft: var(--slate-8);
+  --muted: var(--brand-charcoal);
+  --muted-soft: var(--slate-5);
+  --on-dark: var(--brand-paper);
+  --on-dark-soft: var(--sand-2);
+  --on-dark-muted: var(--sand-7);
+
+  /* Accent */
+  --accent: var(--brand-accent);
+  --accent-strong: var(--accent-6);
+  --accent-bright: var(--accent-4);
+  --accent-text: var(--accent-7);
+  --accent-wash: var(--accent-wash-2);
+  --accent-wash-deep: var(--accent-1);
+  --accent-line: var(--accent-wash-3);
+  --accent-line-soft: var(--accent-wash-2);
+  /* The metal fill on primary buttons: a highlight, the accent, its deep
+     shade, then a lighter bounce — all derived from the brand accent. */
+  --accent-finish: linear-gradient(166deg,
+      color-mix(in oklab, var(--brand-accent) 82%, var(--brand-accent-light)) 0%,
+      color-mix(in oklab, var(--brand-accent) 98%, var(--brand-accent-light)) 39%,
+      color-mix(in oklab, var(--brand-accent-deep) 52%, var(--brand-accent)) 76%,
+      color-mix(in oklab, var(--brand-accent) 91%, var(--brand-accent-light)) 100%);
+  --accent-glow: 0 2px 6px var(--film-accent-12);
+
+  /* Reassurance */
+  --pine-ink: color-mix(in oklab, var(--brand-green) 85%, var(--brand-night-forest));
+  --pine: var(--brand-green);
+  --pine-soft: color-mix(in oklab, var(--brand-green-light) 97%, var(--brand-green));
+  --pine-wash: var(--pine-0);
+
+  /* Lines */
+  --line: var(--sand-3);
+  --line-soft: var(--sand-2);
+  --line-cool: var(--sand-3);
+  --line-motif: var(--sand-6);
+  --line-pale: var(--sand-1);
+  --line-strong: var(--sand-5);
+
+  /* Photographs */
+  --photo-placeholder: var(--brand-photo);
+  --photo-placeholder-warm: color-mix(in oklab, var(--brand-photo) 92%, var(--brand-sand));
+  --scrim-figure: var(--brand-scrim);
+  --hero-wash: color-mix(in oklab, var(--brand-accent-light) 61%, var(--brand-ivory));
+  --canvas-cool: var(--slate-0);
+
+  /* ---- FILM --------------------------------------------------------------
+     Transparency. A scrim or a glass bar is a role mixed with `transparent`,
+     so it carries the brand hue instead of leaving a stray grey behind. */
+  --film-ink-2: color-mix(in srgb, var(--brand-ink) 2%, transparent);
+  --film-ink-4: color-mix(in srgb, var(--brand-ink) 4%, transparent);
+  --film-ink-6: color-mix(in srgb, var(--brand-ink) 6%, transparent);
+  --film-ink-8: color-mix(in srgb, var(--brand-ink) 8%, transparent);
+  --film-ink-10: color-mix(in srgb, var(--brand-ink) 10%, transparent);
+  --film-ink-35: color-mix(in srgb, var(--brand-ink) 35%, transparent);
+  --film-ink-40: color-mix(in srgb, var(--brand-ink) 40%, transparent);
+  --film-ink-47: color-mix(in srgb, var(--brand-ink) 47%, transparent);
+  --film-ink-80: color-mix(in srgb, var(--brand-ink) 80%, transparent);
+  --film-paper-4:  color-mix(in srgb, var(--brand-paper) 4%, transparent);
+  --film-paper-6:  color-mix(in srgb, var(--brand-paper) 6%, transparent);
+  --film-paper-7:  color-mix(in srgb, var(--brand-paper) 7%, transparent);
+  --film-paper-8:  color-mix(in srgb, var(--brand-paper) 8%, transparent);
+  --film-paper-10: color-mix(in srgb, var(--brand-paper) 10%, transparent);
+  --film-paper-12: color-mix(in srgb, var(--brand-paper) 12%, transparent);
+  --film-paper-13: color-mix(in srgb, var(--brand-paper) 13%, transparent);
+  --film-paper-15: color-mix(in srgb, var(--brand-paper) 15%, transparent);
+  --film-paper-19: color-mix(in srgb, var(--brand-paper) 19%, transparent);
+  --film-paper-22: color-mix(in srgb, var(--brand-paper) 22%, transparent);
+  --film-paper-24: color-mix(in srgb, var(--brand-paper) 24%, transparent);
+  --film-paper-62: color-mix(in srgb, var(--brand-paper) 62%, transparent);
+  --film-paper-68: color-mix(in srgb, var(--brand-paper) 68%, transparent);
+  --film-paper-92: color-mix(in srgb, var(--brand-paper) 92%, transparent);
+  --film-paper-93: color-mix(in srgb, var(--brand-paper) 93%, transparent);
+  --film-paper-96: color-mix(in srgb, var(--brand-paper) 96%, transparent);
+  --film-accent-8:  color-mix(in srgb, var(--brand-accent) 8%, transparent);
+  --film-accent-10: color-mix(in srgb, var(--brand-accent) 10%, transparent);
+  --film-accent-12: color-mix(in srgb, var(--brand-accent) 12%, transparent);
+  --film-accent-13: color-mix(in srgb, var(--brand-accent) 13%, transparent);
+  --film-accent-15: color-mix(in srgb, var(--brand-accent) 15%, transparent);
+  --film-accent-18: color-mix(in srgb, var(--brand-accent) 18%, transparent);
+  --film-accent-23: color-mix(in srgb, var(--brand-accent) 23%, transparent);
+  --film-cream-0: transparent;
+  --film-cream-40: color-mix(in srgb, var(--film-cream-tone) 40%, transparent);
+  --film-cream-91: color-mix(in srgb, var(--film-cream-tone) 91%, transparent);
+  --film-ivory-54: color-mix(in srgb, var(--brand-ivory) 54%, transparent);
+  --film-ivory-80: color-mix(in srgb, var(--brand-ivory) 80%, transparent);
+  --film-wash-20: color-mix(in srgb, var(--hero-wash) 20%, transparent);
+  --film-wash-54: color-mix(in srgb, var(--hero-wash) 54%, transparent);
+  --film-wash-80: color-mix(in srgb, var(--hero-wash) 80%, transparent);
+  --film-wash-95: color-mix(in srgb, var(--hero-wash) 95%, transparent);
+  --film-night-5:  color-mix(in srgb, var(--brand-night) 5%, transparent);
+  --film-night-8:  color-mix(in srgb, var(--brand-night) 8%, transparent);
+  --film-night-10: color-mix(in srgb, var(--brand-night) 10%, transparent);
+  --film-night-13: color-mix(in srgb, var(--brand-night) 13%, transparent);
+  --film-night-20: color-mix(in srgb, var(--brand-night) 20%, transparent);
+  --film-night-21: color-mix(in srgb, var(--brand-night) 21%, transparent);
+  --film-night-30: color-mix(in srgb, var(--brand-night) 30%, transparent);
+  --film-night-32: color-mix(in srgb, var(--brand-night) 32%, transparent);
+  --film-night-40: color-mix(in srgb, var(--brand-night) 40%, transparent);
+  --film-night-57: color-mix(in srgb, var(--brand-night) 57%, transparent);
+  --film-night-61: color-mix(in srgb, var(--brand-night) 61%, transparent);
+  --film-night-66: color-mix(in srgb, var(--brand-night) 66%, transparent);
+  --film-night-67: color-mix(in srgb, var(--brand-night) 67%, transparent);
+  --film-night-79: color-mix(in srgb, var(--brand-night) 79%, transparent);
+  --film-night-80: color-mix(in srgb, var(--brand-night) 80%, transparent);
+  --film-night-84: color-mix(in srgb, var(--brand-night) 84%, transparent);
+  --film-night-86: color-mix(in srgb, var(--brand-night) 86%, transparent);
+  --film-night-87: color-mix(in srgb, var(--brand-night) 87%, transparent);
+  --film-night-94: color-mix(in srgb, var(--brand-night) 94%, transparent);
+  --film-night-95: color-mix(in srgb, var(--brand-night) 95%, transparent);
+  --film-pine-13: color-mix(in srgb, var(--pine-ink) 13%, transparent);
+  --film-pine-24: color-mix(in srgb, var(--pine-ink) 24%, transparent);
+  --film-pine-81: color-mix(in srgb, var(--pine-ink) 81%, transparent);
+  --film-pine-97: color-mix(in srgb, var(--pine-ink) 97%, transparent);
+  --film-cream-tone: var(--brand-ivory);
+  --shadow-confetti: 8cqw 21cqw var(--confetti-1), 6cqw 10cqw var(--confetti-1),
+    20cqw -18cqw var(--confetti-2), 30cqw -18cqw var(--confetti-1), 37cqw -8cqw var(--confetti-3);
+  --text-shadow-button: 0 1px 3px var(--film-accent-23);
+}
+
+/* ---------------------------------------------------------------------------
+   BRAND TWO — Emerald. Proof that a client theme is one block: add
+   data-brand="emerald" to <html> and the same screens change identity.
+   The ramp and the roles are not repeated; only the decisions differ.
+   --------------------------------------------------------------------------- */
+[data-brand='emerald'] {
+  /* ---- BRAND VALUES ---------------------------------------------------- */
+  /* Neutrals: the paper the site is printed on, and the ink on it. */
+  --brand-paper: #ffffff;
+  --brand-ivory: #f5faf7;
+  --brand-sand: #a9c9b6;
+  --brand-ink: #0f2420;
+  --brand-charcoal: #456055;
+
+  /* The accent: the action colour, from its palest wash to its shadows. */
+  --brand-accent-light: #f0fbf5;
+  --brand-accent: #0c6b4f;
+  --brand-accent-deep: #07543d;
+  --brand-accent-shadow: #032b20;
+
+  /* Reassurance: trust marks, inclusions, "seats left". */
+  --brand-green-light: #eef9f2;
+  --brand-green: #0c6b4f;
+  --brand-green-bright: #17a06b;
+
+  /* Night: splash, menu, footer and dark panels. */
+  --brand-night-light: #dbe6e1;
+  --brand-night: #04160f;
+  --brand-night-forest: #062a1f;
+
+  /* Photographs: the scrim laid over a photo for legible text, and the
+     flat colour shown while the photo loads. */
+  --brand-scrim: #06231a;
+  --brand-glass: #12302a;
+  --brand-photo: #dae7e0;
+
+  /* Information colours. */
+  --brand-blue: #1364a8;
+  --brand-red: #a52e36;
+
+  /* ---- TYPE, SHAPE, DEPTH, MOTION -------------------------------------- */
+  --type-sans: 'DM Sans', Arial, sans-serif;
+  --type-display: 'Playfair Display', Georgia, serif;
+  --font-sans: var(--type-sans);
+  --font-display: var(--type-display);
+  --type-heading-weight: 600;
+  --type-heading-track: -.035em;
+  --type-eyebrow-track: .17em;
+  --type-body-size: 15px;
+  --type-body-leading: 1.5;
+
+  /* Radii on the phone artboard scale with --u (1/352 of screen width). */
+  --radius-card: calc(8 * var(--u, 1px));
+  --radius-chip: calc(6 * var(--u, 1px));
+  --radius-panel: 16px;
+  --radius-control: 12px;
+  --radius-large: 24px;
+  --radius-pill: 50px;
+  --radius-notch: 0 0 0 var(--radius-control);
+  --radius-notch-sm: 0 0 0 var(--radius-chip);
+  --radius-arch: calc(var(--radius-large) * 10) 210px var(--radius-large) var(--radius-large);
+
+  --shadow-tint: var(--brand-accent-shadow);
+  --shadow-card: 0 3px 12px var(--film-ink-4);
+  --shadow-float: 0 10px 36px var(--film-ink-10), 0 2px 8px var(--film-ink-4);
+  --shadow-raise: 0 calc(12 * var(--u, 1px)) calc(30 * var(--u, 1px)) var(--film-ink-8),
+                 0 calc(2 * var(--u, 1px)) calc(6 * var(--u, 1px)) var(--film-ink-6);
+  --shadow-dock: 0 -1px 0 var(--line);
+  --shadow-hairline: 0 1px 3px var(--film-accent-13);
+  --shadow-accent-soft: 0 2px 6px var(--film-accent-12);
+  --shadow-button: 0 3px 7px var(--film-accent-10), inset 0 1px 0 var(--film-accent-23);
+  --shadow-button-hover: 0 4px 18px var(--film-accent-23);
+  --shadow-inset-line: inset 0 0 0 1px var(--accent);
+  --shadow-frame: 0 23px 90px var(--film-ink-40);
+  --text-shadow-hero: 0 4px 26px var(--film-ink-35);
+  --shadow-focus: 0 0 0 3px var(--film-accent-15);
+  --shadow-inset-press: inset 0 0 0 100vmax var(--film-ink-2);
+  --shadow-lift: 0 calc(3 * var(--u, 1px)) calc(12 * var(--u, 1px)) var(--film-night-5);
+  --shadow-brand: inset 0 1px 0 var(--film-accent-23), 0 calc(4 * var(--u, 1px)) calc(20 * var(--u, 1px)) var(--film-accent-10);
+  --text-shadow-mark: 0 calc(2 * var(--u, 1px)) calc(7 * var(--u, 1px)) var(--film-ink-40);
+  --text-shadow-copy: 0 calc(2 * var(--u, 1px)) calc(9 * var(--u, 1px)) var(--film-ink-80);
+  --text-shadow-tag: 0 1px 2px var(--film-ink-40);
+  --shadow-dock-up: 0 -4px 12px var(--film-night-5);
+  --shadow-tile: 0 6px 20px var(--film-pine-13);
+  --shadow-chip: 0 2px 8px var(--film-accent-8);
+  --shadow-heart: 0 3px 10px var(--film-night-5);
+  --shadow-medallion: inset 0 1px 2px var(--film-ivory-54), 0 6px 14px var(--film-accent-18);
+  --shadow-panel: 0 26px 60px var(--film-night-8);
+  --text-shadow-display: 0 4px 26px var(--film-night-32);
+  --text-shadow-brand: 0 3px 14px var(--film-ink-47);
+
+  --ease-brand: cubic-bezier(.32, .72, 0, 1);
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+  --ease-settle: cubic-bezier(.16, .84, .3, 1);
+  --ease-hero: cubic-bezier(.2, .75, .2, 1);
+  --ease-loop: cubic-bezier(.2, .7, .2, 1);
+  --dur-fast: .2s;
+  --dur-base: .32s;
+  --dur-slow: .6s;
+  --dur-reveal: .75s;
+  --dur-ambient: 22s;
+  --dur-zoom: 26s;
+  /* ---- MOTION SYSTEM ---------------------------------------------------
+     One reveal language for the whole site: phone screens and the desktop
+     page read these same distances, so a section arrives the same way
+     wherever it appears. src/motion.js drives the classes; the CSS owns the
+     look, so retiming or softening the site is editing this block. */
+  /* These decide whether the site feels alive or merely present. Distance and
+     duration are tuned to be felt: a block travels far enough to read as motion
+     and takes long enough that the eye catches it. Raise for a bolder client,
+     lower for a calmer one — everything else follows from this block. */
+  --reveal-distance: 46px;
+  --reveal-scale: .985;
+  --rise-distance: 56px;
+  --rise-scale: .96;
+  --reveal-stagger: 110ms;
+  --reveal-duration: .95s;
+  --reveal-ease: cubic-bezier(.16, .84, .28, 1);
+  /* A soft focus-in as the block settles — the cue that reads as "premium". */
+  --reveal-blur: 7px;
+  /* Hero copy drifts against the scroll, so the page has depth under a thumb. */
+  --drift-amount: 34px;
+  /* The opening statement arrives line by line; these pace that sequence. */
+  --hero-rise: 1.15s;
+  --hero-ease: cubic-bezier(.16, .9, .24, 1);
+  --hero-delay-1: .12s;
+  --hero-delay-2: .22s;
+  --hero-delay-3: .42s;
+  --hero-delay-4: .50s;
+  --hero-delay-5: .58s;
+  --hero-delay-6: .30s;
+  /* How far a photographed card lifts and tilts as it arrives. */
+  --card-tilt: 2.2deg;
+  /* How much of the stage a block crosses before it counts as arrived. */
+  --reveal-threshold: .94;
+  /* Touch and hover feedback travel. */
+  --press-scale: .97;
+
+  /* ---- WHAT MOVES ------------------------------------------------------
+     The roles that take part in the entrance choreography, named once so every
+     screen behaves the same without any page sprinkling attributes. A card row,
+     a form field, a contact row and a trip row are all one thing to the motion
+     system: a block that settles as it arrives. src/motion.js reads this list. */
+  --reveal-roles: .h-section, .package-card, .departure-row, .contact-row, .accordion, .method-box, .chat-preview, .selected-day, .calendar, .estimate, .detail-panel, .detail-photo, .included-icons, .empty-state, .form-heading, .field, .search-field, .segments, .traveler, .tier-options, .review-block, .policy-block, .faq-row, .about-block, .gallery-tile, .stat-tile;
+  /* Blocks that arrive one after another instead of all at once. */
+  --reveal-groups: .package-list, .departures, .contact-panel, .accordion, .form-stack, .tier-options, .policy-blocks, .about-blocks;
+  /* How much reduced motion still keeps: the travel shrinks, the fade stays. */
+  --reveal-distance-reduced: 6px;
+
+  /* Read by src/motion.js, which cannot put a var() inside the Web Animations
+     API. Both are plain numbers so the script can parse them. */
+  --motion-counter-ms: 1100;
+  --motion-hero-ms: 1400;
+  --motion-splash-ms: 11000;
+  --motion-stagger-ms: 55;
+  --motion-reveal-stagger-ms: 70;
+
+  /* ---- MOTIF ----------------------------------------------------------- */
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 11' fill='none' stroke='%230c6b4f' stroke-width='1'%3E%3Cpath d='M0 5.5h18M40 5.5h18'/%3E%3Cpath d='m29 1 2.2 6.6L38 5.4l-4.4 5.2h-6L23 5.4l6.8 2.2Z' fill='%230c6b4f' stroke='none' opacity='.8'/%3E%3C/svg%3E");
+  --motif-opacity: .85;
+  --motif-width: calc(58 * var(--u, 1px));
+  --pattern: var(--accent);
+}

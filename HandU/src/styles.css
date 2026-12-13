@@ -1,4 +1,6 @@
 @import "tailwindcss" source(".");
+/* The brand file comes first: every stylesheet below reads its roles. */
+@import "./styles/theme.css";
 @import "./styles/system.css";
 @import "./styles/layout.css";
 @import "./styles/home.css";

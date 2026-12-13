@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#dba64a" stroke-width=".85">
+<!-- Neutral stencil: the colour comes from --pattern in theme.css, so a
+     rebrand recolours the texture without touching this file. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width=".85">
   <defs>
     <g id="star">
       <path d="M-18-18h10L0-26l8 8h10v10l8 8-8 8v10H8L0 26l-8-8h-10V8l-8-8 8-8Z"/>

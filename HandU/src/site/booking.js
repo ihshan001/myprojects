@@ -2,8 +2,7 @@ import { html, nothing } from 'lit-html'
 import { live } from 'lit-html/directives/live.js'
 import {
   addDays, ageGroups, dateLabel, departures, monthLabel, money, partySize,
-  payments, quote, rooms, routeFor, shortDate, tiers,
-} from '../catalog.js'
+  payments, quote, rooms, routeFor, shortDate, tiers, priceOf, RATE } from '../catalog.js'
 import {
   badge, button, contactFields, errorBox, icon, iconButton, list, notes, photo,
   radioCard, rows, select, tile,
@@ -115,7 +114,7 @@ function datesStep(pkg) {
   </div>
   <div class="selected-day surface surface-1">
     <div><small>Selected Date</small><b>${dateLabel(d.date)}</b></div>
-    <div>From <strong>${money(pkg.price)}</strong></div>
+    <div>From <strong>${money(priceOf(pkg))}</strong></div>
   </div>
   ${oversize ? errorBox('This departure has fewer seats than your group. Choose another date or reduce your group on the Travelers step.') :
     html`<p class="caption">${selected?.seats} seats left · ${pkg.days} days · ${pkg.name}</p>`}
@@ -148,10 +147,10 @@ function travelersStep(pkg) {
   return html`<div class="s-step traveler-options">
     ${travelerCounts(pkg)}
     <fieldset class="tier-options"><legend class="form-heading">Choose Package Type</legend>
-      ${tiers.map(tier => radioCard('tier', tier.name, tier.description, d.tier, value => { d.tier = value; refresh() }, money(pkg.price + tier.extra)))}
+      ${tiers.map(tier => radioCard('tier', tier.name, tier.description, d.tier, value => { d.tier = value; refresh() }, money((pkg.price + tier.extra) * RATE)))}
     </fieldset>
     <p class="caption">Rates per adult. Children pay 75%, infants 10%. One infant per adult.</p>
-    <div class="estimate" aria-live="polite">Estimated total <strong>${money(quote(pkg, d.party, d.tier).total)}</strong></div>
+    <div class="estimate" aria-live="polite">Estimated total <strong>${money(quote(pkg, d.party, d.tier).total * RATE)}</strong></div>
   </div>
   ${continueButton(2, { disabled: partySize(d.party) > seats })}`
 }
@@ -178,7 +177,7 @@ function whatsappStep(pkg) {
     `Assalamu alaikum. I’d like to request ${pkg.name} on ${dateLabel(date)}.`,
     `${tier} · ${pkg.days} days`,
     ...ageGroups.filter(group => party[group.id]).map(group => `${group.label}: ${party[group.id]}`),
-    `Estimated total: ${money(quote(pkg, party, tier).total)}`,
+    `Estimated total: ${money(quote(pkg, party, tier).total * RATE)}`,
     'Could you please confirm availability?',
   ].join('\n')
   return html`<div class="s-step whatsapp-entry">
@@ -226,6 +225,7 @@ function extrasStep() {
 function reviewStep(pkg) {
   const d = state.draft
   const { lines, total } = quote(pkg, d.party, d.tier)
+  const totalLkr = total * RATE
   const editButton = (label, step) => iconButton('PencilLine', `Edit ${label}`, { size: 16, onClick: () => edit(step), disabled: state.sending })
   return html`<div class="s-step review">
     <div class="review-card surface surface-1">
@@ -237,12 +237,12 @@ function reviewStep(pkg) {
         ...ageGroups.map(g => [g.label, d.party[g.id]]),
       ])}
       <div class="review-total">
-        <div><small>Total Amount</small><strong>${money(total)}</strong></div>
+        <div><small>Total Amount</small><strong>${money(totalLkr)}</strong></div>
         <button type="button" class="text-link" aria-expanded=${d.detailsOpen ? 'true' : 'false'}
           @click=${() => { d.detailsOpen = !d.detailsOpen; refresh() }}>${d.detailsOpen ? 'Hide Details' : 'View Details'}</button>
       </div>
       ${d.detailsOpen ? html`<div class="review-more">
-        <h2>Price Breakdown</h2>${rows(lines.map(item => [`${item.label} × ${item.count}`, money(item.amount)]))}
+        <h2>Price Breakdown</h2>${rows(lines.map(item => [`${item.label} × ${item.count}`, money(item.amount * RATE)]))}
         <h2>Contact Information ${editButton('contact', 'details')}</h2>
         ${rows([['Full name', d.name], ['Mobile', d.phone], ['Email', d.email]])}
         <h2>Preferences ${editButton('preferences', 'extras')}</h2>

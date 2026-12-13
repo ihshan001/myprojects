@@ -19,7 +19,7 @@ function readReceipt() {
 export const state = {
   saved: readSaved(), dialog: null, notice: '',
   gallery: 'Makkah', packageTab: 'Overview', draft: null, receipt: readReceipt(),
-  sending: false, error: '',
+  sending: false, error: '', reviewIndex: 0,
 }
 
 export const refresh = () => document.dispatchEvent(new Event('view:refresh'))
@@ -78,7 +78,7 @@ export function toggleSaved(pkg) {
 
 export const phoneUrl = `tel:${company.phone.replaceAll(' ', '')}`
 export function chatUrl(message = 'Assalamu alaikum, I would like to know more about your Hajj and Umrah packages.') {
-  return `https://wa.me/${company.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`
+  return `https://wa.me/${company.whatsapp}?text=${encodeURIComponent(message)}`
 }
 
 export async function sendRequest(data) {

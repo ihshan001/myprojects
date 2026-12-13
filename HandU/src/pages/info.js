@@ -4,10 +4,10 @@ import { faqs, gallery, policies } from '../content.js'
 import { actions, screenHeader } from '../layout.js'
 import { back, chatUrl, dismiss, phoneUrl, query, refresh, sendRequest, showDialog, state } from '../state.js'
 import {
-  accordions, button, contactFields, errorBox, iconButton, imagePath,
+  accordions, button, contactFields, errorBox, icon, iconButton, imagePath,
   input, logo, notes, photo, segments, select, tile,
 } from '../ui.js'
-import { benefitList } from './home.js'
+import { benefits } from '../content.js'
 
 export function aboutPage() {
   return html`${screenHeader('About Us')}
@@ -18,6 +18,13 @@ export function aboutPage() {
       <p>Whether you’re visiting the holy cities for the first time or returning with family, we want you to have time for what brought you here.</p>
       ${button('Why Choose Us', { href: '/why-us', variant: 6, after: 'ChevronRight' })}
     </article>`
+}
+// The experience panels on the why-us screen: a gold medallion over a warm card.
+function benefitList() {
+  return html`<div class="benefits">${benefits.map(([glyph, title, text]) => html`<article class="benefit-card">
+    <span class="medallion">${icon(glyph, 26)}</span>
+    <div><h2>${title}</h2><p>${text}</p></div>
+  </article>`)}</div>`
 }
 export function whyPage() {
   return html`${screenHeader('Why Choose Us')}
