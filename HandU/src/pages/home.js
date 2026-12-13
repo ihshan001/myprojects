@@ -56,7 +56,7 @@ const shortcuts = [
   ['Need Help', 'Headset', '/contact'],
 ]
 function quickLinks() {
-  return html`<nav class="h-quick" data-rise aria-label="Popular pages">
+  return html`<nav class="h-quick" data-reveal aria-label="Popular pages">
     ${shortcuts.map(([label, glyph, href]) => html`<a href=${href}>
       <span class="h-quick-icon">${icon(glyph, 20)}</span>${label}
     </a>`)}
@@ -102,7 +102,7 @@ function departureCard(trip) {
 // the body is stripped back to the name, one fact and what is included.
 function packageCard(pkg, { label, href } = {}) {
   const includes = [['Plane', 'Flights'], ['BusFront', 'Transfers'], ['Hotel', 'Hotels']]
-  return html`<a class="h-pkg" data-rise href=${href || detailUrl(pkg, nextSlot(pkg)?.date)}>
+  return html`<a class="h-pkg" data-reveal href=${href || detailUrl(pkg, nextSlot(pkg)?.date)}>
     <div class="h-pkg-photo">
       ${photo(pkg.cover, pkg.name, true)}
       ${label ? html`<span class="h-pkg-badge">${label}</span>` : nothing}
@@ -169,12 +169,12 @@ const reviews = [
 function testimonial() {
   const i = Math.min(state.reviewIndex || 0, reviews.length - 1)
   const [name, place, quote] = reviews[i]
-  return html`<section data-rise class="h-reviews" aria-label="Reviews">
+  return html`<section data-reveal class="h-reviews" aria-label="Reviews">
     <div class="h-reviews-head">
       <div>${eyebrow('What our pilgrims say')}</div>
       <a class="h-viewall" href="/gallery">See All Reviews ${icon('ArrowRight', 16)}</a>
     </div>
-    <div class="h-review-card" data-rise aria-live="polite">
+    <div class="h-review-card" data-reveal aria-live="polite">
       <span class="h-quote" aria-hidden="true">“</span>
       <div class="h-stars" aria-label="Five star rating">${'★★★★★'}</div>
       <blockquote>“${quote}”</blockquote>
@@ -184,7 +184,7 @@ function testimonial() {
         <button type="button" class="h-review-arrow" aria-label="Next review" @click=${() => changeReview(1)}>${icon('ChevronRight', 18)}</button>
       </div>
     </div>
-    <div class="h-dots" data-rise role="group" aria-label="Choose a review">
+    <div class="h-dots" data-reveal role="group" aria-label="Choose a review">
       ${reviews.map((_, n) => html`<button type="button" class=${n === i ? 'is-on' : ''} aria-label=${`Review ${n + 1}`}
         aria-current=${n === i ? 'true' : nothing} @click=${() => { state.reviewIndex = n; refresh() }}></button>`)}
     </div>
@@ -202,10 +202,10 @@ export function home() {
   const trip = groupTrips().find(item => item.pkg.type === 'Umrah') || groupTrips()[0]
   const umrah = packages.filter(pkg => pkg.type === 'Umrah')
   const hero = umrah[0] || packages[0]
-  return html`<div class="screen-scroll h-home" data-reveal>
+  return html`<div class="screen-scroll h-home">
     <h1 class="sr-only">Nur Al-Haram Hajj &amp; Umrah journeys</h1>
 
-    <header class="h-top" data-rise>
+    <header class="h-top" data-reveal>
       <button type="button" class="h-burger" aria-label="Open navigation" @click=${() => go('/menu')}>
         <span></span><span></span><span></span>
       </button>
@@ -234,14 +234,14 @@ export function home() {
 
     ${quickLinks()}
 
-    <ul class="h-credentials" data-rise aria-label="Credentials">
+    <ul class="h-credentials" data-reveal aria-label="Credentials">
       ${credentials.map(([glyph, title, detail]) => html`<li>
         <span class="h-cred-icon">${icon(glyph, 16)}</span>
         <div><b>${title}</b><small>${detail}</small></div>
       </li>`)}
     </ul>
 
-    <section data-rise class="h-section">
+    <section data-reveal class="h-section">
       <div class="h-section-head">
         <div>${eyebrow('Featured Packages')}<h2>Popular Umrah Packages</h2>
           <p>Carefully designed for your comfort, convenience and peace of mind.</p></div>
@@ -250,19 +250,19 @@ export function home() {
       ${featuredPackages()}
     </section>
 
-    <a class="h-group-cta" href="/customize" data-rise>
+    <a class="h-group-cta" href="/customize" data-reveal>
       <span class="h-group-icon">${icon('Users', 24)}</span>
       <div><b>Travelling with family or a group?</b><span>Get special rates and a dedicated travel expert.</span></div>
       ${icon('ChevronRight', 18)}
     </a>
 
-    <section data-rise class="h-section h-why">
+    <section data-reveal class="h-section h-why">
       ${eyebrow('Why choose Nur Al-Haram')}
       <h2 class="h-why-title">Your Journey, Our Responsibility</h2>
       ${reasonsGrid()}
     </section>
 
-    <section class="h-experience" data-rise>
+    <section class="h-experience" data-reveal>
       <img src=${imagePath('madinah-sunset')} alt="A lantern and minaret seen through an arch in Madinah" loading="lazy" />
       <div class="h-experience-copy">
         <h2>More Than a Trip<br />A Spiritual Experience</h2>
@@ -271,7 +271,7 @@ export function home() {
       </div>
     </section>
 
-    <section class="h-section h-gallery" data-rise>
+    <section class="h-section h-gallery" data-reveal>
       <div class="h-section-head">
         <div>${eyebrow('From our journeys')}<h2>Moments in the Holy Cities</h2>
           <p>Photographs from recent groups in Makkah and Madinah.</p></div>
@@ -285,19 +285,19 @@ export function home() {
       </div>
     </section>
 
-    <section class="h-section h-how-section" data-rise>
+    <section class="h-section h-how-section" data-reveal>
       ${eyebrow('How it works')}
       ${howItWorks()}
     </section>
 
     ${testimonial()}
 
-    <section class="h-section h-faqs" data-rise>
+    <section class="h-section h-faqs" data-reveal>
       ${eyebrow('Frequently asked questions')}
       ${accordions(faqs.slice(0, 5), 'home-faq')}
     </section>
 
-    <section class="h-finale" data-rise>
+    <section class="h-finale" data-reveal>
       <img src=${imagePath('madinah')} alt="" loading="lazy" aria-hidden="true" />
       <div class="h-finale-copy">
         <p class="h-eyebrow is-center is-gold">Ready for your journey?</p>
@@ -315,7 +315,7 @@ export function home() {
       <a class="btn btn-1 h-dock-cta" href="/packages"><span>Book</span>${icon('ArrowRight', 16)}</a>
     </div>
 
-    <footer data-rise class="h-footer">
+    <footer data-reveal class="h-footer">
       <div class="h-footer-top">
         <div class="h-footer-brand">
           <a href="/home">${logo()}</a>

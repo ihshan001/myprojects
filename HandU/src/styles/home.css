@@ -148,21 +148,26 @@
   isolation: isolate;
   background: var(--night-0);
 }
+/* The photograph and its wash sit on positive z-indexes above the hero's own
+   background but below the copy and the ticket. Negative layers would depend on
+   the hero keeping its own stacking context, and a browser that loses that (or
+   any ancestor that changes it) would paint the picture behind the page. */
 .h-hero > img {
-  position: absolute; inset: 0; z-index: -2;
+  position: absolute; inset: 0; z-index: 0;
   width: 100%; height: 100%;
   object-fit: cover; object-position: 62% 38%;
 }
 /* Warm wash from the left, fading so the Kaaba keeps its colour, plus a foot
    that lifts the card off the photograph. */
 .h-hero-veil {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background:
     linear-gradient(99deg, var(--hero-wash) 0%, var(--film-wash-95) 32%, var(--film-wash-80) 44%, var(--film-wash-54) 56%, var(--film-wash-20) 68%, transparent 80%),
     linear-gradient(0deg, var(--film-cream-91) 0%, var(--film-cream-40) 26%, var(--film-cream-0) 52%);
 }
 .h-hero-copy {
-  position: absolute; top: calc(18 * var(--u)); left: calc(19 * var(--u)); width: calc(152 * var(--u));
+  position: absolute; z-index: 2;
+  top: calc(18 * var(--u)); left: calc(19 * var(--u)); width: calc(152 * var(--u));
   color: var(--night-5);
 }
 .h-hero-copy h1 {
@@ -190,7 +195,7 @@
 /* A hairline of the card showing under the fold, so the screen reads as
    scrollable without cluttering the photograph. */
 .h-hero::after {
-  content: ''; position: absolute; left: 50%; bottom: calc(6 * var(--u)); transform: translateX(-50%);
+  content: ''; position: absolute; z-index: 2; left: 50%; bottom: calc(6 * var(--u)); transform: translateX(-50%);
   width: calc(26 * var(--u)); height: calc(2 * var(--u)); border-radius: calc(1.8 * var(--u));
   background: var(--film-night-20);
   animation: h-cue var(--dur-slow) var(--ease-brand) infinite;
@@ -598,19 +603,12 @@
   font-size: calc(7.6 * var(--u)); color: var(--slate-5);
 }
 
-/* Reveal: sections rise in as the stage scrolls; the global sheet switches
-   these off when the reader asks for reduced motion. */
-.h-home .reveal { opacity: 0; transform: translateY(calc(16 * var(--u))); transition: opacity var(--dur-reveal) var(--ease-out), transform var(--dur-reveal) var(--ease-out); }
-.h-home .reveal.is-in { opacity: 1; transform: none; }
-
-/* Blocks that lift in on scroll. They stay in the flow the whole time, so the
-   page never jumps while you read. */
-[data-rise] { will-change: opacity, transform; }
-[data-rise]:not(.is-risen) { opacity: 0; transform: translateY(calc(22 * var(--u))) scale(.985); }
-[data-rise].is-risen { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  [data-rise], [data-rise]:not(.is-risen) { opacity: 1 !important; transform: none !important; }
-}
+/* Blocks lift in on scroll. The look — distance, curve, stagger, replay — is
+   owned by the shared motion layer in system.css, which both the phone and the
+   desktop read; nothing here needs its own copy of the choreography. The
+   measure is in artboard units, so the lift scales with the phone stage. */
+.h-home [data-reveal] { --reveal-distance: calc(var(--rise-distance) * var(--u, 1px)); }
+.h-home .reveal { --reveal-distance: calc(16 * var(--u)); }
 
 /* --------------------------------------------------------------- motion */
 /* Micro-interactions layered on the scroll choreography. Kept to transforms and
@@ -649,14 +647,14 @@
 
 /* Stars twinkle in once the testimonial arrives. */
 .h-stars { letter-spacing: calc(2.4 * var(--u)); }
-.h-review-card.is-risen .h-stars {
+.h-review-card.is-in .h-stars {
   animation: h-twinkle var(--dur-reveal) var(--dur-fast) var(--ease-out) both;
 }
 @keyframes h-twinkle { from { opacity: 0; transform: translateY(calc(4 * var(--u))) scale(.94); } }
 
 /* The section motif draws itself as each section arrives. */
 .h-section::before { transition: opacity var(--dur-slow) var(--ease-brand); opacity: 0; }
-.h-section.is-risen::before, .h-section:not([data-rise])::before { opacity: .85; }
+.h-section.is-in::before, .h-section:not([data-reveal])::before { opacity: .85; }
 
 /* The dock's action gets a single soft pulse the first time it appears, so the
    eye finds it without it becoming an advert. */

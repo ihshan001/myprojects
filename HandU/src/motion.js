@@ -61,35 +61,73 @@ const readTokens = () => {
   }
 }
 
-// Scroll choreography for the phone home: blocks lift in as they arrive and
-// ease back out as they leave, so the page fades rather than jumps. The travel
-// is deliberately small — enough to read as motion, never enough to distract.
-const fade = (duration, easing) => `opacity ${duration} ${easing}, transform ${duration} ${easing}`
-function armRise(root, scroll) {
-  const nodes = [...root.querySelectorAll('[data-rise]')]
+// ---- the shared reveal engine -------------------------------------------
+// One vocabulary for the whole site: any element marked [data-reveal], or a
+// .d-reveal block on the desktop page, settles when it enters the viewport and
+// withdraws again when it leaves, so scrolling back replays it. The transitions
+// themselves live in system.css and read their distance, duration, curve and
+// stagger from the theme, so retuning the site means editing tokens, not code.
+//
+// `observe` takes a scroller (the phone stage) or null (the desktop, which
+// scrolls the window), so both layouts share this one implementation.
+const revealSelector = '[data-reveal], .d-reveal, .reveal'
+
+function revealBlock(node, delay) {
+  node.style.setProperty('--reveal-delay', `${delay}ms`)
+  node.classList.remove('is-out')
+  node.classList.add('is-in')
+}
+function withdrawBlock(node) {
+  node.classList.remove('is-in')
+  node.classList.add('is-out')
+  node.style.setProperty('--reveal-delay', '0ms')
+}
+
+// The desktop markup names its blocks by role rather than tagging each one, so
+// the engine derives the same reveal targets from those roles. This keeps the
+// desktop on the identical choreography without touching every section.
+const deskBlocks = '.d-section, .d-next, .d-how-inner, .d-cta-inner, .d-guide-art, .d-page-inner > *, .d-listing-head, .d-listing-body, .d-table, .d-detail, .d-detail-tabs, .d-book-wrap, .d-hero-copy > *'
+
+function armReveal(root, scroll, desk = false) {
+  if (desk) {
+    root.querySelectorAll(deskBlocks).forEach(node => node.classList.add('d-reveal'))
+  }
+  const nodes = [...root.querySelectorAll(revealSelector)]
   if (!nodes.length) return () => {}
-  const riseIn = fade(tokens.reveal, tokens.settle)
-  const riseOut = fade(tokens.slow, tokens.out)
-  if (reduce()) { nodes.forEach(node => node.classList.add('is-risen')); return () => {} }
-  // Neighbours arrive as a short wave rather than a single slab.
-  const wait = node => `${(nodes.indexOf(node) % 4) * tokens.stagger}ms`
+  if (reduce()) { nodes.forEach(node => node.classList.add('is-in')); return () => {} }
+
+  // A marked group reveals its own children one after another; anything else
+  // is measured on its own.
+  const delayFor = node => {
+    const group = node.parentElement?.closest('[data-reveal-group], .reveal-group')
+    if (!group) return 0
+    const kids = [...group.children].filter(kid => kid.matches(revealSelector))
+    return Math.min(kids.indexOf(node), 4) * tokens.revealStagger
+  }
+
+  // Blocks already on screen when the page opens (the hero, the ticket) should
+  // not wait for a scroll event that may never come.
   const tick = () => {
     const stage = scroll.getBoundingClientRect()
+    // Safety net: anything sitting inside the stage is made visible no matter
+    // what the measurement says. A resize, a lazy font or a late image can move
+    // a block between two scroll events, and a reader must never be shown an
+    // empty section because an event was missed.
     for (const node of nodes) {
       const box = node.getBoundingClientRect()
-      const showing = node.classList.contains('is-risen')
-      const reached = box.top < stage.bottom - 24 && box.bottom > stage.top + 36
-      // Fully past either edge, so it fades away and replays when scrolled back.
-      const passed = box.bottom < stage.top - 80 || box.top > stage.bottom + 80
-      if (reached && !showing) {
-        node.style.transition = riseIn
-        node.style.transitionDelay = wait(node)
-        node.classList.add('is-risen')
-      } else if (passed && showing) {
-        node.style.transition = riseOut
-        node.style.transitionDelay = '0ms'
-        node.classList.remove('is-risen')
+      if (box.top < stage.bottom - 40 && box.bottom > stage.top + 40) {
+        if (!node.classList.contains('is-in')) revealBlock(node, 0)
       }
+    }
+    const limit = stage.height * .94
+    for (const node of nodes) {
+      const box = node.getBoundingClientRect()
+      const showing = node.classList.contains('is-in')
+      const arrived = box.top - stage.top < limit && box.bottom > stage.top + 24
+      // Fully clear of the stage in either direction, so it can replay later.
+      const gone = box.bottom < stage.top - 40 || box.top > stage.bottom + 40
+      if (arrived && !showing) revealBlock(node, delayFor(node))
+      else if (gone && showing) withdrawBlock(node)
     }
   }
   return tick
@@ -169,7 +207,8 @@ function motionKit(root, scroll) {
 function watchDock(root, scroll) {
   const dock = root.querySelector('[data-dock]')
   const hero = root.querySelector('.h-hero')
-  if (!dock || !hero) return
+  // No dock on this page is normal, not a reason to skip the rest of the engine.
+  if (!dock || !hero) return () => {}
   const update = () => {
     const stage = scroll.getBoundingClientRect()
     dock.classList.toggle('is-up', hero.getBoundingClientRect().bottom < stage.top + 40)
@@ -178,60 +217,55 @@ function watchDock(root, scroll) {
   return update
 }
 
-// Runs after every render: revives the splash, arms the landing blocks and links
-// the on-page navigation to the section in view.
-// Desktop pages scroll with the window, so they get their own reveal pass.
-let pageObserver
-function animatePage(root) {
-  pageObserver?.disconnect()
-  const nodes = [...root.querySelectorAll('.d-section, .d-next, .d-how-inner, .d-cta-inner, .d-guide-art, .d-page-inner > *, .d-listing-head, .d-listing-body, .d-table, .d-detail, .d-detail-tabs, .d-book-wrap')]
-  if (reduce()) { nodes.forEach(node => node.classList.add('d-reveal', 'is-in')); return }
-  nodes.forEach((node, i) => {
-    node.classList.add('d-reveal')
-    node.style.setProperty('--reveal-delay', `${Math.min(i, 3) * tokens.revealStagger}ms`)
-  })
-  pageObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      entry.target.classList.add('is-in')
-      pageObserver.unobserve(entry.target)
-    }
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.04 })
-  nodes.forEach(node => pageObserver.observe(node))
-}
+// The desktop page scrolls with the window, so it hands the same engine a
+// viewport-like scroller. One reveal language, two scrollers.
+const windowStage = () => ({
+  getBoundingClientRect: () => ({
+    top: 0, bottom: innerHeight, height: innerHeight, left: 0, right: innerWidth,
+  }),
+  addEventListener: (type, fn, opts) => window.addEventListener(type, fn, opts),
+  removeEventListener: (type, fn) => window.removeEventListener(type, fn),
+})
 
 export function animate(root, { fresh = false } = {}) {
   if (!root) return
   // Pick up the theme's motion tokens before anything animates, so a retimed
   // theme takes effect on the next render without a reload.
   readTokens()
-  // Desktop site pages scroll with the window, so they reveal on their own pass.
-  if (root.querySelector('.d-landing, .d-page')) { animatePage(root); return }
-  const scroll = root.querySelector('.screen-scroll')
+  // The desktop site scrolls the window; phone screens scroll their own stage.
+  const desk = !!root.querySelector('.d-landing, .d-page')
+  const scroll = desk ? windowStage() : root.querySelector('.screen-scroll')
   if (onScroll) { scrollRoot?.removeEventListener('scroll', onScroll); onScroll = null }
   root.querySelectorAll('.splash-image').forEach(image => image.animate?.(
     [{ transform: 'scale(1.09)' }, { transform: 'scale(1)' }],
     { duration: tokens.splashMs, easing: tokens.loop, fill: 'backwards' },
   ))
   if (!scroll) return
-  if (reduce()) { root.querySelectorAll('.reveal, .reveal-group').forEach(node => node.classList.add('is-in')); return }
+  if (reduce()) { root.querySelectorAll(revealSelector).forEach(node => node.classList.add('is-in')); return }
   // Groups stagger their children once the group itself is in view.
   root.querySelectorAll('.benefits, .steps, .stats').forEach(group => group.classList.add('reveal'))
   scrollRoot = scroll
   if (fresh) {
     root.querySelectorAll('.is-in').forEach(node => node.classList.remove('is-in'))
   }
-  checkpoint(root, scroll)
-  watchNav(root, scroll)
-  const rise = armRise(root, scroll)
-  const dock = watchDock(root, scroll)
+  if (!desk) { checkpoint(root, scroll); watchNav(root, scroll) }
+  const reveal = armReveal(root, scroll, desk)
+  const dock = desk ? null : watchDock(root, scroll)
   const kit = motionKit(root, scroll)
   onScroll = () => {
     cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(() => { checkpoint(root, scroll); rise(); dock?.(); kit() })
+    frame = requestAnimationFrame(() => {
+      if (!desk) { checkpoint(root, scroll); dock?.() }
+      reveal(); kit()
+    })
   }
-  rise(); kit()
+  reveal(); kit()
   scroll.addEventListener('scroll', onScroll, { passive: true })
+  // A late font, a decoded image or a resize can shift a block without any
+  // scroll happening; re-measure on those too so nothing waits for an event
+  // that never comes.
+  addEventListener('resize', onScroll, { passive: true })
+  if (document.fonts?.ready) document.fonts.ready.then(onScroll)
 }
 
 // Marks the on-page chip that matches the section passing the middle of the stage.

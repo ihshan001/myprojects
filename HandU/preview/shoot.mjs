@@ -39,8 +39,13 @@ await page.waitForTimeout(500)
 // Freeze motion and the countdown so no frame is caught mid-animation.
 await page.evaluate(() => {
   document.querySelectorAll('[data-countdown]').forEach(n => n.removeAttribute('data-countdown'))
-  document.querySelectorAll('.reveal').forEach(n => n.classList.add('is-in'))
-  document.querySelectorAll('[data-rise]').forEach(n => { n.style.transition = 'none'; n.classList.add('is-risen') })
+  // The shared reveal engine uses is-in/is-out; force the arrived state and drop
+  // the transition so no frame is caught mid-fade.
+  document.querySelectorAll('[data-reveal], .reveal, .d-reveal').forEach(n => {
+    n.style.transition = 'none'
+    n.classList.remove('is-out')
+    n.classList.add('is-in')
+  })
   // Rails drift with the scroll; park them at rest so the sheet is stable.
   document.querySelectorAll('[data-drift] > *').forEach(n => { n.style.transform = 'none' })
   // Web Animations (the hero settle) are not CSS animations, so they need to be

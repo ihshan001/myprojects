@@ -1,4 +1,49 @@
 /* Shared design system. Edit tokens here; preview components at /design. */
+/* ---------------------------------------------------------------- motion */
+/* One reveal language for the whole site. Any element marked with `data-reveal`
+   (or `.reveal` inside a phone screen, or `.d-reveal` on the desktop) starts a
+   little low and faint, then settles when it arrives. The distances, the curve
+   and the stagger all come from the theme's motion block, so phone screens and
+   the desktop page behave identically and retune together.
+
+   `src/motion.js` only adds/removes the arrival class; nothing here depends on
+   a script having run — the "off" state is opt-in through the attribute, so a
+   block can never be stranded invisible. */
+[data-reveal]:not(:has([data-reveal])), .reveal, .d-reveal {
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-distance), 0) scale(var(--reveal-scale));
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms);
+  /* Only opacity is hinted: promoting a block that holds a photograph makes the
+     browser resample the image through a layer, which softens it against the
+     reference captures. The transform is cheap enough without the hint. */
+  will-change: opacity;
+}
+[data-reveal].is-in, .reveal.is-in, .d-reveal.is-in {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+/* Leaving the stage fades a block back out, so scrolling up replays it. */
+[data-reveal].is-out, .reveal.is-out, .d-reveal.is-out {
+  opacity: 0;
+  transform: translate3d(0, calc(var(--reveal-distance) * -.6), 0) scale(var(--reveal-scale));
+}
+/* A stagger group hands each of its marked children a delay. Only children that
+   are themselves reveal targets are touched — a group must never blanket-hide
+   everything below it, or a whole page can be marked as one. */
+[data-reveal-group] > [data-reveal],
+.reveal-group > .reveal { --reveal-delay: 0ms; }
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal], .reveal, .d-reveal,
+  [data-reveal].is-out, .reveal.is-out, .d-reveal.is-out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 @theme {
   /* Tailwind token names, pointed at the theme roles. The design itself lives
      in theme.css; this block only teaches the utilities those names. */

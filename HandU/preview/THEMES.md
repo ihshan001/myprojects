@@ -79,7 +79,26 @@ supply the values that differ. Anything it omits keeps its default.
 | Type | `--font-sans`, `--font-display`, `--type-heading-weight`, `--type-heading-track`, `--type-eyebrow-track`, `--type-body-size`, `--type-body-leading` | family, weight, tracking, rhythm |
 | Shape | `--radius-card`, `--radius-chip`, `--radius-control`, `--radius-panel`, `--radius-large`, `--radius-pill`, `--radius-notch*`, `--radius-cap`, `--radius-arch` | cards, inputs, plates, pills, cut corners |
 | Depth | `--shadow-*` and `--text-shadow-*` | cards, buttons, the photo frame, focus rings |
-| Motion | `--ease-*`, `--dur-*`, `--motion-*-ms` | reveals, hover, the splash zoom, count-up |
+| Motion | `--ease-*`, `--dur-*`, `--motion-*-ms`, `--reveal-*`, `--rise-*`, `--press-scale` | reveals, hover, the splash zoom, count-up |
+
+### The motion system
+
+Reveals are one shared language, not a per-page effect:
+
+| Token | Governs |
+| --- | --- |
+| `--reveal-distance`, `--reveal-scale` | how far and how large a block travels as it arrives |
+| `--reveal-duration`, `--reveal-ease` | the curve of that arrival |
+| `--reveal-stagger` | the gap between siblings in a marked group |
+| `--reveal-threshold` | how much of the stage a block crosses before it counts as arrived |
+| `--rise-distance`, `--rise-scale` | the phone's artboard-scaled lift |
+| `--press-scale` | touch press feedback |
+
+`system.css` holds the one rule set; `src/motion.js` only toggles `is-in` /
+`is-out`. The phone stage and the desktop window hand the same engine a scroller,
+so both behave identically and retune together. Blocks replay when they leave the
+stage, and anything sitting on screen is forced visible, so a missed scroll event
+or a late font can never leave a section blank.
 
 Type is the one thing a client usually supplies as files: `--font-sans` / `--font-display`
 name the families the page loads. Point those at the client's families and the whole site
