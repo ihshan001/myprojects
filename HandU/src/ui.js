@@ -64,6 +64,13 @@ export function ornament() {
   </svg>`
 }
 
+// A "go and see the rest" control. One component so every section head — the
+// home sections, the gallery, the reviews rail — offers the same affordance
+// instead of three slightly different text links.
+export function actionLink(label, href) {
+  return html`<a class="action-link" href=${href}><span>${label}</span><i>${icon('ArrowRight', 14)}</i></a>`
+}
+
 // Variants are numbered consistently with the stylesheet and the /design page.
 export function button(label, {
   variant = 1, size = 'md', href, before, after, onClick, type = 'button',

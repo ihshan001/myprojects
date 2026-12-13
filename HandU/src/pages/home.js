@@ -3,7 +3,7 @@ import { faqs, gallery } from '../content.js'
 import {
   bookingLeadTime, company, credentials, departureTime, groupTrips, money, nextSlot, packages, priceOf, shortDate,
 } from '../catalog.js'
-import { accordions, icon, imagePath, logo, ornament, photo, tile } from '../ui.js'
+import { accordions, actionLink, icon, imagePath, logo, ornament, photo, tile } from '../ui.js'
 import { chatUrl, go, phoneUrl, refresh, state } from '../state.js'
 import { detailUrl } from './packages.js'
 
@@ -172,7 +172,7 @@ function testimonial() {
   return html`<section data-reveal class="h-reviews" aria-label="Reviews">
     <div class="h-reviews-head">
       <div>${eyebrow('What our pilgrims say')}</div>
-      <a class="h-viewall" href="/gallery">See All Reviews ${icon('ArrowRight', 16)}</a>
+      ${actionLink('See All Reviews', '/gallery')}
     </div>
     <div class="h-review-card" data-reveal aria-live="polite">
       <span class="h-quote" aria-hidden="true">“</span>
@@ -245,7 +245,7 @@ export function home() {
       <div class="h-section-head">
         <div>${eyebrow('Featured Packages')}<h2>Popular Umrah Packages</h2>
           <p>Carefully designed for your comfort, convenience and peace of mind.</p></div>
-        <a class="h-viewall" href="/packages">View All ${icon('ArrowRight', 16)}</a>
+        ${actionLink('View All', '/packages')}
       </div>
       ${featuredPackages()}
     </section>
@@ -275,7 +275,7 @@ export function home() {
       <div class="h-section-head">
         <div>${eyebrow('From our journeys')}<h2>Moments in the Holy Cities</h2>
           <p>Photographs from recent groups in Makkah and Madinah.</p></div>
-        <a class="h-viewall" href="/gallery">Gallery ${icon('ArrowRight', 16)}</a>
+        ${actionLink('Gallery', '/gallery')}
       </div>
       <div class="h-gallery-track" data-drift>
         ${gallery.filter(item => item[1] !== 'Our Groups').slice(0, 6).map(([image, , title]) => html`

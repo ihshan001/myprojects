@@ -79,11 +79,8 @@
 .h-eyebrow.is-gold { color: var(--accent-4); }
 .h-eyebrow.is-gold i { display: none; }
 
-.h-viewall {
-  display: inline-flex; align-items: center; gap: calc(4 * var(--u)); flex: none;
-  font-size: calc(9.6 * var(--u)); font-weight: 650; color: var(--night-5);
-}
-.h-viewall svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); }
+/* The shared action link, sized to the section head it sits in. */
+.h-section-head .action-link, .h-reviews-head .action-link { font-size: calc(9.4 * var(--u)); }
 
 /* ---------------------------------------------------------------- top bar */
 /* A branded utility bar: burger at the left, the mark centred on the stage,
@@ -372,7 +369,7 @@
 .h-section-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(10 * var(--u)); }
 .h-section-head h2 { margin-top: calc(7 * var(--u)); font-size: calc(19.5 * var(--u)); font-weight: 500; line-height: 1.16; letter-spacing: -.025em; color: var(--slate-9); }
 .h-section-head p { margin-top: calc(6 * var(--u)); font-size: calc(9.6 * var(--u)); line-height: 1.6; color: var(--slate-7); }
-.h-section-head .h-viewall { margin-bottom: calc(3 * var(--u)); }
+.h-section-head .action-link { margin-bottom: calc(3 * var(--u)); }
 
 /* ------------------------------------------------------------------ gallery */
 /* A rail of photographs from real groups: the proof the why-us copy promises. */
@@ -426,19 +423,37 @@
   text-shadow: var(--text-shadow-tag);
 }
 /* The price sits on the photograph, so the comparison is instant. */
+/* The price sits on its own glass plate rather than floating over the picture,
+   so it stays legible on a pale sky and reads as a label instead of a caption. */
 .h-pkg-price {
-  position: absolute; z-index: 1; left: calc(13 * var(--u)); bottom: calc(12 * var(--u));
-  display: grid; font-size: calc(12.4 * var(--u)); font-weight: 700; color: var(--surface);
-  letter-spacing: -.02em; line-height: 1.1;
+  position: absolute; z-index: 1; left: calc(9 * var(--u)); bottom: calc(9 * var(--u));
+  display: inline-flex; align-items: baseline; gap: calc(4 * var(--u));
+  padding: calc(5 * var(--u)) calc(8 * var(--u));
+  border-radius: var(--radius-pill);
+  background: var(--film-night-66);
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  font-size: calc(11 * var(--u)); font-weight: 700; color: var(--on-dark);
+  letter-spacing: -.015em; line-height: 1.1; white-space: nowrap;
 }
-.h-pkg-price small { margin-bottom: calc(1 * var(--u)); font-size: calc(6.8 * var(--u)); font-weight: 550; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-3); }
+.h-pkg-price small { font-size: calc(6.6 * var(--u)); font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-3); }
 .h-pkg-body { display: flex; flex-direction: column; flex: 1; padding: calc(10 * var(--u)) calc(11 * var(--u)) calc(11 * var(--u)); }
 .h-pkg-body h3 { font-size: calc(12.4 * var(--u)); font-weight: 600; line-height: 1.2; letter-spacing: -.015em; color: var(--slate-9); }
 .h-pkg-sub { margin-top: calc(2 * var(--u)); font-size: calc(8 * var(--u)); color: var(--slate-5); }
-.h-pkg-inc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: auto; padding-top: calc(9 * var(--u)); }
-.h-pkg-inc li { display: grid; justify-items: center; gap: calc(2 * var(--u)); font-size: calc(6.8 * var(--u)); color: var(--slate-7); }
-.h-pkg-inc li + li { border-left: 1px solid var(--sand-4); }
-.h-pkg-inc svg { width: calc(12 * var(--u)); height: calc(12 * var(--u)); color: var(--pine-5); }
+/* The same inclusion pills the catalog card uses, at card scale, so a package
+   looks like a package wherever it appears on the site. */
+.h-pkg-inc {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(4 * var(--u));
+  margin-top: auto; padding-top: calc(9 * var(--u));
+}
+.h-pkg-inc li {
+  display: grid; justify-items: center; gap: calc(3 * var(--u));
+  padding: calc(6 * var(--u)) calc(1 * var(--u)) calc(5 * var(--u));
+  border-radius: calc(5 * var(--u)); background: var(--surface-cream);
+  border: 1px solid var(--accent-line-soft);
+  font-size: calc(6.6 * var(--u)); font-weight: 600; color: var(--slate-7);
+}
+.h-pkg-inc li + li { border-left: 1px solid var(--accent-line-soft); }
+.h-pkg-inc svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); color: var(--accent-text); stroke-width: 1.7; }
 
 /* ------------------------------------------------------------ group banner */
 .h-group-cta {
@@ -646,7 +661,7 @@
 
 /* Cards lean in slightly when touched, and their photograph eases. */
 .h-pkg, .h-shot, .h-quick a, .h-group-cta, .h-socials a, .h-review-arrow, .h-saved, .h-book,
-.h-footer-links a, .h-ribbon a, .h-viewall {
+.h-footer-links a, .h-ribbon a {
   transition: transform var(--dur-base) var(--ease-brand), box-shadow var(--dur-base), color var(--dur-fast), background var(--dur-fast);
 }
 .h-pkg img, .h-shot img { transition: transform var(--dur-slow) var(--ease-brand); }
@@ -658,7 +673,7 @@
   .h-quick a:hover .h-quick-icon { background: linear-gradient(170deg, var(--accent-2), var(--accent-3)); }
   .h-socials a:hover, .h-saved:hover, .h-review-arrow:hover { transform: scale(1.1); }
   .h-book:hover { filter: brightness(1.08); }
-  .h-ribbon a:hover, .h-viewall:hover, .h-footer-links a:hover { color: var(--accent-text); }
+  .h-ribbon a:hover, .h-footer-links a:hover { color: var(--accent-text); }
 }
 /* Press feedback that reads on touch screens, where hover never fires. */
 .h-pkg:active, .h-shot:active, .h-quick a:active, .h-group-cta:active, .h-book:active, .h-saved:active {

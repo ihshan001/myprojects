@@ -188,9 +188,26 @@
   .segments-1 button { flex: 1; min-height: 40px; padding: 8px 4px; border-radius: var(--radius-pill); color: var(--ink); background: var(--on-dark); box-shadow: var(--shadow-chip); border: 1px solid var(--slate-1); }
   .segments-1 button:hover { background: var(--surface-cream); }
   .segments-1 button[aria-pressed=true] { color: var(--on-dark); background: var(--gold-fill); font-weight: 700; border-color: transparent; }
-  .segments-2 { justify-content: space-between; border-bottom: 1px solid var(--line); }
-  .segments-2 button { color: var(--muted); margin-bottom: -1px; border-bottom: 3px solid transparent; padding-block: 13px; }
-  .segments-2 button[aria-pressed=true] { color: var(--accent-text); font-weight: 700; border-color: var(--accent); }
+  /* Variant 2 is the detail page's tab row: a contained track of pills rather
+     than loose words over a rule, so the active section is unmistakable and the
+     row reads as one control. */
+  .segments-2 {
+    justify-content: flex-start; gap: 5px; border-bottom: 0;
+    padding: 4px; border-radius: var(--radius-pill);
+    background: var(--surface-cream); border: 1px solid var(--accent-line-soft);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .segments-2::-webkit-scrollbar { display: none; }
+  .segments-2 button {
+    color: var(--slate-7); margin-bottom: 0; border-bottom: 0;
+    padding: 8px 15px; border-radius: var(--radius-pill); white-space: nowrap;
+    font-size: clamp(11.5px, 3.1cqw, 13px); font-weight: 600;
+    transition: color var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out);
+  }
+  .segments-2 button[aria-pressed=true] {
+    color: var(--accent-text); font-weight: 700;
+    background: var(--on-dark); box-shadow: var(--shadow-chip);
+  }
   .segments-2 button:hover { color: var(--ink); }
   .tile { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; height: 50px; width: 50px; }
   .tile-1 { color: var(--accent-text); background: var(--surface-sand); }
@@ -249,6 +266,40 @@
   .segments button { font-size: 13px; }
   .btn-sm { --button-padding: 12px; --button-font: 13px; }
 }
+
+/* ----------------------------------------------------------- action link */
+/* A shared "go and see the rest" control: the label, then a circular arrow that
+   fills with the accent on hover. It replaces three slightly different text
+   links (.h-viewall, the departure "View all", the footer links) so a section
+   head reads the same everywhere. Sized in em so it follows whatever type the
+   surrounding section uses. */
+.action-link {
+  display: inline-flex; align-items: center; gap: .55em; flex: none;
+  font-weight: 650; font-size: 1em; line-height: 1.2; color: var(--ink);
+  white-space: nowrap;
+}
+.action-link > span { position: relative; padding-bottom: .18em; }
+/* The rule that grows out from under the label on hover. */
+.action-link > span::after {
+  content: ''; position: absolute; left: 0; right: .55em; bottom: 0; height: 1px;
+  background: var(--accent); transform: scaleX(0); transform-origin: left;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.action-link i {
+  display: grid; place-items: center; flex: none;
+  width: 1.75em; height: 1.75em; border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-line); color: var(--accent-text);
+  background: var(--surface-cream);
+  transition: background var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+.action-link i svg { width: .82em; height: .82em; }
+.action-link:hover i, .action-link:focus-visible i {
+  background: var(--accent); border-color: var(--accent); color: var(--on-dark);
+  transform: translateX(2px);
+}
+.action-link:hover > span::after, .action-link:focus-visible > span::after { transform: scaleX(1); }
+.action-link:active i { transform: scale(var(--press-scale)); }
 
 /* Motion: screens and their lists ease in; everything settles with reduced motion off. */
 @keyframes fade-down { from { opacity: 0; transform: translateY(-10px); } }

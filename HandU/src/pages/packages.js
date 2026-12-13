@@ -27,16 +27,30 @@ function includedIcons() {
 }
 const fromPrice = price => html`<span class="from-price">From <strong>${money(price * RATE)}</strong></span>`
 
+/* The card reads in three bands, top to bottom: what it is (photograph, name,
+   the holiday in one line), what is included (the four pills), and what it
+   costs (the price set as the anchor, with the action beside it). Everything
+   that used to be a row of bare facts is now a shape with a place. */
 export function packageCard(pkg, slot = nextSlot(pkg), upcoming = false) {
+  const href = detailUrl(pkg, slot?.date)
   return html`<article class="package-card surface surface-1">
-    <div class="card-image">${photo(pkg.cover, '', true)}${favorite(pkg)}</div>
-    <a class="card-body" href=${detailUrl(pkg, slot?.date)}>
-      ${upcoming ? html`<span class="upcoming">Upcoming</span>` : nothing}
-      <h2>${pkg.name}</h2>
-      ${includedIcons()}
-      <div class="meta-row">${slot ? shortDate(slot.date) : 'On request'}<i></i>${pkg.days} Days</div>
-      <div class="card-foot">${fromPrice(pkg.price)}${icon('ChevronRight', 19)}</div>
+    <a class="card-image" href=${href} tabindex="-1" aria-hidden="true">
+      ${photo(pkg.cover, '', true)}
+      <span class="card-nights">${pkg.days} nights</span>
     </a>
+    ${favorite(pkg)}
+    <div class="card-body">
+      <a class="card-head" href=${href}>
+        ${upcoming ? html`<span class="upcoming">Next departure</span>` : nothing}
+        <h2>${pkg.name}</h2>
+        <p class="card-route">${slot ? shortDate(slot.date) : 'On request'}<i></i>${pkg.stars}★ hotels</p>
+      </a>
+      ${includedIcons()}
+      <div class="card-foot">
+        <span class="card-price">${fromPrice(pkg.price)}<small>per person</small></span>
+        <a class="card-go" href=${href} aria-label=${`View ${pkg.name}`}>${icon('ArrowRight', 17)}</a>
+      </div>
+    </div>
   </article>`
 }
 function packageList(items) {
@@ -199,8 +213,8 @@ export function detailPage(pkg) {
     </div>
     <article class="detail-panel">
       <div class="detail-title">
-        <div><h1>${pkg.name}</h1><p>${pkg.days} Days Package</p></div>
-        <div class="detail-price">From<strong>${money(priceOf(pkg))}</strong>per person</div>
+        <div><h1>${pkg.name}</h1><p>${icon('CalendarDays', 13)}${pkg.days} day journey · ${pkg.stars}★ hotels</p></div>
+        <div class="detail-price">From<strong>${money(priceOf(pkg))}</strong><small>per person</small></div>
       </div>
       ${includedIcons()}
       <div class="trip-rows surface surface-1">
