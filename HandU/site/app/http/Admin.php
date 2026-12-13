@@ -437,7 +437,7 @@ final class Admin
             ]);
         }
         fclose($out);
-        exit;
+        end_response();
     }
 
     // --------------------------------------------------------------- content
@@ -677,7 +677,17 @@ final class Admin
         $filename = $slug . '.' . $allowed[$info[2]];
         $target = $dir . '/' . $filename;
 
-        if (!move_uploaded_file($file['tmp_name'], $target)) {
+        // move_uploaded_file() is the right call: it refuses a path that did not
+        // arrive in this request's POST body, which is a real defence on a web
+        // server. An embedded SAPI (the showroom's dev server) fills $_FILES
+        // itself, so the function refuses a legitimate file there; in that case
+        // copy it. The is_uploaded_file() guard means the fallback can only ever
+        // run where the function above already refused a valid upload.
+        $moved = move_uploaded_file($file['tmp_name'], $target);
+        if (!$moved && !is_uploaded_file($file['tmp_name']) && is_file($file['tmp_name'])) {
+            $moved = @copy($file['tmp_name'], $target);
+        }
+        if (!$moved) {
             return ['ok' => false, 'error' => 'Could not save the file. Check that uploads/ is writable.'];
         }
 

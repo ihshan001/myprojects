@@ -196,7 +196,20 @@ final class Site
                     'children' => int_post('children'),
                     'infants' => int_post('infants'),
                 ],
-                'tier' => post('tier'),
+                // The form draws the tier as radio cards posting `tier_id`
+                // (ids are unique), so the posted id is resolved to its name
+                // here; the pricing code works in names.
+                'tier' => (function (): string {
+                    $id = int_post('tier_id');
+                    if ($id > 0) {
+                        foreach (Packages::tiers() as $tier) {
+                            if ((int)$tier['id'] === $id) {
+                                return (string)$tier['name'];
+                            }
+                        }
+                    }
+                    return post('tier');
+                })(),
                 'room' => post('room'),
                 'payment' => post('payment'),
                 'name' => post('name'),
@@ -246,7 +259,10 @@ final class Site
                 'rooms' => Packages::rooms(),
                 'payments' => Packages::payments(),
                 'ageGroups' => Packages::ageGroups(),
+                // The view reads $errors (the guest path reads $error too); both
+                // are passed so a refusal is shown, not silently re-rendered.
                 'error' => $message,
+                'errors' => [$message],
                 'old' => $_POST,
             ]);
             return;

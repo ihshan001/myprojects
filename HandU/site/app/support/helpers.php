@@ -72,12 +72,30 @@ function is_post(): bool
     return request_method() === 'POST';
 }
 
+/**
+ * The response ends here.
+ *
+ * A plain `exit` is right for Apache, but it ends the whole PHP module under an
+ * embedded SAPI: every later request fails until the process restarts. The
+ * product is also demonstrated on a node dev server (tools/php-dev-server.cjs)
+ * that runs PHP that way, so the two closures below leave the process in a
+ * state where the next request can still start. On a web server the two behave
+ * exactly like `exit`.
+ */
+function end_response(): never
+{
+    if (function_exists('fastcgi_finish_request') && PHP_SAPI !== 'embed') {
+        fastcgi_finish_request();
+    }
+    throw new \App\Support\ResponseEnd();
+}
+
 /** Redirect, always through url() so the base path is honoured. */
 function redirect(string $path, int $status = 302): never
 {
     $target = preg_match('#^https?://#', $path) ? $path : url($path);
     header('Location: ' . $target, true, $status);
-    exit;
+    end_response();
 }
 
 function json_response(array $payload, int $status = 200): never
@@ -85,7 +103,7 @@ function json_response(array $payload, int $status = 200): never
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    exit;
+    end_response();
 }
 
 function now(): string
@@ -120,7 +138,8 @@ function csrf_check(): void
     $sent = (string)($_POST['_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
     if (!hash_equals(csrf_token(), $sent)) {
         http_response_code(419);
-        exit('Your session expired. Go back, reload the page and try again.');
+        echo 'Your session expired. Go back, reload the page and try again.';
+        end_response();
     }
 }
 

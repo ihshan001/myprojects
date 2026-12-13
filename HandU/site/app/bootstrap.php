@@ -104,6 +104,15 @@ function db(bool $throw = false): PDO
     $config = $GLOBALS['nah']['config'];
     $root = $GLOBALS['nah']['root'];
 
+    // An embedded SAPI keeps the interpreter between requests, so this static
+    // would otherwise outlive a database rebuild (the dev server's --fresh).
+    $missing = ($config['driver'] ?? 'mysql') === 'sqlite'
+        ? !is_file($config['sqlite']['path'] ?? $root . '/storage/demo.sqlite')
+        : false;
+    if ($missing) {
+        $pdo = null;
+    }
+
     try {
         if (($config['driver'] ?? 'mysql') === 'sqlite') {
             $path = $config['sqlite']['path'] ?? $root . '/storage/demo.sqlite';
@@ -139,7 +148,8 @@ function db(bool $throw = false): PDO
             throw $e;
         }
         http_response_code(503);
-        exit('The site cannot reach its database right now. Please try again shortly.');
+        echo 'The site cannot reach its database right now. Please try again shortly.';
+        end_response();
     }
 }
 
@@ -183,6 +193,26 @@ function session_start_safe(): void
     $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
+    $in = session_save_path();
+    if (!empty($GLOBALS['nah']['config']['session_path'])) {
+        $in = (string)$GLOBALS['nah']['config']['session_path'];
+    }
+    // A writable folder beats a host default that may not exist. Under an
+    // embedded SAPI the ini path is often empty or read-only, and a session
+    // that cannot be written logs everyone out on every request.
+    $fallback = nah_path('storage/sessions');
+    if ($in === '' || !is_dir($in) || !is_writable($in)) {
+        if (!is_dir($fallback)) {
+            @mkdir($fallback, 0775, true);
+        }
+        if (is_dir($fallback) && is_writable($fallback)) {
+            $in = $fallback;
+        }
+    }
+    if ($in !== '') {
+        session_save_path($in);
+    }
+
     session_set_cookie_params([
         'path'     => $base === '' ? '/' : $base . '/',
         'httponly' => true,
@@ -195,6 +225,7 @@ function session_start_safe(): void
 
 // ------------------------------------------------------------- dependencies
 
+require_once __DIR__ . '/support/ResponseEnd.php';
 require_once __DIR__ . '/support/helpers.php';
 require_once __DIR__ . '/support/Icons.php';
 require_once __DIR__ . '/support/SqlDialect.php';

@@ -146,5 +146,69 @@ check('  seats returned', (int)App\Data\Packages::date((int)$held['package_date_
 check('  enquiry marked expired', App\Data\Enquiries::find((int)$held['id'])['status'], 'expired');
 check('  the contacted booking was untouched', App\Data\Enquiries::find((int)$stored['id'])['status'], 'contacted');
 
+// 13. The form a visitor actually gets must be able to submit.
+//
+// Every test above calls createBooking() with tidy input. The browser does not:
+// it posts the form's own field names to the form's own action, so a renamed
+// field or an unrouted action passes every test above and breaks for every
+// guest. These checks drive Site::submit() itself.
+echo "\nSubmitted form (what the browser posts)\n";
+
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_SESSION['csrf'] = 'test-token';
+foreach (App\Data\Packages::tiers() as $tier) {
+    $tierId = (int)$tier['id'];
+    $tierName = $tier['name'];
+    break;
+}
+$firstDate = $dates[0];
+$_POST = [
+    '_token' => 'test-token',
+    'kind' => 'booking',
+    'package_id' => (string)$package['id'],
+    'package_date_id' => (string)$firstDate['id'],
+    // The radio cards post tier_id, not the name.
+    'tier_id' => (string)$tierId,
+    'adults' => '2', 'children' => '0', 'infants' => '0',
+    'room' => 'Double room (2 people)',
+    'payment' => 'Pay later',
+    'name' => 'Form Post', 'phone' => '+94 77 000 0000', 'email' => 'form@example.com',
+    'notes' => '', 'accepted' => '1',
+    'idempotency_key' => bin2hex(random_bytes(8)),
+];
+$_GET = [];
+$before = (int)scalar('SELECT COUNT(*) FROM enquiries', [], 0);
+
+// A redirect ends the request by throwing; that is the success path.
+$redirectedTo = null;
+try {
+    (new App\Http\Site())->submit();
+} catch (App\Support\ResponseEnd $end) {
+    foreach (headers_list() as $line) {
+        if (stripos($line, 'Location:') === 0) {
+            $redirectedTo = trim(substr($line, 9));
+        }
+    }
+}
+// The redirect itself cannot be read here: this test has already printed its
+// results, and PHP refuses to send a header afterwards. What matters is that
+// submit() accepted the form, which is the row it wrote.
+$after = (int)scalar('SELECT COUNT(*) FROM enquiries', [], 0);
+check('submitted form accepted (one enquiry written)', $after, $before + 1);
+
+$posted = row('SELECT * FROM enquiries ORDER BY id DESC LIMIT 1');
+check('  tier name resolved from its id', $posted['tier'] ?? null, $tierName);
+check('  price from the server, not the form', (int)($posted['total_sar'] ?? 0), 9998);
+
+// A refusal must show a message, not a silently re-rendered form.
+$_POST['tier_id'] = '99999';
+$_POST['idempotency_key'] = bin2hex(random_bytes(8));
+$_SESSION['csrf'] = 'test-token';
+ob_start();
+(new App\Http\Site())->submit();
+$refused = ob_get_clean();
+check('refused form re-renders with a message', str_contains($refused, 'error-box'), true);
+check('  and does not store anything', (int)scalar('SELECT COUNT(*) FROM enquiries', [], 0), $after);
+
 echo "\n" . ($failures === 0 ? "PASS — booking flow correct\n" : "FAIL — {$failures} problem(s)\n");
 exit($failures === 0 ? 0 : 1);

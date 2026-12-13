@@ -75,7 +75,7 @@
   .h-hero > img { height: 100%; object-position: 50% 62%; }
   .h-hero-copy {
     position: relative; z-index: 2;
-    bottom: auto; top: auto; left: auto;
+    margin: 0;
     grid-column: 1; width: auto; max-width: 46ch;
   }
   .h-hero-copy > p { max-width: 34ch; }

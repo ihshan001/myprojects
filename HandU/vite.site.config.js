@@ -10,11 +10,17 @@
  */
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
-import { cpSync, mkdirSync, rmSync, readdirSync, renameSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, rmSync, readdirSync, renameSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
 const OUT = 'site/public/assets'
+// Fonts are emitted by the CSS build and referenced as /fonts/<file> by the
+// stylesheet (Vite rewrites them against the site root). They have always lived
+// in site/public/fonts; a build that wrote them anywhere else left both files
+// 404 and every page on a system fallback, which is hard to notice because the
+// layout still works.
+const FONTS_OUT = 'site/public/fonts'
 
 /** Name the extracted stylesheet predictably and copy the static assets. */
 /**
@@ -44,6 +50,16 @@ function finish() {
     throw new Error('Expected one stylesheet, produced: ' + css.join(', '))
   }
 
+  // Fonts go to site/public/fonts, where the stylesheet's /fonts/ URLs point.
+  const builtFonts = `${OUT}/fonts`
+  if (existsSync(builtFonts)) {
+    mkdirSync(FONTS_OUT, { recursive: true })
+    for (const file of readdirSync(builtFonts)) {
+      cpSync(`${builtFonts}/${file}`, `${FONTS_OUT}/${file}`)
+    }
+    rmSync(builtFonts, { recursive: true, force: true })
+  }
+
   // The motion engine is emitted by tools/build-motion.mjs (module -> script).
   rmSync('site/public/images', { recursive: true, force: true })
   cpSync('public/images', 'site/public/images', { recursive: true })
@@ -68,7 +84,8 @@ export default defineConfig({
       input: resolve('tools/entries/site-assets.js'),
       output: {
         entryFileNames: 'shim.js',
-        // Only the bundle itself becomes site.css; fonts keep their own names.
+        // Only the bundle itself becomes site.css; fonts keep their own names
+        // and are moved out of the asset folder by finish().
         assetFileNames: info => {
           const name = info.names?.[0] ?? info.name ?? ''
           return name.endsWith('.woff2') || name.endsWith('.woff') ? 'fonts/[name][extname]' : 'site.css'

@@ -157,6 +157,13 @@
 .h-hero {
   position: relative; display: flex; flex-direction: column; justify-content: flex-end;
   min-height: 100cqh;
+  /* A short window must not push the copy behind the home bar. The hero is at
+     least a screen tall and grows with its content instead of clipping it. */
+  min-height: max(100cqh, calc(460 * var(--u)));
+  /* Room for the floating home bar. While the hero is a screen tall the slack
+     sits under this padding and the copy rises to just above the ticket; in a
+     short window the content stops here instead of sliding under the bar. */
+  padding-top: calc(50 * var(--u));
   isolation: isolate;
   overflow: hidden;
   background: var(--night-0);
@@ -181,12 +188,14 @@
     linear-gradient(99deg, var(--hero-wash) 0%, var(--film-wash-95) 32%, var(--film-wash-80) 44%, var(--film-wash-54) 56%, var(--film-wash-20) 68%, transparent 80%),
     linear-gradient(0deg, var(--film-cream-91) 0%, var(--film-cream-40) 26%, var(--film-cream-0) 52%);
 }
-/* The copy is anchored to the foot of the photograph rather than pinned to the
-   top, so it sits just above the ticket and the two read as one block. Anchored
-   high it left a dead band of sky between the headline and the card. */
+/* The copy sits just above the ticket and the two read as one block.
+   It is IN FLOW, pushed down by the hero's `justify-content: flex-end`, rather
+   than pinned a fixed height above the hero's foot: a pinned offset only lands
+   right while the hero is exactly a screen tall, and in a short window it slid
+   up behind the home bar and cut the first line of the headline off. */
 .h-hero-copy {
-  position: absolute; z-index: 2;
-  bottom: calc(262 * var(--u)); left: calc(19 * var(--u));
+  position: relative; z-index: 2;
+  margin: auto calc(19 * var(--u)) 0;
   width: calc(196 * var(--u)); max-width: 74%;
   color: var(--night-5);
 }
@@ -256,7 +265,9 @@
 }
 .h-next {
   position: relative; z-index: 1;
-  margin: 0 calc(17 * var(--u)) calc(16 * var(--u));
+  /* The sky between the copy and the ticket is part of the composition; it is
+     a margin on the ticket so it survives when the copy is in flow. */
+  margin: calc(63 * var(--u)) calc(17 * var(--u)) calc(16 * var(--u));
   overflow: hidden;
   border-radius: calc(15 * var(--u));
   background: var(--surface-cream);

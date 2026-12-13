@@ -26,6 +26,11 @@
           <form method="post" class="a-inline"><?= csrf_field() ?>
             <input type="hidden" name="action" value="duplicate"><input type="hidden" name="id" value="<?= (int)$package['id'] ?>">
             <button class="a-btn ghost small" type="submit">Copy</button></form>
+          <form method="post" class="a-inline"
+                onsubmit="return confirm('Delete <?= e(addslashes($package['name'])) ?>? Its dates and prices go with it. This cannot be undone.');">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$package['id'] ?>">
+            <button class="a-btn ghost small" type="submit">Delete</button></form>
         </td>
       </tr>
       <?php endforeach ?>
