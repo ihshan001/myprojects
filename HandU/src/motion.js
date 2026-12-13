@@ -20,6 +20,39 @@ function checkpoint(root, scroll) {
   }
 }
 
+// Scroll choreography for the phone home: blocks lift in as they arrive and
+// ease back out as they leave, so the page fades rather than jumps. The travel
+// is deliberately small — enough to read as motion, never enough to distract.
+const RISE_IN = 'opacity .75s cubic-bezier(.16,.84,.3,1), transform .85s cubic-bezier(.16,.84,.3,1)'
+const RISE_OUT = 'opacity .6s ease, transform .6s ease'
+function armRise(root, scroll) {
+  const nodes = [...root.querySelectorAll('[data-rise]')]
+  if (!nodes.length) return () => {}
+  if (reduce()) { nodes.forEach(node => node.classList.add('is-risen')); return () => {} }
+  // Neighbours arrive as a short wave rather than a single slab.
+  const wait = node => `${(nodes.indexOf(node) % 4) * 55}ms`
+  const tick = () => {
+    const stage = scroll.getBoundingClientRect()
+    for (const node of nodes) {
+      const box = node.getBoundingClientRect()
+      const showing = node.classList.contains('is-risen')
+      const reached = box.top < stage.bottom - 24 && box.bottom > stage.top + 36
+      // Fully past either edge, so it fades away and replays when scrolled back.
+      const passed = box.bottom < stage.top - 80 || box.top > stage.bottom + 80
+      if (reached && !showing) {
+        node.style.transition = RISE_IN
+        node.style.transitionDelay = wait(node)
+        node.classList.add('is-risen')
+      } else if (passed && showing) {
+        node.style.transition = RISE_OUT
+        node.style.transitionDelay = '0ms'
+        node.classList.remove('is-risen')
+      }
+    }
+  }
+  return tick
+}
+
 // Runs after every render: revives the splash, arms the landing blocks and links
 // the on-page navigation to the section in view.
 // Desktop pages scroll with the window, so they get their own reveal pass.
@@ -63,10 +96,12 @@ export function animate(root, { fresh = false } = {}) {
   }
   checkpoint(root, scroll)
   watchNav(root, scroll)
+  const rise = armRise(root, scroll)
   onScroll = () => {
     cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(() => checkpoint(root, scroll))
+    frame = requestAnimationFrame(() => { checkpoint(root, scroll); rise() })
   }
+  rise()
   scroll.addEventListener('scroll', onScroll, { passive: true })
 }
 

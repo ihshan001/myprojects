@@ -54,7 +54,7 @@ const shortcuts = [
   ['Need Help', 'Headset', '/contact'],
 ]
 function quickLinks() {
-  return html`<nav class="h-quick" aria-label="Popular pages">
+  return html`<nav class="h-quick" data-rise aria-label="Popular pages">
     ${shortcuts.map(([label, glyph, href]) => html`<a href=${href}>
       <span class="h-quick-icon">${icon(glyph, 20)}</span>${label}
     </a>`)}
@@ -107,7 +107,7 @@ function departureCard(trip) {
 // Package card with a badge on the photo, three inclusion icons and a round arrow.
 function packageCard(pkg, { label, blurb, href } = {}) {
   const includes = [['Plane', 'Flights'], ['BusFront', 'Transfers'], ['Hotel', 'Hotels']]
-  return html`<a class="h-pkg" href=${href || detailUrl(pkg, nextSlot(pkg)?.date)}>
+  return html`<a class="h-pkg" data-rise href=${href || detailUrl(pkg, nextSlot(pkg)?.date)}>
     <div class="h-pkg-photo">
       ${photo(pkg.cover, pkg.name, true)}
       ${label ? html`<span class="h-pkg-badge">${label}</span>` : nothing}
@@ -183,7 +183,7 @@ function testimonial() {
       <div>${eyebrow('What our pilgrims say')}</div>
       <a class="h-viewall" href="/gallery">See All Reviews ${icon('ArrowRight', 16)}</a>
     </div>
-    <div class="h-review-card" aria-live="polite">
+    <div class="h-review-card" data-rise aria-live="polite">
       <span class="h-quote" aria-hidden="true">“</span>
       <div class="h-stars" aria-label="Five star rating">${'★★★★★'}</div>
       <blockquote>“${quote}”</blockquote>
@@ -193,7 +193,7 @@ function testimonial() {
         <button type="button" class="h-review-arrow" aria-label="Next review" @click=${() => changeReview(1)}>${icon('ChevronRight', 18)}</button>
       </div>
     </div>
-    <div class="h-dots" role="group" aria-label="Choose a review">
+    <div class="h-dots" data-rise role="group" aria-label="Choose a review">
       ${reviews.map((_, n) => html`<button type="button" class=${n === i ? 'is-on' : ''} aria-label=${`Review ${n + 1}`}
         aria-current=${n === i ? 'true' : nothing} @click=${() => { state.reviewIndex = n; refresh() }}></button>`)}
     </div>
@@ -214,7 +214,7 @@ export function home() {
   return html`<div class="screen-scroll h-home" data-reveal>
     <h1 class="sr-only">Nur Al-Haram Hajj &amp; Umrah journeys</h1>
 
-    <header class="h-top">
+    <header class="h-top" data-rise>
       <button type="button" class="h-burger" aria-label="Open navigation" @click=${() => go('/menu')}>
         <span></span><span></span><span></span>
       </button>
@@ -247,7 +247,7 @@ export function home() {
       ${featuredPackages()}
     </section>
 
-    <a class="h-group-cta" href="/customize">
+    <a class="h-group-cta" href="/customize" data-rise>
       <span class="h-group-icon">${icon('Users', 24)}</span>
       <div><b>Travelling with family or a group?</b><span>Get special rates and a dedicated travel expert.</span></div>
       ${icon('ChevronRight', 18)}
@@ -259,7 +259,7 @@ export function home() {
       ${reasonsGrid()}
     </section>
 
-    <section class="h-experience">
+    <section class="h-experience" data-rise>
       <img src=${imagePath('madinah-sunset')} alt="A lantern and minaret seen through an arch in Madinah" loading="lazy" />
       <div class="h-experience-copy">
         <h2>More Than a Trip<br />A Spiritual Experience</h2>
@@ -268,19 +268,19 @@ export function home() {
       </div>
     </section>
 
-    <section class="h-section h-how-section">
+    <section class="h-section h-how-section" data-rise>
       ${eyebrow('How it works')}
       ${howItWorks()}
     </section>
 
     ${testimonial()}
 
-    <section class="h-section h-faqs">
+    <section class="h-section h-faqs" data-rise>
       ${eyebrow('Frequently asked questions')}
       ${accordions(faqs.slice(0, 5), 'home-faq')}
     </section>
 
-    <section class="h-finale">
+    <section class="h-finale" data-rise>
       <img src=${imagePath('madinah')} alt="" loading="lazy" aria-hidden="true" />
       <div class="h-finale-copy">
         <p class="h-eyebrow is-center is-gold">Ready for your journey?</p>

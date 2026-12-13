@@ -54,6 +54,15 @@
   color: #14202b;
 }
 
+/* Content leaves the stage softly at both edges. Webkit prefixes cover older
+   mobile browsers; without support the stage simply has hard edges. */
+@supports (mask-image: linear-gradient(#000, transparent)) {
+  .h-home {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
+  }
+}
+
 /* Section label: gold rule, spaced capitals, optional centred variant. */
 .h-eyebrow {
   display: flex; align-items: center; gap: calc(7 * var(--u));
@@ -168,7 +177,7 @@
 .h-next-body {
   display: grid; grid-template-columns: calc(104 * var(--u)) minmax(0, 1fr);
   gap: calc(13 * var(--u)); align-items: center;
-  padding: calc(13 * var(--u)) calc(13 * var(--u)) 0;
+  padding: calc(15 * var(--u)) calc(13 * var(--u)) 0;
 }
 .h-next-thumb {
   position: relative; display: block; overflow: hidden;
@@ -208,8 +217,8 @@
 /* Countdown strip: quiet label on the left, three solid blocks on the right. */
 .h-count-row {
   display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u));
-  margin: calc(12 * var(--u)) calc(13 * var(--u)) 0;
-  padding: calc(8 * var(--u)) calc(9 * var(--u));
+  margin: calc(14 * var(--u)) calc(13 * var(--u)) 0;
+  padding: calc(9 * var(--u)) calc(10 * var(--u));
   border-radius: calc(10 * var(--u));
   background: #fbf4e4; border: 1px solid #f6e8cc;
 }
@@ -225,9 +234,11 @@
 .h-count span { font-size: calc(7 * var(--u)); color: #7c858e; }
 
 .h-next-cta {
-  --button-height: calc(36 * var(--u)); --button-font: calc(10.6 * var(--u));
-  --button-gap: calc(7 * var(--u)); --button-padding: calc(11 * var(--u));
-  margin: calc(11 * var(--u)) calc(13 * var(--u)) calc(13 * var(--u)); border-radius: calc(9 * var(--u));
+  --button-height: calc(38 * var(--u)); --button-font: calc(10.6 * var(--u));
+  --button-gap: calc(7 * var(--u)); --button-padding: calc(12 * var(--u));
+  display: flex; width: auto; box-sizing: border-box;
+  margin: calc(12 * var(--u)) calc(13 * var(--u)) calc(13 * var(--u));
+  border-radius: calc(9 * var(--u));
 }
 .h-next-cta svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); }
 
@@ -235,7 +246,7 @@
 /* Four 80-unit medallions on a 88-unit pitch. */
 .h-quick {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: calc(26 * var(--u)) calc(16 * var(--u)) calc(10 * var(--u));
+  padding: calc(32 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u));
 }
 .h-quick a {
   display: grid; justify-items: center; align-content: start; gap: calc(7 * var(--u));
@@ -248,7 +259,7 @@
 .h-quick-icon svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); stroke-width: 2; }
 
 /* ------------------------------------------------------------------ sections */
-.h-section { padding: calc(34 * var(--u)) var(--h-pad) 0; }
+.h-section { padding: calc(46 * var(--u)) var(--h-pad) 0; }
 .h-section-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(10 * var(--u)); }
 .h-section-head h2 { margin-top: calc(7 * var(--u)); font-size: calc(19.5 * var(--u)); font-weight: 500; line-height: 1.16; letter-spacing: -.025em; color: #16222e; }
 .h-section-head p { margin-top: calc(6 * var(--u)); font-size: calc(9.6 * var(--u)); line-height: 1.6; color: #55616d; }
@@ -298,7 +309,7 @@
 /* ------------------------------------------------------------ group banner */
 .h-group-cta {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
-  gap: calc(11 * var(--u)); margin: calc(26 * var(--u)) var(--h-pad) 0;
+  gap: calc(11 * var(--u)); margin: calc(34 * var(--u)) var(--h-pad) 0;
   padding: calc(13 * var(--u)) calc(13 * var(--u));
   border-radius: calc(11 * var(--u));
   background: #fdf7e9; border: 1px solid #f8eeda; color: #16222e;
@@ -310,7 +321,7 @@
 .h-group-cta > svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); color: #8a949e; }
 
 /* ------------------------------------------------------------------- why us */
-.h-why { display: grid; justify-items: center; padding-top: calc(38 * var(--u)); }
+.h-why { display: grid; justify-items: center; padding-top: calc(52 * var(--u)); }
 .h-why > .h-eyebrow { justify-self: start; }
 .h-why-title { margin-top: calc(9 * var(--u)); font-size: calc(18.5 * var(--u)); font-weight: 500; letter-spacing: -.02em; color: #16222e; }
 .h-reasons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; width: 100%; margin-top: calc(22 * var(--u)); }
@@ -326,7 +337,7 @@
 /* 314 × 120 units, a lantern photograph on the right behind a deep green wash. */
 .h-experience {
   position: relative; overflow: hidden; isolation: isolate;
-  margin: calc(34 * var(--u)) var(--h-pad) 0;
+  margin: calc(46 * var(--u)) var(--h-pad) 0;
   height: calc(146 * var(--u));
   border-radius: calc(13 * var(--u));
   background: #06201c;
@@ -372,7 +383,7 @@
 .h-how p { max-width: calc(74 * var(--u)); font-size: calc(7.8 * var(--u)); line-height: 1.45; color: #6a7580; }
 
 /* --------------------------------------------------------------- testimonials */
-.h-reviews { padding: calc(38 * var(--u)) var(--h-pad) 0; }
+.h-reviews { padding: calc(52 * var(--u)) var(--h-pad) 0; }
 .h-reviews-head { display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u)); }
 .h-review-card {
   position: relative;
@@ -407,7 +418,7 @@
 .h-dots button.is-on { background: #2c3d4d; }
 
 /* -------------------------------------------------------------------- faqs */
-.h-faqs { padding-top: calc(38 * var(--u)); }
+.h-faqs { padding-top: calc(52 * var(--u)); }
 .h-faqs .accordion { margin-top: calc(14 * var(--u)); border-top: 0; }
 .h-faqs .accordion details { border-bottom: 1px solid #ebe8e1; }
 .h-faqs .accordion summary { padding: calc(10.5 * var(--u)) 0; font-size: calc(9.4 * var(--u)); font-weight: 650; color: #1f2c38; }
@@ -417,8 +428,8 @@
 /* ------------------------------------------------------------------ finale */
 .h-finale {
   position: relative; overflow: hidden; isolation: isolate;
-  margin: calc(34 * var(--u)) var(--h-pad) 0;
-  padding: calc(20 * var(--u)) calc(13 * var(--u)) calc(18 * var(--u));
+  margin: calc(46 * var(--u)) var(--h-pad) 0;
+  padding: calc(24 * var(--u)) calc(14 * var(--u)) calc(22 * var(--u));
   border-radius: calc(12 * var(--u));
   background: #03201b; text-align: center;
 }
@@ -436,7 +447,7 @@
 .h-finale-actions .btn-ghost { color: #fff; border: 1px solid #ffffffad; background: transparent; }
 
 /* ------------------------------------------------------------------ footer */
-.h-footer { padding: calc(30 * var(--u)) var(--h-pad) calc(var(--safe-bottom) + calc(20 * var(--u))); }
+.h-footer { padding: calc(42 * var(--u)) var(--h-pad) calc(var(--safe-bottom) + calc(24 * var(--u))); }
 .h-footer-top { display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u)); }
 .h-footer-brand { display: grid; gap: calc(3 * var(--u)); }
 .h-footer-brand .brand { flex-direction: row; align-items: center; gap: calc(5 * var(--u)); text-align: left; }
@@ -463,5 +474,14 @@
 
 /* Reveal: sections rise in as the stage scrolls; the global sheet switches
    these off when the reader asks for reduced motion. */
-.h-home .reveal { opacity: 0; transform: translateY(calc(14 * var(--u))); transition: opacity .55s var(--ease-out), transform .55s var(--ease-out); }
+.h-home .reveal { opacity: 0; transform: translateY(calc(16 * var(--u))); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); }
 .h-home .reveal.is-in { opacity: 1; transform: none; }
+
+/* Blocks that lift in on scroll. They stay in the flow the whole time, so the
+   page never jumps while you read. */
+[data-rise] { will-change: opacity, transform; }
+[data-rise]:not(.is-risen) { opacity: 0; transform: translateY(calc(22 * var(--u))) scale(.985); }
+[data-rise].is-risen { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-rise], [data-rise]:not(.is-risen) { opacity: 1 !important; transform: none !important; }
+}

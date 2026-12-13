@@ -39,8 +39,12 @@ await page.waitForTimeout(500)
 await page.evaluate(() => {
   document.querySelectorAll('[data-countdown]').forEach(n => n.removeAttribute('data-countdown'))
   document.querySelectorAll('.reveal').forEach(n => n.classList.add('is-in'))
+  document.querySelectorAll('[data-rise]').forEach(n => { n.style.transition = 'none'; n.classList.add('is-risen') })
   const css = document.createElement('style')
-  css.textContent = '* { scroll-behavior: auto !important; transition: none !important; animation: none !important; }'
+  // The stage fades its own edges; that would band the stitched sheet, so the
+  // capture runs without it.
+  css.textContent = '* { scroll-behavior: auto !important; transition: none !important; animation: none !important; }' +
+    '.h-home { -webkit-mask-image: none !important; mask-image: none !important; }'
   document.head.append(css)
 })
 
