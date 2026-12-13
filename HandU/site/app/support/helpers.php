@@ -1,0 +1,157 @@
+<?php
+/**
+ * Small, shared helpers. Nothing here touches SQL.
+ */
+
+declare(strict_types=1);
+
+/** Escape for HTML text and attribute contexts. */
+function e(?string $value): string
+{
+    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** Escape, then keep line breaks. For paragraphs of user-entered copy. */
+function paragraph(?string $value): string
+{
+    return nl2br(e($value), false);
+}
+
+function post(string $key, string $default = ''): string
+{
+    $value = $_POST[$key] ?? $default;
+    return is_string($value) ? trim($value) : $default;
+}
+
+function get(string $key, string $default = ''): string
+{
+    $value = $_GET[$key] ?? $default;
+    return is_string($value) ? trim($value) : $default;
+}
+
+function int_post(string $key, int $default = 0): int
+{
+    $value = $_POST[$key] ?? null;
+    return is_numeric($value) ? (int)$value : $default;
+}
+
+function request_method(): string
+{
+    return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+}
+
+function is_post(): bool
+{
+    return request_method() === 'POST';
+}
+
+/** Redirect, always through url() so the base path is honoured. */
+function redirect(string $path, int $status = 302): never
+{
+    $target = preg_match('#^https?://#', $path) ? $path : url($path);
+    header('Location: ' . $target, true, $status);
+    exit;
+}
+
+function json_response(array $payload, int $status = 200): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function now(): string
+{
+    return gmdate('Y-m-d H:i:s');
+}
+
+function client_ip(): string
+{
+    return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+}
+
+/**
+ * CSRF. A token per session, compared in constant time.
+ */
+function csrf_token(): string
+{
+    session_start_safe();
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_token" value="' . e(csrf_token()) . '">';
+}
+
+function csrf_check(): void
+{
+    $sent = (string)($_POST['_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    if (!hash_equals(csrf_token(), $sent)) {
+        http_response_code(419);
+        exit('Your session expired. Go back, reload the page and try again.');
+    }
+}
+
+/**
+ * One-time flash message, used by the admin after a save.
+ */
+function flash(?string $message = null, string $type = 'ok'): ?array
+{
+    session_start_safe();
+    if ($message !== null) {
+        $_SESSION['flash'] = ['message' => $message, 'type' => $type];
+        return null;
+    }
+    $flash = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+    return $flash;
+}
+
+/**
+ * Tiny rate limiter backed by the rate_limits table. No Redis, no extension.
+ * Returns false when the bucket is over its allowance.
+ */
+function rate_limit(string $bucket, int $max, int $seconds): bool
+{
+    $key = substr($bucket, 0, 80);
+    $now = now();
+    $row = row('SELECT id, hits, window_start FROM rate_limits WHERE bucket = ?', [$key]);
+
+    if (!$row) {
+        try {
+            q('INSERT INTO rate_limits (bucket, hits, window_start) VALUES (?, 1, ?)', [$key, $now]);
+        } catch (Throwable) {
+            // A race inserting the same bucket is harmless.
+        }
+        return true;
+    }
+
+    $elapsed = time() - strtotime($row['window_start'] . ' UTC');
+    if ($elapsed > $seconds) {
+        q('UPDATE rate_limits SET hits = 1, window_start = ? WHERE id = ?', [$now, $row['id']]);
+        return true;
+    }
+    if ((int)$row['hits'] >= $max) {
+        return false;
+    }
+    q('UPDATE rate_limits SET hits = hits + 1 WHERE id = ?', [$row['id']]);
+    return true;
+}
+
+/** Write an audit entry. Called from admin mutations. */
+function audit(string $action, string $entity = '', ?int $entityId = null, string $detail = ''): void
+{
+    try {
+        q(
+            'INSERT INTO audit_log (user_id, action, entity, entity_id, detail, created_at) VALUES (?,?,?,?,?,?)',
+            [$_SESSION['user_id'] ?? null, $action, $entity, $entityId, substr($detail, 0, 500), now()]
+        );
+    } catch (Throwable $e) {
+        error_log('audit failed: ' . $e->getMessage());
+    }
+}

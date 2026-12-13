@@ -1,0 +1,72 @@
+<?php
+/**
+ * Views: plain PHP templates with a layout.
+ *
+ * Views never query the database. Everything they render is passed in, which is
+ * what keeps the presentation layer swappable (PLAN-BUILD.md §2).
+ */
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+final class View
+{
+    /** Render a template and return its HTML. */
+    public static function render(string $template, array $data = []): string
+    {
+        $file = nah_path('views/' . $template . '.php');
+        if (!is_file($file)) {
+            throw new \RuntimeException('Missing view: ' . $template);
+        }
+        extract($data, EXTR_SKIP);
+        ob_start();
+        try {
+            require $file;
+        } catch (\Throwable $e) {
+            ob_end_clean();
+            throw $e;
+        }
+        return (string)ob_get_clean();
+    }
+
+    /** Render a page inside the public layout and echo it. */
+    public static function page(string $template, array $data = []): void
+    {
+        $data['content'] = self::render($template, $data);
+        echo self::render('layout/public', $data);
+    }
+
+    /** Render a page inside the admin layout and echo it. */
+    public static function admin(string $template, array $data = []): void
+    {
+        session_start_safe();
+        $data['user'] = $_SESSION['user'] ?? null;
+        $data['flash'] = flash();
+        $data['content'] = self::render('admin/' . $template, $data);
+        echo self::render('layout/admin', $data);
+    }
+
+    /** A partial, returned as a string so templates can compose. */
+    public static function partial(string $template, array $data = []): string
+    {
+        return self::render('partials/' . $template, $data);
+    }
+
+    /** An escaped attribute list from an array. */
+    public static function attrs(array $attrs): string
+    {
+        $out = [];
+        foreach ($attrs as $key => $value) {
+            if ($value === null || $value === false) {
+                continue;
+            }
+            if ($value === true) {
+                $out[] = e($key);
+                continue;
+            }
+            $out[] = e($key) . '="' . e((string)$value) . '"';
+        }
+        return implode(' ', $out);
+    }
+}
