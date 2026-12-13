@@ -122,6 +122,35 @@ where a full-width phone layout reads badly across 1120 px.
 Every route as it renders at 1440×900 is in `docs/desktop/` — one JPEG per
 screen, taken from the PHP templates with the built stylesheet.
 
+## Running the PHP product
+
+The shippable product is the PHP one, in `site/`. It needs PHP 8.2+, one MySQL
+database and a cPanel-style host; there is no build step on the server.
+
+**Locally, without a web server:** `node tools/php-dev-server.cjs` serves
+`site/public` on <http://localhost:8080> through php-wasm, seeds the demo
+database from `site/database/`, and prints a demo login for the back office. What
+you click is the real front controller, not a mock. Edits made there are written
+back to `site/storage/demo.sqlite`, so they survive a restart; `--fresh` rebuilds
+the demo. Photographs uploaded in the back office are copied to
+`site/public/uploads/`.
+
+**On the host:** upload `site/`, point the domain at `site/public`, then open
+`/install` and give it the database details. The installer writes
+`site/config.local.php`, creates the tables, seeds the content and asks for the
+first admin account. It refuses to run twice.
+
+**Back office** at `/admin`: dashboard, packages and their departures, enquiries
+(exportable as CSV), every piece of copy on the public site, settings, photos,
+staff accounts and an activity log. Nothing a visitor reads is hard-coded — if
+it appears on the site, it is a row the office can edit.
+
+**Tests:** `./tools/test-all.sh` runs the pricing, booking, route, admin and
+install suites plus the template guards. They run against SQLite through
+`tools/php-run.cjs`, because that is the driver this sandbox has; MySQL is the
+deployment target and `site/tests/install.php --sqlite` covers the installer's
+SQL translation.
+
 ## Requests & going live
 
 The website accepts **requests**, not immediate reservations. The server validates traveler counts, dates and selected options, recalculates the total and writes one private JSON file per request to `~/.local/share/handu/requests` by default. A successful write returns a reference such as `NAH-1A2B3C4D`. No public endpoint lists or reads these files. Set `HANDU_DATA_DIR` to a private, writable, persistent directory outside the site when deploying. Preview storage is temporary; use test data only.
