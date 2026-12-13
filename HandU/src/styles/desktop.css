@@ -52,34 +52,51 @@
 
   /* ---- home ------------------------------------------------------------- */
 
-  /* The hero is a full phone screen tall. On a desktop a screenful of Kaaba
-     pushes everything else below the fold, so it becomes a band and the copy is
-     placed against it rather than measured down from the headline. */
-  /* A phone stacks the copy over the departure ticket and lets the hero be a
-     screen tall. A desktop band is shorter than both together at small window
-     heights, so they stand side by side instead: the copy on the left, the
-     ticket on the right. They cannot overlap at any size. */
+  /* The hero is the phone hero. Same photograph, same order — copy, then the
+     departure ticket across the foot — and a screen's worth of it, because that
+     stacking IS the design. An earlier version turned it into a shorter band
+     with the ticket beside the copy; that is a different composition, and the
+     brief is one design at every width.
+     
+     The only change is scale: the artboard multiplier is capped for a desktop
+     (see --u on .h-home), so the same proportions are drawn larger and the copy
+     and ticket simply carry more air around them. */
   .h-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-    align-items: center;
-    column-gap: 40px;
-    min-height: min(520px, 64cqh);
-    padding: calc(38 * var(--u) + 30px) 56px 30px;
+    min-height: 100cqh;
+    /* The hero keeps the phone's proportions, so its units scale with the stage
+       rather than sitting on the page-wide cap — the same drawing, larger.
+       It scales with the stage's HEIGHT, not its width: the phone artboard is
+       tall and narrow (352 x 844), and a desktop frame is wide and short, so
+       width-based units would make the stacked hero three times taller than the
+       space it has to sit in. */
+    --u: clamp(1.25px, 0.19cqh, 1.95px);
   }
-  .h-hero > img { height: 100%; object-position: 50% 62%; }
+  .h-hero > img { object-position: 50% 58%; }
   .h-hero-copy {
-    position: relative; z-index: 2;
-    margin: 0;
-    grid-column: 1; width: auto; max-width: 46ch;
+    /* The phone measures its copy in artboard units and floats it over the
+       photograph. At this width the cap on --u makes those units smaller than
+       the type needs, so the copy gets a wider column and a pixel type scale
+       below (it is the same lines, just set for the distance you read from). */
+    width: min(620px, 62%);
+    max-width: none;
+    margin-left: calc(26 * var(--u));
+    margin-right: calc(26 * var(--u));
   }
-  .h-hero-copy > p { max-width: 34ch; }
-  /* The ticket keeps its place at the foot of the hero on a phone; here it is
-     the right half of the band, set in from the edges. */
+  .h-hero-copy > p { max-width: 46ch; }
+
+  /* The ticket is the phone's card: a thumbnail beside an info column, with the
+     countdown tucked under the route inside that column. Stretched across the
+     frame it would put the countdown beneath the photograph instead, so it keeps
+     the phone's two-column body and is capped at a mobile card's width. */
   .h-next {
-    grid-column: 2; position: relative; z-index: 2;
-    max-width: 640px; margin: 0;
+    margin-inline: calc(17 * var(--u));
   }
+  .h-next-body { grid-template-columns: calc(84 * var(--u)) minmax(0, 1fr); }
+  /* Across a 1100px card the three clock cells would each be a third of it.
+     They keep the width they have on a phone, so the row reads as a countdown
+     rather than three empty boxes. */
+  .h-count { max-width: calc(210 * var(--u)); }
+  .h-next-cta { width: 100%; }
 
   /* Four shortcut tiles read as a strip rather than a block. */
   .h-quick { gap: calc(10 * var(--u)); padding-inline: calc(26 * var(--u)); }
@@ -113,8 +130,7 @@
   /* The home type is drawn in artboard units too, which reads as miniature at
      this width. A few sizes are restated in pixels for the wide screen; the
      scale between them is the scale the design already uses. */
-  .h-hero-copy h1 { font-size: 58px; }
-  .h-hero-copy > p { font-size: 16px; max-width: 30ch; margin-top: 14px; }
+  .h-hero-copy > p { max-width: 34ch; }
   .h-eyebrow, .h-finale .h-eyebrow { font-size: 12px; letter-spacing: .16em; }
   .h-section-head h2, .h-why-title, .h-experience-copy h2 { font-size: 38px; line-height: 1.12; }
   .h-section-head p, .h-experience-copy p { font-size: 16px; line-height: 1.65; margin-top: 10px; }
