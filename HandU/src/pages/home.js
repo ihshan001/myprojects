@@ -61,35 +61,46 @@ function quickLinks() {
   </nav>`
 }
 
-// Red-carpet departure card: a warm panel that lifts over the hero photograph.
+// The next departure, set as a proper ticket: a warm panel that lifts over the
+// hero photograph, a gold ribbon across the top, the route and dates on the left
+// and a countdown panel on the right.
 function departureCard(trip) {
   if (!trip) return nothing
   const { pkg, date } = trip
   const departure = departureTime(date)
+  const city = pkg.id === 'madinah-first' ? 'Madinah' : 'Jeddah'
   return html`<section class="h-next" aria-label="Next departure">
-    <header class="h-next-head">
-      <h2>${icon('Plane', 18, true)}Next ${pkg.type} Departure</h2>
-      <a class="h-viewall" href="/departures">View All ${icon('ArrowRight', 16)}</a>
-    </header>
+    <div class="h-ribbon">
+      <p>${icon('Plane', 14, true)}<span>Next ${pkg.type} Departure</span></p>
+      <a href="/departures">View all ${icon('ArrowRight', 13)}</a>
+    </div>
     <div class="h-next-body">
       <a class="h-next-thumb" href=${detailUrl(pkg, date)} tabindex="-1" aria-hidden="true">
         ${photo(pkg.cover, '', true)}
+        <span class="h-next-seats"><i></i>Seats open</span>
       </a>
       <div class="h-next-info">
-        <h3>${pkg.type} – ${pkg.days} Days</h3>
+        <h3>${pkg.name}</h3>
+        <p class="h-next-route">
+          <span>${city}</span>${icon('ArrowRight', 12)}<span>Makkah</span>
+          <em>${pkg.days} nights</em>
+        </p>
         <ul class="h-next-meta">
-          <li>${icon('CalendarDays', 17)}${shortDate(date)}</li>
-          <li>${icon('MapPin', 17)}${pkg.id === 'madinah-first' ? 'Madinah' : 'Jeddah'}</li>
+          <li>${icon('CalendarDays', 14)}${shortDate(date)}</li>
+          <li>${icon('Hotel', 14)}${pkg.stars}★</li>
+          <li>${icon('Plane', 14)}Direct</li>
         </ul>
-        <div class="h-next-clock">
-          <span class="h-only">Only</span>
-          <div class="h-count" data-countdown=${departure} role="timer" aria-label="Time until departure">
-            ${timeParts(departure).map((value, i) => html`<div><b .textContent=${value}></b><span>${timerLabels[i]}</span></div>`)}
-          </div>
-        </div>
       </div>
     </div>
-    <a class="btn btn-1 btn-block h-next-cta" href=${detailUrl(pkg, date)}><span>View Package Details</span>${icon('ArrowRight', 19)}</a>
+    <div class="h-count-row">
+      <p class="h-count-label">Departs in</p>
+      <div class="h-count" data-countdown=${departure} role="timer" aria-label="Time until departure">
+        ${timeParts(departure).map((value, i) => html`<div><b .textContent=${value}></b><span>${timerLabels[i]}</span></div>`)}
+      </div>
+    </div>
+    <a class="btn btn-1 btn-block h-next-cta" href=${detailUrl(pkg, date)}>
+      <span>View Package · From ${money(pkg.price)}</span>${icon('ArrowRight', 17)}
+    </a>
   </section>`
 }
 
