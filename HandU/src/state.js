@@ -19,7 +19,7 @@ function readReceipt() {
 export const state = {
   saved: readSaved(), dialog: null, notice: '',
   gallery: 'Makkah', packageTab: 'Overview', draft: null, receipt: readReceipt(),
-  sending: false, error: '',
+  sending: false, error: '', reviewIndex: 0,
 }
 
 export const refresh = () => document.dispatchEvent(new Event('view:refresh'))

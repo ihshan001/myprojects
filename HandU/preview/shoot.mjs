@@ -1,25 +1,32 @@
 // Capture the phone home page for design review.
-//   PORT=4173 node preview/shoot.mjs
+//   PORT=4173 node preview/shoot.mjs [path] [name]
 import { chromium } from 'playwright-core'
 import sparticuz from '@sparticuz/chromium'
 
 const base = `http://127.0.0.1:${process.env.PORT || 4173}`
 const W = 390, H = 844
+const route = process.argv[2] || '/home'
+const name = process.argv[3] || 'home'
 const out = new URL('./', import.meta.url).pathname
 
+// Drop frames from an earlier, longer run so the stitched sheet stays exact.
+for (const f of (await import('node:fs')).readdirSync(out)) {
+  if (f.startsWith(`${name}-frame-`) && f.endsWith('.png')) (await import('node:fs')).unlinkSync(out + f)
+}
 const browser = await chromium.launch({
   executablePath: await sparticuz.executablePath(),
   args: [...sparticuz.args, '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-zygote'],
   headless: true,
 })
 const page = await browser.newPage({ viewport: { width: W, height: H } })
-await page.goto(`${base}/home`, { waitUntil: 'networkidle' })
-await page.waitForSelector('#why')
+page.on('pageerror', e => console.log('PAGEERROR', e.message))
+await page.goto(base + route, { waitUntil: 'networkidle' })
+await page.waitForSelector('.screen-scroll')
 await page.evaluate(() => document.fonts.ready)
 
 // Walk the stage so every reveal has fired before we capture.
 await page.evaluate(async () => {
-  const stage = document.querySelector('.home')
+  const stage = document.querySelector('.screen-scroll')
   for (let y = 0; y < stage.scrollHeight; y += 200) {
     stage.scrollTop = y
     await new Promise(r => setTimeout(r, 35))
@@ -33,35 +40,29 @@ await page.evaluate(() => {
   document.querySelectorAll('[data-countdown]').forEach(n => n.removeAttribute('data-countdown'))
   document.querySelectorAll('.reveal').forEach(n => n.classList.add('is-in'))
   const css = document.createElement('style')
-  css.textContent = 'html, body, .home, .home * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }'
+  css.textContent = '* { scroll-behavior: auto !important; transition: none !important; animation: none !important; }'
   document.head.append(css)
 })
 
-const total = await page.evaluate(() => document.querySelector('.home').scrollHeight)
+const total = await page.evaluate(() => document.querySelector('.screen-scroll').scrollHeight)
 
-// One frame per phone-height of the page, in scroll order.
 const frames = []
 for (let y = 0, i = 0; y + H <= total; y += H, i++) {
-  await page.evaluate(v => { document.querySelector('.home').scrollTop = v }, y)
+  await page.evaluate(v => { document.querySelector('.screen-scroll').scrollTop = v }, y)
   await page.waitForTimeout(120)
-  await page.evaluate(v => { document.querySelector('.home').scrollTop = v }, y)
+  await page.evaluate(v => { document.querySelector('.screen-scroll').scrollTop = v }, y)
   await page.waitForTimeout(280)
-  // The pinned bar and section nav belong to the top of the page only.
-  if (i > 0) await page.evaluate(() => document.querySelectorAll('.home-tools, .section-nav')
-    .forEach(n => n.style.setProperty('visibility', 'hidden', 'important')))
-  const file = `${out}home-frame-${String(i + 1).padStart(2, '0')}.png`
+  const file = `${out}${name}-frame-${String(i + 1).padStart(2, '0')}.png`
   await page.screenshot({ path: file, clip: { x: 0, y: 0, width: W, height: H } })
   frames.push(file)
 }
-// The tail: the stage cannot scroll past its end, so crop its foot.
 const rest = total - frames.length * H
 if (rest > 0) {
-  await page.evaluate(() => { const s = document.querySelector('.home'); s.scrollTop = s.scrollHeight })
+  await page.evaluate(() => { const s = document.querySelector('.screen-scroll'); s.scrollTop = s.scrollHeight })
   await page.waitForTimeout(400)
-  const file = `${out}home-frame-${String(frames.length + 1).padStart(2, '0')}.png`
+  const file = `${out}${name}-frame-${String(frames.length + 1).padStart(2, '0')}.png`
   await page.screenshot({ path: file, clip: { x: 0, y: H - rest, width: W, height: rest } })
   frames.push(file)
 }
-
-console.log(JSON.stringify({ total, frames, count: frames.length }, null, 2))
+console.log(JSON.stringify({ route, total, count: frames.length }))
 await browser.close()

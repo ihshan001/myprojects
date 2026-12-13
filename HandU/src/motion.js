@@ -55,7 +55,8 @@ export function animate(root, { fresh = false } = {}) {
   if (!scroll) return
   if (reduce()) { root.querySelectorAll('.reveal, .reveal-group').forEach(node => node.classList.add('is-in')); return }
   // Groups stagger their children once the group itself is in view.
-  root.querySelectorAll('.benefits, .steps, .stats').forEach(group => group.classList.add('reveal-group'))
+  root.querySelectorAll('.benefits, .steps, .stats, .h-section, .h-reviews, .h-finale, .h-footer')
+    .forEach(group => group.classList.add('reveal'))
   scrollRoot = scroll
   if (fresh) {
     root.querySelectorAll('.is-in').forEach(node => node.classList.remove('is-in'))
