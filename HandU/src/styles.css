@@ -1,0 +1,12 @@
+@import "tailwindcss" source(".");
+@import "./styles/system.css";
+@import "./styles/layout.css";
+@import "./styles/home.css";
+@import "./styles/packages.css";
+@import "./styles/booking.css";
+@import "./styles/info.css";
+@import "./styles/site.css";
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

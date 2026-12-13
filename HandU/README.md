@@ -1,0 +1,102 @@
+# Nur Al-Haram · Hajj & Umrah
+
+A Hajj and Umrah site built with HTML, Tailwind CSS v4, JavaScript modules, `lit-html` templates and Lucide icons. There are **two layouts**. A phone renders a fixed portrait app stage that follows the 24 reference images in this directory screen for screen; from 960 px in landscape the same routes open as a desktop website with a top bar, wide hero, filter rail and dark footer. The splash, menu, Madinah and thank-you moments stay portrait stages everywhere, so they read as the same app on a desktop. Vite bundles the site and local fonts. Express serves both the site and its request endpoint. The 24 WebPs are design references, not screenshots used as UI. The imagery under `public/images` is illustrative, generated for this site.
+
+## Layout
+
+`src/main.js` picks the tree for each route: `isWide()` in `src/site/routes.js` is true only when the window is at least 960 px wide **and** landscape **and** the route has a desktop page. `#app` gets the `desk` class for those routes and the window scrolls the document; every other route keeps the portrait stage, where `#app` is a centred rounded frame and only `.screen-scroll` scrolls.
+
+| Module | Contents |
+| --- | --- |
+| `src/pages/` | The phone stage: `home.js` (splash and the next-departure home), `packages.js` (catalogue, detail, search, saved, departures, share dialog), `booking.js` (the wizard), `info.js` (about, why us, gallery and lightbox, FAQs, contact, policies, Madinah, thank-you and receipts) and `design.js`. |
+| `src/layout.js` | Stage chrome: the title bar with back, the fixed action bar, the dark menu and the not-found screen. |
+| `src/site/` | The desktop tree: `shell.js` (sticky top bar, four-column dark footer, splash and menu), `home.js`, `catalog.js`, `content.js`, `booking.js`, and `routes.js` with the route split. |
+| `src/styles/` | `system.css` shares tokens and components; `layout.css`, `home.css`, `packages.css`, `booking.css` and `info.css` are the portrait stage; `site.css` is the desktop site and is wrapped in `@media (min-width: 960px) and (orientation: landscape)` under `#app.desk`, so it can never leak into the phone stage. |
+
+Long blocks fade and rise in as they enter the viewport (`animate` in `src/motion.js`): the desktop pages reveal against the window, the stage reveals against its own scroll container, and both stop under `prefers-reduced-motion`. The countdown, request submissions and every interaction run through the same code paths in both layouts.
+
+Every navigation opens at the top of the page, including package, filter and menu choices; the back button returns to where you were, in the stage's own scroll position on a phone.
+
+## Screens
+
+| Screen | Route | Notes |
+| --- | --- | --- |
+| 01 Splash | `/` | Starry Kaaba hero, brand and **Explore Packages**. Portrait stage at every width. |
+| 02 Home | `/home` | Phone: white bar with the menu, mark and call button over the Kaaba photo, the red **Next Umrah Departure** card with countdown and **View Package**, four shortcut tiles and the **Why Travel With Us?** list, which continues into the landing sections (who we are, packages, how it works, gallery, testimonials, FAQs, closing call). Desktop: wide hero with the headline and trust badges, overlapping search card, four-pillar strip, countdown band, featured cards, why-travel split with the arched photo and Qur'an 2:196, dark steps, testimonials, FAQs and the CTA. |
+| 03 Packages | `/packages?type=Umrah\|Hajj\|Groups` | Filter pills and horizontal package cards. Groups lists scheduled departures per package. |
+| 04 Details | `/package/:id?date=YYYY-MM-DD` | Photo, price, facts, tabs, departures and **Book Now**. |
+| 05 Dates | `/book/:id/dates?date=…` | Calendar, availability legend and selected date. |
+| 06 Travelers | `/book/:id/travelers` | Adults, children and infants, standard/deluxe/premium options and estimate. |
+| 07 Method | `/book/:id/method` | WhatsApp (recommended) or website booking. |
+| 08 WhatsApp | `/book/:id/whatsapp` | Prefilled hand-off with **Open WhatsApp** and cancel. |
+| 09 Details form | `/book/:id/details` | Contact fields and compact traveler counts. |
+| 10 Preferences | `/book/:id/extras` | Room, requests, payment preference and consent. |
+| 11 Review | `/book/:id/review` | Trip summary, total, expandable breakdown, confirm buttons. |
+| 12 Success | `/booking-success` | Reference and next actions. Falls back to `/thank-you` when there is no current booking receipt. |
+| 13 Menu | `/menu` | Dark portrait panel with the links, WhatsApp bar and call button, opened from the menu button on the phone and the burger on the desktop. Choosing a link replaces the menu in history, so Back returns to the earlier screen. |
+| 14 Search | `/search?type=…` | Same filters as the catalogue, with its own result list. |
+| 15–22 | `/why-us`, `/gallery`, `/about`, `/departures`, `/faqs`, `/contact`, `/terms`, `/privacy` | Information screens. The gallery has Makkah, Madinah and group filters plus a lightbox. |
+| 23–24 | `/madinah` (from the gallery) and `/thank-you` | Madinah splash and the closing thank you for custom and contact requests. |
+
+`/saved`, `/customize`, `/message` and `/design` are also routed. The 05–11 booking steps keep the draft in memory; deep links to a later step restart at the first unfinished step. Personal information is never persisted.
+
+## Run
+
+Use Node.js 22.12 or newer. From the repository root:
+
+```sh
+cd HandU
+npm ci
+npm run dev
+```
+
+Open the running site on port `5173` (or set `PORT`). Use `npm test` for the catalog and request tests. For the bundled site, run `npm run build`, then `npm start`. Use the Node server, not a file URL or a static-only host: it serves deep links and `POST /api/requests`.
+
+## Change the design once
+
+Visit **`/design`** in the running site for a component preview. It imports the live components used by the public pages.
+
+- **`src/styles/system.css`** — global theme, type, spacing, buttons, cards, badges, form fields, accordion and tab variants. The `@theme` block also exposes the colors and fonts to Tailwind utilities.
+- **`src/ui.js`** — reusable HTML constructors. Change the structure of a component here instead of copying markup to every page.
+- **`src/pages/`** — the phone screens; `packages.js` holds the card used across the stage. **`src/site/`** — the desktop screens; `shell.js` holds the top bar, footer and the full-screen moments.
+- **`src/styles/site.css`** — the desktop layout, from the top bar to the footer. **`src/styles/{layout,home,packages,booking,info}.css`** — the stage layout. **`src/motion.js`** — scroll reveals and the splash zoom.
+
+Each button gets `.btn`, one numbered variant and a size (`.btn-sm`, `.btn-md`, `.btn-lg`). Change `--button-radius` or `.btn` to update all standard buttons. Change `.btn-2` to update **only** navy buttons, including links styled as buttons.
+
+| Variant | Role |
+| --- | --- |
+| `.btn-1` | Gold primary action |
+| `.btn-2` | Navy secondary action |
+| `.btn-3` | Outline, on light surfaces |
+| `.btn-4` | Glass outline, on photography |
+| `.btn-5` | WhatsApp |
+| `.btn-6` | Text action |
+| `.btn-7` | Blue website-booking action (also `tile-5`) |
+
+```js
+import { button } from './ui.js'
+
+button('View Package', { variant: 2, href: '/package/classic-umrah', after: 'ArrowRight' })
+button('Continue', { variant: 1, type: 'submit', block: true })
+```
+
+Icon buttons (`.icon-btn-1` to `-4`), panels (`.surface-1` to `-3`), badges, icon tiles (`.tile-1` to `-5`) and selectors follow the same pattern: a shared base plus a variant. The stage `#app` is a size container, so stage CSS uses `cqw`/`cqh` units; the desktop `#app.desk` is an inline-size container and its layout uses viewport media queries. The same form controls, contact rules, pricing logic and trip data are used in both layouts.
+
+## Content & routes
+
+- **`src/catalog.js`** — company contact information, package data, service levels, optional upgrades, SAR rates, room and payment choices. Umrah dates are `[day of month, seats]`; Hajj dates are `[days before season, seats]`. The sample calendar uses Saudi time, a five-day lead time and illustrative seasonal windows.
+- **`src/content.js`** — FAQ answers, benefits, gallery and legal copy.
+- **`src/main.js`** — keyed screen router that chooses the phone stage or the desktop tree per route, dialogs, focus, scroll to the top on every navigation and restore on Back. **`src/state.js`** — `go`, `back`, `updateUrl`, favorites, notices, contact links, submission and receipt.
+- Saved package IDs stay in browser local storage. A booking draft stays in memory while navigating the steps; refreshing the page clears personal information and restarts the flow. The latest booking reference is kept for the current browser session so `/booking-success` survives a reload.
+
+## The phone stage
+
+Below 960 px, or in portrait, the stage fills the window (`--frame-width: 100vw`, `--frame-height: 100dvh`). From 600 px up it becomes the centred rounded frame from the references, capped at `462 px` wide and `100dvh - 32px` tall. `#app` is a size container, so the stage type scales with `cqw`/`cqh` tokens in `src/styles/system.css` and stays legible from a small phone to the framed view. `src/styles/site.css` never applies there; add phone changes to the stage sheets, and desktop changes to `site.css` under its media query.
+
+## Requests & going live
+
+The website accepts **requests**, not immediate reservations. The server validates traveler counts, dates and selected options, recalculates the total and writes one private JSON file per request to `~/.local/share/handu/requests` by default. A successful write returns a reference such as `NAH-1A2B3C4D`. No public endpoint lists or reads these files. Set `HANDU_DATA_DIR` to a private, writable, persistent directory outside the site when deploying. Preview storage is temporary; use test data only.
+
+WhatsApp opens a prefilled message for the traveler to review and send. A payment-link preference is recorded for staff follow-up; no card is collected and no payment, email, visa, seat reservation or WhatsApp message is automatically issued.
+
+Before public use, replace the **sample** business contacts, schedules, prices, capacity, images and policies with approved details. Connect the request records to the team's fulfillment workflow and live inventory as needed. Configure persistent storage, access controls, retention, HTTPS and abuse protection on the deployment host.
