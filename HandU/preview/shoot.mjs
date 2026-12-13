@@ -24,7 +24,8 @@ await page.goto(base + route, { waitUntil: 'networkidle' })
 await page.waitForSelector('.screen-scroll')
 await page.evaluate(() => document.fonts.ready)
 
-// Walk the stage so every reveal has fired before we capture.
+// Scroll the whole page once in a real user gesture so lazy images decode and
+// every reveal fires while the motion code is still running.
 await page.evaluate(async () => {
   const stage = document.querySelector('.screen-scroll')
   for (let y = 0; y < stage.scrollHeight; y += 200) {
@@ -40,13 +41,22 @@ await page.evaluate(() => {
   document.querySelectorAll('[data-countdown]').forEach(n => n.removeAttribute('data-countdown'))
   document.querySelectorAll('.reveal').forEach(n => n.classList.add('is-in'))
   document.querySelectorAll('[data-rise]').forEach(n => { n.style.transition = 'none'; n.classList.add('is-risen') })
+  // Rails drift with the scroll; park them at rest so the sheet is stable.
+  document.querySelectorAll('[data-drift] > *').forEach(n => { n.style.transform = 'none' })
+  // Web Animations (the hero settle) are not CSS animations, so they need to be
+  // cancelled explicitly or the frame catches the photograph mid-zoom.
+  document.getAnimations().forEach(a => { a.cancel() })
   const css = document.createElement('style')
   // The stage fades its own edges; that would band the stitched sheet, so the
   // capture runs without it.
   css.textContent = '* { scroll-behavior: auto !important; transition: none !important; animation: none !important; }' +
-    '.h-home { -webkit-mask-image: none !important; mask-image: none !important; }' +
     '.h-dock { display: none !important; }'
   document.head.append(css)
+})
+
+await page.evaluate(async () => {
+  const withTimeout = p => Promise.race([p, new Promise(r => setTimeout(r, 1500))])
+  await Promise.all([...document.images].map(i => withTimeout(i.decode?.().catch(() => {}) ?? Promise.resolve())))
 })
 
 const total = await page.evaluate(() => document.querySelector('.screen-scroll').scrollHeight)

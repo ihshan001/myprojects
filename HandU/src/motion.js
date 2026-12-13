@@ -1,3 +1,21 @@
+// The mobile browser bar is part of the look, so it is painted from a role too
+// rather than from a hard-coded colour in index.html.
+let watchingBrand = false
+export function paintChrome() {
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (!meta) return
+  const paint = () => {
+    const dark = getComputedStyle(document.documentElement).getPropertyValue('--surface-dark').trim()
+    if (dark) meta.setAttribute('content', dark)
+  }
+  paint()
+  // A brand swap at runtime is just the attribute, so follow it.
+  if (!watchingBrand) {
+    watchingBrand = true
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand'] })
+  }
+}
+
 // Motion is opt-in: browsers that ask for reduced motion get static screens.
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 let scrollRoot
@@ -20,17 +38,41 @@ function checkpoint(root, scroll) {
   }
 }
 
+// Curves and timings come from the theme file like every colour does. The Web
+// Animations API wants numbers, not var(), so the tokens are read once per
+// render and used as plain values — reading them inside a rAF loop would force
+// a style recalculation on every frame.
+let tokens = {}
+const readTokens = () => {
+  const style = getComputedStyle(document.documentElement)
+  const read = name => style.getPropertyValue(name).trim()
+  tokens = {
+    reveal: read('--dur-reveal') || '.75s',
+    settle: read('--ease-settle') || 'ease-in-out',
+    slow: read('--dur-slow') || '.6s',
+    out: read('--ease-out') || 'ease',
+    hero: read('--ease-hero') || 'ease',
+    loop: read('--ease-loop') || 'ease',
+    counter: Number.parseFloat(read('--motion-counter-ms')) || 1100,
+    heroMs: Number.parseFloat(read('--motion-hero-ms')) || 1400,
+    splashMs: Number.parseFloat(read('--motion-splash-ms')) || 11000,
+    stagger: Number.parseFloat(read('--motion-stagger-ms')) || 55,
+    revealStagger: Number.parseFloat(read('--motion-reveal-stagger-ms')) || 70,
+  }
+}
+
 // Scroll choreography for the phone home: blocks lift in as they arrive and
 // ease back out as they leave, so the page fades rather than jumps. The travel
 // is deliberately small — enough to read as motion, never enough to distract.
-const RISE_IN = 'opacity .75s cubic-bezier(.16,.84,.3,1), transform .85s cubic-bezier(.16,.84,.3,1)'
-const RISE_OUT = 'opacity .6s ease, transform .6s ease'
+const fade = (duration, easing) => `opacity ${duration} ${easing}, transform ${duration} ${easing}`
 function armRise(root, scroll) {
   const nodes = [...root.querySelectorAll('[data-rise]')]
   if (!nodes.length) return () => {}
+  const riseIn = fade(tokens.reveal, tokens.settle)
+  const riseOut = fade(tokens.slow, tokens.out)
   if (reduce()) { nodes.forEach(node => node.classList.add('is-risen')); return () => {} }
   // Neighbours arrive as a short wave rather than a single slab.
-  const wait = node => `${(nodes.indexOf(node) % 4) * 55}ms`
+  const wait = node => `${(nodes.indexOf(node) % 4) * tokens.stagger}ms`
   const tick = () => {
     const stage = scroll.getBoundingClientRect()
     for (const node of nodes) {
@@ -40,11 +82,11 @@ function armRise(root, scroll) {
       // Fully past either edge, so it fades away and replays when scrolled back.
       const passed = box.bottom < stage.top - 80 || box.top > stage.bottom + 80
       if (reached && !showing) {
-        node.style.transition = RISE_IN
+        node.style.transition = riseIn
         node.style.transitionDelay = wait(node)
         node.classList.add('is-risen')
       } else if (passed && showing) {
-        node.style.transition = RISE_OUT
+        node.style.transition = riseOut
         node.style.transitionDelay = '0ms'
         node.classList.remove('is-risen')
       }
@@ -72,7 +114,7 @@ function motionKit(root, scroll) {
         : Math.round(value).toLocaleString('en-US')
     }
     const step = now => {
-      const t = Math.min(1, (now - start) / 1100)
+      const t = Math.min(1, (now - start) / tokens.counter)
       write(target * (1 - Math.pow(1 - t, 3)))
       if (t < 1) requestAnimationFrame(step)
     }
@@ -101,7 +143,10 @@ function motionKit(root, scroll) {
       const box = rail.getBoundingClientRect()
       const progress = 1 - Math.min(1, Math.max(0, (box.top - stage.top) / stage.height))
       kids.forEach((kid, i) => {
-        kid.style.transform = `translate3d(0, ${(Math.abs(i - kids.length / 2) * (1 - progress) * 9).toFixed(1)}px, 0)`
+        // The rail settles to zero the moment it is fully in view, so a still
+        // screenshot always shows the resting layout.
+        const settled = progress > .85 ? 0 : Math.abs(i - kids.length / 2) * (1 - progress) * 9
+        kid.style.transform = `translate3d(0, ${settled.toFixed(1)}px, 0)`
       })
     }
   }
@@ -113,7 +158,7 @@ function motionKit(root, scroll) {
   if (heroImg) {
     heroImg.animate?.(
       [{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
-      { duration: 1400, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' },
+      { duration: tokens.heroMs, easing: tokens.hero, fill: 'backwards' },
     )
   }
   return () => jobs.forEach(job => job())
@@ -143,7 +188,7 @@ function animatePage(root) {
   if (reduce()) { nodes.forEach(node => node.classList.add('d-reveal', 'is-in')); return }
   nodes.forEach((node, i) => {
     node.classList.add('d-reveal')
-    node.style.setProperty('--reveal-delay', `${Math.min(i, 3) * 70}ms`)
+    node.style.setProperty('--reveal-delay', `${Math.min(i, 3) * tokens.revealStagger}ms`)
   })
   pageObserver = new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -157,13 +202,16 @@ function animatePage(root) {
 
 export function animate(root, { fresh = false } = {}) {
   if (!root) return
+  // Pick up the theme's motion tokens before anything animates, so a retimed
+  // theme takes effect on the next render without a reload.
+  readTokens()
   // Desktop site pages scroll with the window, so they reveal on their own pass.
   if (root.querySelector('.d-landing, .d-page')) { animatePage(root); return }
   const scroll = root.querySelector('.screen-scroll')
   if (onScroll) { scrollRoot?.removeEventListener('scroll', onScroll); onScroll = null }
   root.querySelectorAll('.splash-image').forEach(image => image.animate?.(
     [{ transform: 'scale(1.09)' }, { transform: 'scale(1)' }],
-    { duration: 11000, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' },
+    { duration: tokens.splashMs, easing: tokens.loop, fill: 'backwards' },
   ))
   if (!scroll) return
   if (reduce()) { root.querySelectorAll('.reveal, .reveal-group').forEach(node => node.classList.add('is-in')); return }

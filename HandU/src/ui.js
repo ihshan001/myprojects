@@ -27,7 +27,7 @@ export function icon(name, size = 20, fill = false) {
   if (!name) return nothing
   if (name === 'Kaaba') return html`<svg class="ui-icon" width=${size} height=${size} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
     <path d="m2 7 13-5 15 5v18l-15 5-13-5ZM4 10v2l10 3v-2zm12 3v2l12-3v-2zm2 5v8l4-1.5v-8Z" fill-rule="evenodd"/>
-    <path d="M15 11 2 7v18l13 5Z" opacity=".22" fill="#3d2304"/>
+    <path d="M15 11 2 7v18l13 5Z" opacity=".22" fill="currentColor"/>
   </svg>`
   if (name === 'Mosque') return html`<svg class="ui-icon" width=${size} height=${size} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
     <path d="M8 18c-2-7 5-7 8-13 3 6 10 6 8 13Zm-1 1h18v10h-6v-5l-3-3-3 3v5H7Zm-5-7h4v17H2Zm24 0h4v17h-4ZM1 9h6v2H1Zm24 0h6v2h-6ZM2 8V6l2-4 2 4v2Zm24 0V6l2-4 2 4v2ZM16 1a2.5 2.5 0 1 0 2.5 3A2.1 2.1 0 0 1 16 1Z"/>

@@ -14,7 +14,7 @@ import {
   madinahPage, movePhoto, policyPage, thankYou, whyPage,
 } from './pages/info.js'
 import { designPage } from './pages/design.js'
-import { animate } from './motion.js'
+import { animate, paintChrome } from './motion.js'
 import { wide } from './state.js'
 import { siteHome } from './site/home.js'
 import { siteAbout, siteContact, siteEnquiry, siteFaqs, siteGallery, siteNotFound, sitePolicy, siteWhy } from './site/content.js'
@@ -156,5 +156,7 @@ matchMedia('(min-width: 960px) and (orientation: landscape)').addEventListener('
 })
 document.addEventListener('view:navigate', route)
 document.addEventListener('view:refresh', draw)
+// The phone's browser chrome follows the brand's dark surface.
+paintChrome()
 route()
 setInterval(updateCountdown, 1000)
