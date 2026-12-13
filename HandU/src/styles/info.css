@@ -61,6 +61,10 @@
 .contact-row span { color: var(--slate-7); font-size: clamp(11.5px, 3.15cqw, 13px); overflow-wrap: anywhere; }
 .contact-go { flex: none; margin-left: auto; color: var(--slate-5); display: grid; place-items: center; }
 .contact-go svg { width: 17px; height: 17px; }
+/* The closing nudge on the FAQ screen: copy above the button on a phone. */
+.faq-cta { margin-top: 22px; padding: 18px; border: 1px solid var(--line-card); border-radius: var(--radius-panel); background: var(--surface-cream); }
+.faq-cta h2 { font-size: clamp(17px, 4.8cqw, 21px); }
+.faq-cta p { margin-block: 4px 14px; font-size: clamp(12.5px, 3.4cqw, 14px); }
 a.contact-row:hover b { color: var(--accent-text); }
 a.contact-row:hover .contact-go { color: var(--accent-text); }
 .contact-hours {

@@ -37,6 +37,7 @@ $value = fn(string $key): string => (string)($old[$key] ?? '');
     <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">
 
     <div class="screen-scroll inset-screen form-stack personal-info">
+
       <?php if (($errors ?? []) !== []): ?>
       <div class="error-box" role="alert">
         <?= icon('TriangleAlert', 18) ?>

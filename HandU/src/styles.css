@@ -8,6 +8,8 @@
 @import "./styles/booking.css";
 @import "./styles/info.css";
 @import "./styles/site.css";
+/* Last: the same design, arranged for a wide screen. */
+@import "./styles/desktop.css";
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }

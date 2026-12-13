@@ -10,8 +10,11 @@
   </header>
   <div class="inset-screen">
     <?= accordions($faqs, 'page-faqs', true) ?>
-    <div class="contact-row" data-reveal>
-      <div><h2>Still have a question?</h2><p>Our team replies on WhatsApp, usually within the hour.</p></div>
+    <div class="faq-cta" data-reveal>
+      <div>
+        <h2><?= e(setting('faq_cta_title', 'Still have a question?')) ?></h2>
+        <p><?= e(setting('faq_cta_body', 'Our team replies on WhatsApp, usually within the hour.')) ?></p>
+      </div>
       <?= button('Contact Us', ['href' => url('contact'), 'after' => 'ArrowRight']) ?>
     </div>
   </div>

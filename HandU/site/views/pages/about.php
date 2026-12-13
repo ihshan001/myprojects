@@ -21,9 +21,11 @@
     <div class="cover">
       <?= photo(setting('about_photo', 'makkah-day'), setting('about_photo_alt', '')) ?>
     </div>
-    <p>At <?= e(setting('company_name')) ?>, <?= e(setting('about_lede')) ?></p>
-    <p><?= e(setting('about_body_1')) ?></p>
-    <p><?= e(setting('about_body_2')) ?></p>
-    <?= button('Why Choose Us', ['href' => url('why-us'), 'variant' => 6, 'after' => 'ChevronRight']) ?>
+    <div class="about-copy">
+      <p>At <?= e(setting('company_name')) ?>, <?= e(setting('about_lede')) ?></p>
+      <p><?= e(setting('about_body_1')) ?></p>
+      <p><?= e(setting('about_body_2')) ?></p>
+      <?= button('Why Choose Us', ['href' => url('why-us'), 'variant' => 6, 'after' => 'ChevronRight']) ?>
+    </div>
   </article>
 </div>
