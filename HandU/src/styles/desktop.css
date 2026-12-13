@@ -28,16 +28,11 @@
 
   /* ---- anchoring -------------------------------------------------------- */
 
-  /* The phone stage is a fixed frame, so a few pieces are pinned to the window
-     and only look right while the frame fills the window. Widening the frame
-     leaves them outside it: the home bar across the top of the screen, the chat
-     button in the corner, the toast along the bottom.
-
-     `#app` already establishes the containing block for absolute children
-     (position: relative, overflow: hidden); these turn the pinned ones into
-     absolute children of it, so they pin to the frame instead of the window. */
-  .h-top { position: absolute; }
-  .wa-fab { position: absolute; z-index: 45; }
+  /* The toast is pinned to the window by the phone sheet; in the frame it
+     belongs along the bottom of the stage. */
+  /* The bar and the chat button now anchor to the stage in every view (see
+     home.css/system.css), so only the toast still needs moving. */
+  .wa-fab { z-index: 45; }
   .toast { position: absolute; bottom: 20px; }
 
   /* ---- the splash ------------------------------------------------------- */

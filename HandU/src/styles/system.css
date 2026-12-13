@@ -374,7 +374,9 @@
    The button steps up over it rather than landing on its Book action: the dock
    is about the journey on screen, the button is about asking anything else. */
 .wa-fab {
-  position: fixed; z-index: 40;
+  /* Anchored to the stage it belongs to, like the home bar: in the framed view a
+     window-pinned button sits outside the frame. */
+  position: absolute; z-index: 40;
   right: calc(15 * var(--u, 1px)); bottom: calc(16 * var(--u, 1px));
   display: grid; place-items: center;
   width: 50px; height: 50px; padding: 0;

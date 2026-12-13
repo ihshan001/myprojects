@@ -90,7 +90,11 @@
    when the reader is going down the page and come back the moment they scroll
    up — reading is downward, looking for a way around is upward. */
 .h-top {
-  position: fixed; z-index: 30;
+  /* Pinned to the stage, not to the window. On a phone the stage fills the
+     window so the two are identical; in the centred frame (600px and up) a
+     window-pinned bar floats above the app and the logo is cut off by the
+     viewport's top edge, which is exactly what it did. */
+  position: absolute; z-index: 30;
   top: 0; left: 0; right: 0;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
   height: calc(var(--safe-top) + calc(38 * var(--u)));

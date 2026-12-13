@@ -247,6 +247,43 @@ function splitMultipart(buffer, delimiter) {
   return parts
 }
 
+const LANDING = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nur Al-Haram — demo server</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+         background: radial-gradient(ellipse at 30% 20%, #f7f1e6, #efe6d6 60%, #e7dcc8);
+         font: 16px/1.6 "DM Sans", system-ui, sans-serif; color: #1d2523; }
+  main { width: min(560px, 100% - 40px); background: #fffdf8; border: 1px solid #e4d8c3;
+         border-radius: 18px; padding: 36px 36px 30px; box-shadow: 0 18px 50px rgba(40,30,10,.14); }
+  .eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #9a7b33; margin: 0 0 10px; }
+  h1 { font: 600 30px/1.15 Georgia, serif; margin: 0 0 8px; color: #12231e; }
+  p { margin: 0 0 20px; color: #4a5551; }
+  .links { display: grid; gap: 10px; margin: 0 0 22px; }
+  a.card { display: block; text-decoration: none; color: inherit; border: 1px solid #e2d6c1;
+           border-radius: 12px; padding: 14px 16px; background: #fff; transition: .15s; }
+  a.card:hover { border-color: #b9993f; transform: translateY(-1px); }
+  a.card b { display: block; font-size: 15px; color: #12231e; }
+  a.card span { font-size: 13px; color: #6b7a75; }
+  .cred { font-size: 13px; color: #6b7a75; border-top: 1px dashed #e2d6c1; padding-top: 14px; }
+  code { background: #f3ece0; padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+</style></head>
+<body><main>
+  <p class="eyebrow">Demo server · PHP product</p>
+  <h1>Nur Al-Haram</h1>
+  <p>This is the real PHP site and its back office, running on php-wasm. Nothing
+     here is a mock: every page comes out of the same front controller that runs
+     on the web server.</p>
+  <div class="links">
+    <a class="card" href="/admin"><b>Back office →</b><span>Packages, bookings, content, photos, staff</span></a>
+    <a class="card" href="/home"><b>Public website →</b><span>The site as a visitor sees it</span></a>
+  </div>
+  <p class="cred">Sign in with <code>${DEMO_EMAIL}</code> / <code>${DEMO_PASSWORD}</code>.
+     Edits are saved to <code>site/storage/demo.sqlite</code>.</p>
+</main></body></html>`
+
 /** Serve a file from site/public, or fall through to PHP. */
 function serveStatic(pathname) {
   const clean = path.posix.normalize(decodeURIComponent(pathname)).replace(/^\/+/, '')
@@ -475,6 +512,13 @@ async function main() {
           if (req.method === 'HEAD') return res.end()
           return fs.createReadStream(hit.file).pipe(res)
         }
+      }
+
+      // The root explains the two halves of this server instead of dropping a
+      // developer into the shop window with no sign of the back door.
+      if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+        return res.end(req.method === 'HEAD' ? undefined : LANDING)
       }
 
       const body = await readBody(req)
