@@ -1,7 +1,8 @@
 import { html, nothing } from 'lit-html'
 import { company } from './catalog.js'
 import { button, icon, iconButton, logo } from './ui.js'
-import { back, chatUrl, phoneUrl, state } from './state.js'
+import { back, chatUrl, dismiss, path, phoneUrl, refresh, showDialog, state } from './state.js'
+import { waUrl, whatsappFlow } from './whatsapp.js'
 
 // A title bar and an action area sit outside each screen's scrolling region.
 export function screenHeader(title, subtitle, { onBack = () => back(), right, extra = '' } = {}) {
@@ -51,4 +52,56 @@ export function menuPage() {
 export function notFound() {
   return html`${screenHeader('Page not found')}<div class="screen-scroll inset-screen text-center">
     <p class="mt-4 mb-7">We couldn’t find the page you were looking for.</p>${button('Go to Home', { href: '/home' })}</div>`
+}
+
+/* A WhatsApp button that stays on screen on every route, so a question can be
+   asked the moment it comes up. It opens a short sheet of questions first: the
+   visitor answers only what they want to, those answers become the message that
+   is already typed when WhatsApp opens, and skipping straight to the chat stays
+   one tap away.
+
+   Hidden on the splash, where nothing has been seen yet, and on the menu, where
+   it would sit on top of the navigation. */
+export const waVisible = () => !['', 'menu', 'design'].includes(path()[0])
+
+export function whatsappButton() {
+  return html`<button type="button" class="wa-fab" @click=${() => showDialog('whatsapp')}
+    aria-label="Chat with us on WhatsApp">
+    ${icon('WhatsApp', 25)}
+    <span class="wa-fab-label">WhatsApp</span>
+  </button>`
+}
+
+export function whatsappSheet() {
+  const flow = whatsappFlow
+  const answers = state.waAnswers || {}
+  // Tapping a chosen answer again clears it, so nothing is mandatory.
+  const choose = (key, option) => {
+    state.waAnswers = { ...answers, [key]: answers[key] === option ? '' : option }
+    refresh()
+  }
+  return html`<div class="wa-sheet">
+    <div class="wa-sheet-head">
+      <span class="wa-sheet-icon">${icon('WhatsApp', 22)}</span>
+      <div><h2>${flow.title}</h2><p>${flow.intro}</p></div>
+    </div>
+    <div class="wa-ask">
+      ${flow.questions.map(q => html`<fieldset class="wa-q">
+        <legend>${q.label}</legend>
+        <div class="wa-opts">
+          ${q.options.map(option => html`<button type="button"
+            class=${`wa-opt${answers[q.key] === option ? ' is-on' : ''}`}
+            aria-pressed=${answers[q.key] === option ? 'true' : 'false'}
+            @click=${() => choose(q.key, option)}>${option}</button>`)}
+        </div>
+      </fieldset>`)}
+    </div>
+    <a class="wa-send" href=${waUrl(flow.compose(answers))} target="_blank" rel="noreferrer"
+      @click=${() => dismiss()}>
+      ${icon('WhatsApp', 19)}<span>Start the chat</span>${icon('ArrowRight', 17)}
+    </a>
+    <a class="wa-skip" href=${waUrl()} target="_blank" rel="noreferrer" @click=${() => dismiss()}>
+      Skip the questions
+    </a>
+  </div>`
 }

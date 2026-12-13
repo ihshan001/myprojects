@@ -5,7 +5,7 @@ import { packages } from './catalog.js'
 import { back, dismiss, go, path, query, state, updateUrl } from './state.js'
 import { icon } from './ui.js'
 import { isWidePath } from './site/routes.js'
-import { menuPage, notFound } from './layout.js'
+import { menuPage, notFound, waVisible, whatsappButton, whatsappSheet } from './layout.js'
 import { home, splash, updateCountdown } from './pages/home.js'
 import { catalogPage, savedPage, departuresPage, detailPage, searchPage, shareDialog } from './pages/packages.js'
 import { prepareBooking, bookingPage } from './pages/booking.js'
@@ -51,6 +51,7 @@ const knownRoutes = new Set([...pages.keys(), 'package', 'book'])
 
 const dialogs = {
   share: ['Share this package', shareDialog], lightbox: ['Gallery image', lightbox],
+  whatsapp: ['Chat on WhatsApp', whatsappSheet],
 }
 const app = document.getElementById('app')
 let page
@@ -89,6 +90,7 @@ function draw() {
     <main id="main" data-screen=${path()[0] || 'splash'} tabindex="-1">
       ${desk ? deskView() : keyed(location.pathname, html`<div class="screen">${page()}</div>`)}
     </main>
+    ${waVisible() && !name ? whatsappButton() : nothing}
     <div role="status" class="toast">${state.notice ? html`<div>${icon('CircleCheck', 18)}${state.notice}</div>` : nothing}</div>
     ${modal ? html`<dialog class=${`modal modal-${name}`} aria-label=${modal[0]}
       @cancel=${e => { e.preventDefault(); dismiss() }} @click=${e => { if (e.target === e.currentTarget) dismiss() }}>
@@ -131,6 +133,19 @@ function route(event) {
   if (scroll) scroll.scrollTop = event?.type === 'popstate' ? history.state?.scroll || 0 : 0
   window.scrollTo({ top: event?.type === 'popstate' ? history.state?.scroll || 0 : 0, behavior: 'instant' })
   animate(app.querySelector('#main'), { fresh: true })
+  // The button steps over the booking dock when the dock is showing.
+  const fab = app.querySelector('.wa-fab')
+  if (fab) {
+    const sync = () => {
+      const dock = app.querySelector('.h-dock')
+      fab.classList.toggle('is-lifted', !!dock && dock.classList.contains('is-up'))
+    }
+    sync()
+    const dock = app.querySelector('.h-dock')
+    if (dock) {
+      new MutationObserver(sync).observe(dock, { attributes: true, attributeFilter: ['class'] })
+    }
+  }
   if (event) document.getElementById('main').focus({ preventScroll: true })
 }
 

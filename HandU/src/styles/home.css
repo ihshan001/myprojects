@@ -146,6 +146,7 @@
   position: relative; display: flex; flex-direction: column; justify-content: flex-end;
   min-height: calc(100cqh - calc(38 * var(--u)));
   isolation: isolate;
+  overflow: hidden;
   background: var(--night-0);
 }
 /* The photograph and its wash sit on positive z-indexes above the hero's own
@@ -153,9 +154,9 @@
    the hero keeping its own stacking context, and a browser that loses that (or
    any ancestor that changes it) would paint the picture behind the page. */
 .h-hero > img {
-  position: absolute; inset: 0; z-index: 0;
-  width: 100%; height: 100%;
-  object-fit: cover; object-position: 62% 38%;
+  position: absolute; left: 0; right: 0; bottom: 0; top: auto; z-index: 0;
+  width: 100%; height: 115%;
+  object-fit: cover; object-position: 40% 92%;
 }
 /* Warm wash from the left, fading so the Kaaba keeps its colour, plus a foot
    that lifts the card off the photograph. */
@@ -165,13 +166,17 @@
     linear-gradient(99deg, var(--hero-wash) 0%, var(--film-wash-95) 32%, var(--film-wash-80) 44%, var(--film-wash-54) 56%, var(--film-wash-20) 68%, transparent 80%),
     linear-gradient(0deg, var(--film-cream-91) 0%, var(--film-cream-40) 26%, var(--film-cream-0) 52%);
 }
+/* The copy is anchored to the foot of the photograph rather than pinned to the
+   top, so it sits just above the ticket and the two read as one block. Anchored
+   high it left a dead band of sky between the headline and the card. */
 .h-hero-copy {
   position: absolute; z-index: 2;
-  top: calc(18 * var(--u)); left: calc(19 * var(--u)); width: calc(152 * var(--u));
+  bottom: calc(214 * var(--u)); left: calc(19 * var(--u));
+  width: calc(196 * var(--u));
   color: var(--night-5);
 }
 .h-hero-copy h1 {
-  font-size: calc(23.5 * var(--u)); font-weight: 600; line-height: 1.13; letter-spacing: -.025em;
+  font-size: calc(27 * var(--u)); font-weight: 600; line-height: 1.08; letter-spacing: -.03em;
   color: var(--slate-9);
 }
 /* Each line of the opening statement rises out of its own slot, one after
@@ -192,10 +197,10 @@
   to { opacity: 1; transform: none; filter: none; }
 }
 .h-hero-copy > p {
-  margin-top: calc(5 * var(--u));
-  font-size: calc(9.4 * var(--u)); line-height: 1.62; color: var(--night-4);
+  margin-top: calc(7 * var(--u));
+  font-size: calc(9.8 * var(--u)); line-height: 1.6; color: var(--night-4); max-width: calc(168 * var(--u));
 }
-.h-social-proof { display: flex; align-items: center; gap: calc(6 * var(--u)); margin-top: calc(10 * var(--u)); }
+.h-social-proof { display: flex; align-items: center; gap: calc(7 * var(--u)); margin-top: calc(12 * var(--u)); }
 .h-faces { display: flex; }
 .h-faces i {
   display: block; width: calc(15 * var(--u)); height: calc(15 * var(--u));

@@ -342,6 +342,11 @@
   --line-motif: var(--sand-6);
   --line-pale: var(--sand-1);
   --line-strong: var(--sand-5);
+  /* The edge a card or panel draws on paper. Deliberately darker than
+     --line-soft: a hairline that is only just visible reads as a smudge on a
+     phone screen, and a card needs a definite edge to hold its shape. */
+  --line-card: var(--sand-4);
+  --line-card-focus: var(--sand-5);
 
   /* Photographs */
   --photo-placeholder: var(--brand-photo);

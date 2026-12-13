@@ -36,7 +36,7 @@ export function packageCard(pkg, slot = nextSlot(pkg), upcoming = false) {
   return html`<article class="package-card surface surface-1">
     <a class="card-image" href=${href} tabindex="-1" aria-hidden="true">
       ${photo(pkg.cover, '', true)}
-      <span class="card-nights">${pkg.days} nights</span>
+      <span class="card-nights">${pkg.days} days</span>
     </a>
     ${favorite(pkg)}
     <div class="card-body">

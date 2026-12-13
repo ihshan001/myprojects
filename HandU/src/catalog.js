@@ -5,7 +5,10 @@ export const company = {
   whatsapp: '94771234567',
   email: 'info@nuralharam.com',
   office: 'Colombo, Sri Lanka',
+  address: '128 Galle Road, Colombo 03',
   makkahOffice: 'Jeddah, Saudi Arabia',
+  hours: 'Sat–Thu · 9am – 6pm',
+  replyTime: 'Usually replies within minutes',
   licence: 'SLTDA TA 2841',
   since: 2011,
   // Departure cities our Sri Lankan pilgrims fly from.

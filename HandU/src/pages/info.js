@@ -83,18 +83,38 @@ export function lightbox() {
 }
 
 export function contactPage() {
-  const link = (glyph, label, text, href) => html`<a class="contact-row" href=${href}
+  const link = (glyph, label, text, href) => html`<a class="contact-row surface surface-1" href=${href}
     target=${href.startsWith('https:') ? '_blank' : nothing} rel="noreferrer">
-    ${tile(glyph, 3, 26)}<div><b>${label}</b><span>${text}</span></div>
+    ${tile(glyph, 3, 24)}
+    <div class="contact-text"><b>${label}</b><span>${text}</span></div>
+    <span class="contact-go">${icon('ChevronRight', 17)}</span>
   </a>`
   return html`${screenHeader('Contact Us')}
     <div class="screen-scroll inset-screen contact-panel">
-      ${link('WhatsApp', 'WhatsApp', company.phone, chatUrl())}
-      ${link('Phone', 'Phone', company.phone, phoneUrl)}
-      ${link('Mail', 'Email', company.email, `mailto:${company.email}`)}
-      <div class="contact-row">${tile('MapPin', 3, 26)}<div><b>Office Address</b><span>${company.office}</span></div></div>
-      ${button('Chat on WhatsApp', { href: chatUrl(), newTab: true, block: true, extra: 'mt-5' })}
-      ${button('Send a Message', { variant: 3, href: '/message', block: true, extra: 'mt-3' })}
+      <p class="contact-lead">Speak to a real person about your journey. We answer
+        messages in English, Sinhala and Tamil.</p>
+
+      <a class="contact-cta-main" href=${chatUrl()} target="_blank" rel="noreferrer">
+        ${icon('WhatsApp', 26)}
+        <div><b>Chat on WhatsApp</b><span>${company.replyTime}</span></div>
+        ${icon('ArrowRight', 18)}
+      </a>
+      <p class="contact-cta-note">${icon('Clock', 12)} ${company.hours}</p>
+
+      <h2 class="contact-head">Other ways to reach us</h2>
+      <div class="contact-list">
+        ${link('Phone', 'Call the office', company.phone, phoneUrl)}
+        ${link('Mail', 'Email us', company.email, `mailto:${company.email}`)}
+        ${link('MapPin', 'Visit us', `${company.address}, Sri Lanka`, 'https://maps.google.com/?q=Galle+Road+Colombo+03+Sri+Lanka')}
+      </div>
+
+      <div class="contact-hours">
+        ${icon('Clock', 15)}
+        <div><b>Office hours</b><span>${company.hours} · Closed Fridays</span></div>
+      </div>
+
+      ${button('Send a Message', { variant: 3, href: '/message', block: true, extra: 'mt-5' })}
+      <p class="contact-foot">${company.licence} · Licensed since ${company.since}</p>
     </div>`
 }
 export function enquiryPage(kind) {
