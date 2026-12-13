@@ -15,10 +15,14 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
   </div>
 
   <?php if ($active === 'pages'): ?>
+  <p class="a-note" style="margin-bottom:14px">
+    These are the headings and search-engine text for each page. The home screen's
+    hero wording lives in <a href="<?= e(url('admin/settings')) ?>">Settings → Home</a>.
+  </p>
   <?php foreach ($pages as $page): ?>
-  <details class="a-card" style="margin:0 0 12px" <?= $page['slug'] === 'home' ? 'open' : '' ?>>
-    <summary style="cursor:pointer;font-weight:650"><?= e($page['title']) ?>
-      <code style="font-size:11px;color:#6b7280">/<?= e($page['slug']) ?></code></summary>
+  <details class="a-row" <?= $page['slug'] === 'home' ? 'open' : '' ?>>
+    <summary><span><?= e($page['title']) ?></span>
+      <code>/<?= e($page['slug']) ?></code></summary>
     <form method="post" style="margin-top:14px">
       <?= csrf_field() ?>
       <input type="hidden" name="section" value="pages">

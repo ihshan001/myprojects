@@ -1,6 +1,9 @@
 <?php /** @var array $grouped */ ?>
 <form method="post">
   <?= csrf_field() ?>
+  <?php /* Groups sit side by side on a wide screen: 62 settings one card per
+           row would be a long scroll for no reason. */ ?>
+  <div class="a-grid2 a-settings">
   <?php foreach ($grouped as $group => $items): ?>
   <div class="a-card">
     <h2><?= e(ucfirst($group)) ?></h2>
@@ -19,5 +22,6 @@
     <?php endforeach ?>
   </div>
   <?php endforeach ?>
+  </div>
   <div class="a-actions"><button class="a-btn" type="submit">Save all settings</button></div>
 </form>

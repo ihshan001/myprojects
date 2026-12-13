@@ -34,7 +34,10 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   /* Admin chrome. Layout only — colours come from the theme tokens, so a
      rebrand restyles this screen too. */
   body.admin { display: block; overflow: auto; background: var(--surface-2, #f7f4ee); min-height: 100vh; }
-  .a-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+  /* The sidebar is position: sticky, which takes it out of normal flow and lets
+     the shell shrink to its content. The width and height are stated explicitly
+     so the content column always takes the rest of the screen. */
+  .a-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); width: 100%; min-height: 100vh; align-items: start; }
   .a-side { background: var(--surface-dark, #0f2620); color: #fff; padding: 20px 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
   .a-brand { display: flex; align-items: center; gap: 10px; padding: 0 20px 18px; font-weight: 650; font-size: 15px; }
   .a-brand img { width: 30px; height: 30px; }
@@ -43,7 +46,7 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   .a-nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
   .a-nav a[aria-current="page"] { background: rgba(255,255,255,.1); color: #fff; border-left-color: var(--accent, #bc841a); }
   .a-nav .ui-icon { opacity: .8; }
-  .a-main { padding: 28px clamp(16px, 3vw, 40px) 60px; max-width: 1180px; }
+  .a-main { padding: 28px clamp(16px, 3vw, 40px) 60px; width: 100%; max-width: 1180px; min-width: 0; }
   .a-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 22px; }
   .a-head h1 { font-size: 24px; font-weight: 650; margin: 0; }
   .a-flash { padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 14px;
@@ -70,6 +73,20 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   .a-textarea { min-height: 90px; resize: vertical; }
   .a-field { margin-bottom: 14px; }
   .a-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  /* Settings: groups tile across the width, each card as tall as its contents. */
+  .a-settings { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+  .a-settings .a-card { margin-bottom: 0; }
+  /* Collapsible content rows: a rule and a line of text, not a box in a box. */
+  .a-row { border-top: 1px solid rgba(0,0,0,.08); }
+  .a-row:first-of-type { border-top: 0; }
+  .a-row > summary { display: flex; align-items: baseline; gap: 10px; padding: 14px 2px;
+                     cursor: pointer; font-weight: 650; list-style: none; }
+  .a-row > summary::-webkit-details-marker { display: none; }
+  .a-row > summary::after { content: '+'; margin-left: auto; font-weight: 400; color: #6b7280; }
+  .a-row[open] > summary::after { content: '–'; }
+  .a-row > summary code { font-size: 12px; color: #6b7280; font-weight: 400; }
+  .a-row > form { padding: 0 2px 18px; }
+  @media (max-width: 700px) { .a-settings { grid-template-columns: 1fr; } }
   .a-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
   .a-btn { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 13.5px; font-weight: 600;
            padding: 9px 15px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; text-decoration: none;
@@ -84,10 +101,11 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   .a-pill.booked { background: #d1fae5; color: #065f46; }
   .a-pill.contacted { background: #dbeafe; color: #1e40af; }
   .a-pill.lost, .a-pill.expired { background: #f3f4f6; color: #6b7280; }
-  .a-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .a-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
   .a-media { border: 1px solid rgba(0,0,0,.08); border-radius: 12px; overflow: hidden; background: #fff; }
   .a-media img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; background: #eee; }
   .a-media div { padding: 8px 10px; font-size: 12px; }
+  .a-media .a-input { width: 100%; font-size: 12px; padding: 5px 7px; min-height: 0; }
   .a-media code { font-size: 11px; color: #6b7280; word-break: break-all; }
   .a-note { font-size: 12.5px; color: #6b7280; margin: 6px 0 0; }
   .a-inline { display: inline; }

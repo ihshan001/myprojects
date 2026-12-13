@@ -65,6 +65,7 @@ check('enquiries inbox renders', str_contains($inbox, 'Export CSV'));
 foreach (['pages', 'faqs', 'benefits', 'reviews', 'policies'] as $section) {
     ob_start(); $admin->handle('admin/content/' . $section); $html = ob_get_clean();
     check('content/' . $section . ' renders', str_contains($html, 'a-card'), strlen($html) . ' bytes');
+    check('  no PHP notices', !str_contains($html, 'Warning:'));
 }
 
 ob_start(); $admin->handle('admin/settings'); $settings = ob_get_clean();
@@ -81,6 +82,10 @@ check('  every photo is a row', $mediaRows >= 16, $mediaRows . ' rows');
 
 ob_start(); $admin->handle('admin/users'); $users = ob_get_clean();
 check('users screen renders', str_contains($users, 'Add an account'));
+// The signed-in account must be identified, which needs $user to survive from
+// the controller through View::admin() into the template.
+check('  signed-in account is marked', str_contains($users, '>you<'));
+check('  no undefined-variable warnings', !str_contains($users, 'Warning:'));
 
 ob_start(); $admin->handle('admin/audit'); $audit = ob_get_clean();
 check('audit screen renders', str_contains($audit, 'Recent activity'));

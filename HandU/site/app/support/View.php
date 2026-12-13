@@ -41,7 +41,10 @@ final class View
     public static function admin(string $template, array $data = []): void
     {
         session_start_safe();
-        $data['user'] = $_SESSION['user'] ?? null;
+        // The controller resolves the signed-in user and passes it in. Trusting
+        // a session copy here overwrote it with null whenever that key was not
+        // set, which silently broke every "is this me?" comparison in the views.
+        $data['user'] = $data['user'] ?? (\App\Data\Users::current() ?? []);
         $data['flash'] = flash();
         $data['content'] = self::render('admin/' . $template, $data);
         echo self::render('layout/admin', $data);
