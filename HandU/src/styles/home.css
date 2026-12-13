@@ -1,3 +1,45 @@
+/* The entry screen: one viewport of photograph, the mark at the top, the
+   promise above the button and the button itself clear of the safe area. */
+[data-screen="splash"] .screen { animation: none; }
+.splash { position: relative; isolation: isolate; height: 100%; text-align: center; color: white; background: #031525; }
+.splash-image, .splash::before { position: absolute; inset: 0; width: 100%; height: 100%; }
+.splash-image { z-index: -2; object-fit: cover; object-position: 50% 44%; }
+.splash::before {
+  content: ''; z-index: -1;
+  background: linear-gradient(to bottom, transparent 46%, #01091220 52%, #01060c9c 63%, #02060aca 86%, #020609aa);
+}
+.splash .brand-night {
+  position: absolute; top: max(calc(var(--safe-top) + 8px), 5.8cqh); left: 50%; transform: translateX(-50%);
+  --mark: min(28cqw, 11.6cqh); font-size: min(7.35cqw, 3.65cqh); text-shadow: 0 2px 7px #0006;
+}
+.brand-night img { filter: brightness(1.12); }
+.brand-night span { font-weight: 550; letter-spacing: .034em; }
+.brand-night small { font-weight: 600; }
+.splash-copy { position: absolute; top: 57.25%; left: 0; width: 100%; text-shadow: 0 2px 9px #000c; }
+.splash h1 { font-size: min(8.75cqw, 4.48cqh); font-weight: 600; letter-spacing: -.015em; line-height: 1.16; }
+.splash h1 span { display: block; color: #f6ce73; margin-top: .065em; }
+.splash-copy p { margin-top: 1.7cqh; font-size: min(4.56cqw, 2.25cqh); font-weight: 500; color: white; line-height: 1.57; }
+.splash-open { position: absolute; inset-inline: 6cqw; bottom: max(8.4cqh, calc(var(--safe-bottom) + 19px)); }
+.splash-open .btn {
+  position: relative; --button-radius: min(3.65cqw, 1.8cqh); --button-height: min(7.55cqh, 72px);
+  --button-font: min(5.3cqw, 2.75cqh); border: 1px solid #e0b455;
+  box-shadow: inset 0 1px 0 #ffe8aa96, 0 4px 20px #cda0331a;
+}
+.splash-open svg { position: absolute; right: 11%; width: 1.17em; height: 1.17em; }
+.splash .ornament {
+  color: var(--color-honey); position: absolute; width: min(25cqw, 12cqh);
+  bottom: 2.85cqh; left: 50%; transform: translateX(-50%); opacity: .65;
+}
+@media (min-width: 600px), (orientation: landscape) {
+  .splash::after { content: ''; position: absolute; inset: 0; border: 1px solid #d6ae58; border-radius: var(--frame-radius); pointer-events: none; }
+}
+@container (max-height: 540px) {
+  .splash-open .btn { min-height: 38px; font-size: 15px; padding-block: 5px; }
+  .splash-open { bottom: 5cqh; }
+  .splash .ornament { display: none; }
+  .splash-copy p { font-size: min(3.9cqw, 2.85cqh); line-height: 1.35; }
+}
+
 /* The phone home page, drawn to the supplied reference.
 
    Every measurement below is in reference units: the design was drawn on a
