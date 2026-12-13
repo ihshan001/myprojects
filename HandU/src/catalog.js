@@ -122,9 +122,28 @@ export function departures(pkg, now = Date.now()) {
 export function nextSlot(pkg, month = '') {
   return departures(pkg).find(slot => slot.seats && slot.date.startsWith(month))
 }
+/* Every journey on this site leaves as a group: one coach from the airport, one
+   hotel block, one guide with the whole party. That is how pilgrimage is
+   affordable and how it is normally done — shared transport and shared rooms
+   are what bring the price down, and a guide with a set group is what makes the
+   rites manageable for someone visiting for the first time.
+
+   So a departure is not just a date with seats left. It carries the size of the
+   party it travels with, because that is the number a pilgrim actually weighs:
+   a small group is more personal, a large one is cheaper. */
+const groupSizes = { 'classic-umrah': [42, 38, 45], 'family-umrah': [30, 26, 34],
+  'madinah-first': [36, 40, 32], 'signature-umrah': [18, 16, 20], 'essential-hajj': [50, 46, 54],
+  'family-hajj': [28, 30, 26], 'premium-hajj': [22, 18, 24] }
+
 export function groupTrips() {
   return packages.flatMap(pkg => departures(pkg).filter(slot => slot.seats).slice(0, 3)
-    .map(slot => ({ pkg, ...slot }))).sort((a, b) => a.date.localeCompare(b.date))
+    .map((slot, i) => ({
+      pkg, ...slot,
+      // The size of the party this departure travels with.
+      group: (groupSizes[pkg.id] || [40, 36, 44])[i % 3],
+      // A group that leaves together returns together, so the trip has a span.
+      returns: addDays(slot.date, pkg.days - 1),
+    }))).sort((a, b) => a.date.localeCompare(b.date))
 }
 export const partySize = party => party.adults + party.children + party.infants
 export function quote(pkg, party, tier) {

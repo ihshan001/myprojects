@@ -110,11 +110,66 @@
 .search-options h2 { padding-top: 16px; border-top: 1px solid var(--line-soft); }
 .filter-actions { display: flex; align-items: center; gap: 24px; }
 .filter-actions .btn-6 { flex: 1; text-decoration: underline; text-underline-offset: 3px; color: var(--accent-text); font-size: 14px; }
+/* The group page: one lead departure worth taking, the reason groups are how
+   people travel, then the full list with its group size. */
+.group-lead {
+  display: grid; gap: 0; padding: 16px 16px 15px;
+  margin-bottom: 6px; border-radius: var(--radius-panel);
+  background: linear-gradient(160deg, var(--accent-0), var(--surface-cream) 62%);
+}
+.group-lead-tag {
+  justify-self: start; display: inline-flex; align-items: center; gap: 5px;
+  margin-bottom: 8px; padding: 4px 9px; border-radius: var(--radius-pill);
+  background: var(--accent-line-soft); color: var(--accent-text);
+  font-size: clamp(9px, 2.5cqw, 10.5px); font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase;
+}
+.group-lead-tag svg { width: 13px; height: 13px; }
+.group-lead h2 { font-size: clamp(19px, 5.2cqw, 24px); font-weight: 650; letter-spacing: -.02em; }
+.group-lead-when { margin-top: 3px; font-size: clamp(11.5px, 3.15cqw, 13px); color: var(--slate-7); }
+/* The two numbers a pilgrim weighs: how many travel with them, and how many
+   places are still open. */
+.group-lead-facts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--line-card);
+}
+.group-lead-facts div { display: grid; gap: 1px; }
+.group-lead-facts b { font-size: clamp(17px, 4.7cqw, 21px); font-weight: 700; color: var(--ink); letter-spacing: -.02em; line-height: 1.1; }
+.group-lead-facts small { font-size: clamp(9.5px, 2.6cqw, 11px); color: var(--slate-6); }
+.group-lead-cta { margin-top: 14px; }
+
+.group-head {
+  margin: clamp(18px, 2.7cqh, 24px) 2px 9px;
+  font-size: clamp(10px, 2.7cqw, 11px); font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--slate-6);
+}
+.group-why { display: grid; gap: 8px; }
+.group-why li {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 11px 13px; border-radius: var(--radius-panel);
+  background: var(--surface-cream); border: 1px solid var(--accent-line-soft);
+}
+.group-why-icon {
+  flex: none; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: var(--radius-pill);
+  background: var(--on-dark); color: var(--accent-text);
+  box-shadow: var(--shadow-hairline);
+}
+.group-why-icon svg { width: 17px; height: 17px; }
+.group-why b { display: block; font-size: clamp(12px, 3.25cqw, 13.5px); font-weight: 650; color: var(--ink); }
+.group-why small { display: block; margin-top: 2px; font-size: clamp(10.5px, 2.85cqw, 12px); line-height: 1.45; color: var(--slate-7); }
+
 .departure-row { display: grid; grid-template-columns: 22% minmax(0, 1fr) auto; align-items: center; gap: 12px; overflow: hidden; padding-right: 12px; margin-bottom: 12px; }
 .departure-row .cover { height: 96px; }
-.departure-row h2 { font-size: clamp(15px, 4.25cqw, 20px); }
-.departure-row p { font-size: clamp(11px, 3.1cqw, 14px); margin-block: 4px; }
-.departure-row .from-price { font-size: 12px; }
+.departure-row h3 { font-size: clamp(14px, 3.95cqw, 18px); font-weight: 650; letter-spacing: -.015em; }
+.departure-text { display: grid; gap: 2px; min-width: 0; }
+.departure-when { font-size: clamp(10.5px, 2.85cqw, 12px); color: var(--slate-7); }
+.departure-group {
+  display: flex; align-items: center; gap: 4px;
+  font-size: clamp(10px, 2.7cqw, 11.5px); font-weight: 600; color: var(--accent-text);
+}
+.departure-group svg { width: 12px; height: 12px; }
+.departure-row .from-price { font-size: 12px; margin-top: 2px; }
 .departure-row .btn { --button-padding: 11px; --button-height: 36px; }
 
 /* 04 · Photo, package sheet and a persistent booking action. */
@@ -150,6 +205,18 @@
   letter-spacing: -.02em; text-transform: none; white-space: nowrap;
 }
 .detail-price small { font-size: clamp(9px, 2.5cqw, 11px); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+/* Stated on the package itself, not buried in a booking step: this journey
+   travels with a group, and here is what that means for you. */
+.group-note {
+  display: flex; gap: 11px; align-items: flex-start;
+  margin-top: 12px; padding: 12px 13px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-cream); border: 1px dashed var(--line-card);
+}
+.group-note > svg { flex: none; margin-top: 1px; color: var(--accent-text); }
+.group-note b { display: block; font-size: clamp(11.5px, 3.1cqw, 13px); font-weight: 650; color: var(--ink); }
+.group-note span { display: block; margin-top: 2px; font-size: clamp(10.5px, 2.85cqw, 12px); line-height: 1.45; color: var(--slate-7); }
+
 .detail-panel .included-icons { margin-block: clamp(16px, 2.4cqh, 24px); }
 .detail-panel .included-icons svg { height: 24px; width: 24px; stroke-width: 2; }
 /* The three facts a pilgrim checks before booking: when it leaves, where it

@@ -86,13 +86,25 @@
 /* A branded utility bar: burger at the left, the mark centred on the stage,
    then saved packages and a standing booking action at the right. A gold
    hairline closes it, so the bar reads as chrome rather than content. */
+/* The bar floats over the page rather than sitting in the flow, so it can leave
+   when the reader is going down the page and come back the moment they scroll
+   up — reading is downward, looking for a way around is upward. */
 .h-top {
-  position: relative; z-index: 3;
+  position: fixed; z-index: 30;
+  top: 0; left: 0; right: 0;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  height: calc(38 * var(--u)); padding-inline: calc(16 * var(--u)) calc(13 * var(--u));
-  background: var(--surface);
+  height: calc(var(--safe-top) + calc(38 * var(--u)));
+  padding: var(--safe-top) calc(13 * var(--u)) 0 calc(16 * var(--u));
+  background: var(--h-top-bg);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--sand-5);
+  transition: transform var(--h-top-duration) var(--ease-out), box-shadow var(--h-top-duration) var(--ease-out);
+  will-change: transform;
 }
+/* Hidden means out of the way, upward — never faded out, which would leave a
+   ghost band across the top of the photograph. */
+.h-top.is-hidden { transform: translateY(-100%); }
+.h-top.is-stuck { box-shadow: var(--shadow-dock-up); }
 .h-top::after {
   content: ''; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%);
   width: calc(52 * var(--u)); height: 1px;
@@ -144,7 +156,7 @@
    so a visitor lands on the whole arrival story without scrolling. */
 .h-hero {
   position: relative; display: flex; flex-direction: column; justify-content: flex-end;
-  min-height: calc(100cqh - calc(38 * var(--u)));
+  min-height: 100cqh;
   isolation: isolate;
   overflow: hidden;
   background: var(--night-0);
@@ -163,6 +175,9 @@
 .h-hero-veil {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background:
+    /* A short scrim under the floating bar, so the controls read against the sky
+       and the top of the photograph is grounded rather than washed out. */
+    linear-gradient(180deg, var(--film-cream-64) 0%, var(--film-cream-0) 13%),
     linear-gradient(99deg, var(--hero-wash) 0%, var(--film-wash-95) 32%, var(--film-wash-80) 44%, var(--film-wash-54) 56%, var(--film-wash-20) 68%, transparent 80%),
     linear-gradient(0deg, var(--film-cream-91) 0%, var(--film-cream-40) 26%, var(--film-cream-0) 52%);
 }
@@ -171,12 +186,12 @@
    high it left a dead band of sky between the headline and the card. */
 .h-hero-copy {
   position: absolute; z-index: 2;
-  bottom: calc(214 * var(--u)); left: calc(19 * var(--u));
-  width: calc(196 * var(--u));
+  bottom: calc(262 * var(--u)); left: calc(19 * var(--u));
+  width: calc(196 * var(--u)); max-width: 74%;
   color: var(--night-5);
 }
 .h-hero-copy h1 {
-  font-size: calc(27 * var(--u)); font-weight: 600; line-height: 1.08; letter-spacing: -.03em;
+  font-size: calc(30 * var(--u)); font-weight: 600; line-height: 1.06; letter-spacing: -.032em;
   color: var(--slate-9);
 }
 /* Each line of the opening statement rises out of its own slot, one after
@@ -333,6 +348,28 @@
   border-radius: 50%; color: var(--accent-text); background: linear-gradient(170deg, var(--accent-0), var(--surface-sand));
 }
 .h-quick-icon svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); stroke-width: 2; }
+
+/* Groups are how these journeys actually travel — one coach, one hotel block,
+   one guide — so the reason is said once, plainly, before the packages. */
+.h-group {
+  display: flex; align-items: center; gap: calc(10 * var(--u));
+  margin: calc(20 * var(--u)) var(--h-pad) 0;
+  padding: calc(12 * var(--u)) calc(13 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: var(--accent-0); border: 1px solid var(--accent-line-soft);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.h-group:active { transform: scale(var(--press-scale)); }
+.h-group-icon {
+  display: grid; place-items: center; flex: none;
+  width: calc(34 * var(--u)); height: calc(34 * var(--u)); border-radius: 50%;
+  background: var(--on-dark); color: var(--accent-text);
+  box-shadow: var(--shadow-hairline);
+}
+.h-group-icon svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+.h-group b { display: block; font-size: calc(10 * var(--u)); font-weight: 650; color: var(--slate-9); letter-spacing: -.01em; }
+.h-group small { display: block; margin-top: calc(2 * var(--u)); font-size: calc(7.4 * var(--u)); line-height: 1.45; color: var(--slate-6); }
+.h-group > svg { flex: none; margin-left: auto; width: calc(15 * var(--u)); height: calc(15 * var(--u)); color: var(--accent-text); }
 
 /* ------------------------------------------------------------- credentials */
 /* Four promises, set as a quiet plate: licence, office, tenure, partners. */
@@ -714,4 +751,14 @@
 @media (prefers-reduced-motion: reduce) {
   .h-hero > img, .h-review-card .h-stars, .h-dock.is-up .h-dock-cta { animation: none !important; }
   .h-section::before { opacity: .85; }
+  /* The bar still gets out of the way when reading downward, it just does not
+     slide — the movement is the thing the preference is about. Tailwind's base
+     reset sets every transition to none, so each property is restored explicitly
+     here; a plain `transition: none` loses to it. */
+  .h-top {
+    transition-property: opacity, transform !important;
+    transition-duration: var(--h-top-duration-reduced) !important;
+    transition-timing-function: linear !important;
+    transition-delay: var(--h-top-delay-reduced) !important;
+  }
 }

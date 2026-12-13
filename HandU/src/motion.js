@@ -272,6 +272,35 @@ function motionKit(root, scroll) {
   return () => jobs.forEach(job => job())
 }
 
+/* The top bar leaves when the reader is going down the page and returns the
+   moment they scroll up: reading is downward, looking for a way around is
+   upward. It never hides in the first few pixels, so a small overscroll at the
+   top cannot make it flicker, and a short downward nudge is ignored so a thumb
+   resting on the screen cannot hide it by accident.
+
+   Reduced motion keeps the same behaviour — the bar still needs to get out of
+   the way — but the CSS gives it no transition, so it moves instantly. */
+function watchTopBar(root, scroll) {
+  const bar = root.querySelector('.h-top')
+  if (!bar) return () => {}
+  let last = scroll.scrollTop
+  let acc = 0
+  const update = () => {
+    const top = scroll.scrollTop
+    const delta = top - last
+    last = top
+    // Near the top the bar is always there; it is how you leave the page.
+    if (top < 40) { bar.classList.remove('is-hidden', 'is-stuck'); acc = 0; return }
+    bar.classList.toggle('is-stuck', true)
+    // Accumulate small movements so a resting thumb does not toggle the bar.
+    acc = delta > 0 ? Math.max(acc, 0) + delta : Math.min(acc, 0) + delta
+    if (acc > 12) { bar.classList.add('is-hidden'); acc = 0 }
+    else if (acc < -12) { bar.classList.remove('is-hidden'); acc = 0 }
+  }
+  update()
+  return update
+}
+
 // The bottom booking dock appears once the hero has scrolled away and retreats
 // when you come back to the top, so it never covers the first impression.
 function watchDock(root, scroll) {
@@ -330,11 +359,12 @@ export function animate(root, { fresh = false } = {}) {
   if (!desk) watchNav(root, scroll)
   const reveal = armReveal(root, scroll, desk)
   const dock = desk ? null : watchDock(root, scroll)
+  const topBar = desk ? null : watchTopBar(root, scroll)
   const kit = motionKit(root, scroll)
   onScroll = () => {
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => {
-      if (!desk) dock?.()
+      if (!desk) { dock?.(); topBar?.() }
       reveal(); kit()
     })
   }

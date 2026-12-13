@@ -154,17 +154,57 @@ export function savedPage() {
       ${items.length ? packageList(items) : empty('Heart', 'No saved packages yet', 'Tap the heart on a package to save it for later.', button('View Packages', { href: '/packages' }))}
     </div>`
 }
+/* Group departures, framed as what they are: a shared coach, a shared hotel
+   block and one guide for the party. The page leads with why travelling this way
+   is the sensible choice, then lists the departures with the two numbers a
+   pilgrim actually weighs — how big the group is, and how many places are left. */
+const groupBenefits = [
+  ['BusFront', 'One coach, airport to hotel', 'No haggling for taxis in Jeddah. The whole party moves together.'],
+  ['Users', 'A guide for the whole party', 'Your guide stays with the group through every rite, in your language.'],
+  ['Wallet', 'Shared cost, lower price', 'Shared transport and rooms are what keep the package affordable.'],
+]
+
 export function departuresPage() {
   const type = query().get('type') || 'All'
   const trips = groupTrips().filter(trip => type === 'All' || trip.pkg.type === type)
-  return html`${screenHeader('Group Departures')}
+  const soonest = trips[0]
+  return html`${screenHeader('Group Departures', 'Travel with a group, the way most pilgrims do.')}
     <div class="catalog-tools">${segments('Group type', ['All', 'Umrah', 'Hajj'], type, value => go(value === 'All' ? '/departures' : `/departures?type=${value}`, true))}</div>
     <div class="screen-scroll inset-screen departures">
-      ${trips.map(({ pkg, date }) => html`<article class="departure-row surface surface-1">
-        ${photo(pkg.cover, '', true)}
-        <div><h2>${pkg.name}</h2><p>${shortDate(date)} · ${pkg.days} Days</p>${fromPrice(pkg.price)}</div>
-        ${button('View', { size: 'sm', href: detailUrl(pkg, date) })}
-      </article>`)}
+      ${soonest ? html`<section class="group-lead surface surface-1" data-reveal>
+        <span class="group-lead-tag">${icon('Users', 13)} Next group</span>
+        <h2>${soonest.pkg.name}</h2>
+        <p class="group-lead-when">${shortDate(soonest.date)} – ${shortDate(soonest.returns)} · ${soonest.pkg.days} days</p>
+        <div class="group-lead-facts">
+          <div><b>${soonest.group}</b><small>travellers</small></div>
+          <div><b>${soonest.seats}</b><small>places left</small></div>
+          <div><b>${soonest.pkg.stars}★</b><small>hotels</small></div>
+        </div>
+        ${button('Join this group', { href: detailUrl(soonest.pkg, soonest.date), block: true, extra: 'group-lead-cta' })}
+      </section>` : nothing}
+
+      <h2 class="group-head">Why groups</h2>
+      <ul class="group-why">
+        ${groupBenefits.map(([glyph, title, detail]) => html`<li data-reveal>
+          <span class="group-why-icon">${icon(glyph, 17)}</span>
+          <div><b>${title}</b><small>${detail}</small></div>
+        </li>`)}
+      </ul>
+
+      <h2 class="group-head">All departures</h2>
+      <div class="departures">
+        ${trips.map(({ pkg, date, returns, seats, group }) => html`<article class="departure-row surface surface-1">
+          ${photo(pkg.cover, '', true)}
+          <div class="departure-text">
+            <h3>${pkg.name}</h3>
+            <p class="departure-when">${shortDate(date)} – ${shortDate(returns)}</p>
+            <p class="departure-group">${icon('Users', 12)}${group} travelling · ${seats} places left</p>
+            ${fromPrice(pkg.price)}
+          </div>
+          ${button('View', { size: 'sm', href: detailUrl(pkg, date) })}
+        </article>`)}
+      </div>
+      ${button('Ask about a private group', { variant: 3, href: '/customize', block: true, extra: 'mt-5' })}
     </div>`
 }
 
@@ -195,9 +235,30 @@ function tabContent(pkg) {
       <div><h2>Included</h2>${list(['Return flights from the agreed airport', `${pkg.stars}-star hotel accommodation`, 'Visa and permit assistance', 'Local group transfers', 'Guided visits and trip support'])}</div>
       <div><h2>Not included</h2><p>Personal spending, travel insurance, extra baggage, government fees and meals not listed on your final quote.</p></div></div>`
     default: return html`<h2 class="sr-only">About this journey</h2><p>${pkg.description}</p>
+      <p>This departure travels as a group of about ${groupFor(pkg, departures(pkg).find(s => s.date === query().get('date')) || nextSlot(pkg))}, with one guide throughout.</p>
       ${pkg.type === 'Hajj' ? html`<p>Dates are provisional, subject to official announcements and permit approval.</p>` : nothing}`
   }
 }
+/* These journeys travel as groups: one coach, one hotel block, one guide. The
+   size of the party is stated plainly on the package, because it is the number a
+   pilgrim weighs — a smaller group is more personal, a larger one is cheaper —
+   and because nobody should discover it after paying. */
+function groupFor(pkg, slot) {
+  const sizes = { 'classic-umrah': 42, 'family-umrah': 30, 'madinah-first': 36,
+    'signature-umrah': 18, 'essential-hajj': 50, 'family-hajj': 28, 'premium-hajj': 22 }
+  return sizes[pkg.id] || 40
+}
+function groupNote(pkg, slot) {
+  if (!slot) return nothing
+  return html`<div class="group-note">
+    ${icon('Users', 17)}
+    <div>
+      <b>Travelling as a group of about ${groupFor(pkg, slot)}</b>
+      <span>One coach from the airport, shared hotel rooms and a guide who stays with the party. Travelling together is what keeps the price down and the rites simple.</span>
+    </div>
+  </div>`
+}
+
 export function detailPage(pkg) {
   const slot = departures(pkg).find(s => s.date === query().get('date') && s.seats) || nextSlot(pkg)
   const book = slot ? `/book/${pkg.id}/dates?date=${slot.date}` : '/customize'
@@ -220,8 +281,9 @@ export function detailPage(pkg) {
       <div class="trip-rows surface surface-1">
         ${rows([[label('CalendarDays', 'Departure'), slot ? shortDate(slot.date) : 'On request'],
           [label('MapPin', 'Destination'), routeFor(pkg)],
-          [label('Users', 'Group'), slot ? `${slot.seats} seats left` : 'On request']])}
+          [label('Users', 'Group'), slot ? `${groupFor(pkg, slot)} travelling · ${slot.seats} left` : 'On request']])}
       </div>
+      ${groupNote(pkg, slot)}
       ${segments('Package details', ['Overview', 'Itinerary', 'Hotels', 'Inclusions'], state.packageTab, tab => { state.packageTab = tab; refresh() }, 2)}
       <div class="tab-content">${tabContent(pkg)}</div>
     </article>

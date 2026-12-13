@@ -66,9 +66,8 @@ export const waVisible = () => !['', 'menu', 'design'].includes(path()[0])
 
 export function whatsappButton() {
   return html`<button type="button" class="wa-fab" @click=${() => showDialog('whatsapp')}
-    aria-label="Chat with us on WhatsApp">
-    ${icon('WhatsApp', 25)}
-    <span class="wa-fab-label">WhatsApp</span>
+    aria-label="Chat with us on WhatsApp" title="Chat on WhatsApp">
+    ${icon('WhatsApp', 27)}
   </button>`
 }
 
