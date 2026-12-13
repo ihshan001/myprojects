@@ -221,9 +221,9 @@ export function home() {
     <section class="h-hero">
       <img src=${imagePath('makkah-hero')} alt="The Kaaba and the minarets of Masjid al-Haram at sunset" fetchpriority="high" />
       <div class="h-hero-veil" aria-hidden="true"></div>
-      <div class="h-hero-copy">
-        <h1>A Journey<br />Closer to Allah</h1>
-        <p>Trusted Umrah &amp; Hajj packages<br />for a peaceful and meaningful<br />experience.</p>
+      <div class="h-hero-copy" data-hero-copy>
+        <h1><span class="h-line">A Journey</span><span class="h-line">Closer to Allah</span></h1>
+        <p><span class="h-line">Trusted Umrah &amp; Hajj packages</span><span class="h-line">for a peaceful and meaningful</span><span class="h-line">experience.</span></p>
         <div class="h-social-proof">
           <span class="h-faces" aria-hidden="true"><i></i><i></i><i></i></span>
           <p><b data-count="10000" data-count-format="plain">10,000</b><span>pilgrims from Sri Lanka since ${company.since}</span></p>

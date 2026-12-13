@@ -41,7 +41,8 @@ const readTokens = () => {
     heroMs: Number.parseFloat(read('--motion-hero-ms')) || 1400,
     splashMs: Number.parseFloat(read('--motion-splash-ms')) || 11000,
     stagger: Number.parseFloat(read('--motion-stagger-ms')) || 55,
-    revealStagger: Number.parseFloat(read('--motion-reveal-stagger-ms')) || 70,
+    revealStagger: Number.parseFloat(read('--reveal-stagger')) || 110,
+    drift: Number.parseFloat(read('--drift-amount')) || 34,
   }
 }
 
@@ -89,7 +90,7 @@ function settleScreen(root) {
 // CSS and JS can never drift apart about what is animated.
 const themeList = name => (getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '')
 const roleList = () => themeList('--reveal-roles') || '.h-section'
-const groupList = () => themeList('--reveal-groups') || '[data-reveal-group], .reveal-group'
+const groupList = () => `${themeList('--reveal-groups') || ''}, [data-reveal-group], .reveal-group`
 const markedSelector = '[data-reveal], .d-reveal, .reveal'
 // Read on demand: a brand swap can change the catalogue at runtime, and the
 // selector must follow the theme rather than the value it had at load time.
@@ -241,14 +242,32 @@ function motionKit(root, scroll) {
   }
   if (drifters.length) jobs.push(drift)
 
-  // 3. The hero photograph breathes: it settles from a slight zoom while the
-  //    page is at the top, and drifts on a slow loop after that.
+  // 3. The hero photograph settles from a slight zoom as the page opens.
   const heroImg = root.querySelector('.h-hero > img')
   if (heroImg) {
     heroImg.animate?.(
-      [{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
+      [{ transform: 'scale(1.08)' }, { transform: 'scale(1)' }],
       { duration: tokens.heroMs, easing: tokens.hero, fill: 'backwards' },
     )
+  }
+
+  // 4. Depth: the opening statement drifts against the scroll while the picture
+  //    stays put, so the hero reads as layered rather than flat. The travel is a
+  //    fraction of the block reveal, and it is capped so a long scroll never
+  //    drags the copy out of its own hero.
+  const heroCopy = root.querySelector('[data-hero-copy]')
+  const hero = root.querySelector('.h-hero')
+  if (heroCopy && hero) {
+    const driftAmount = parseFloat(tokens.drift) || 34
+    jobs.push(() => {
+      const box = hero.getBoundingClientRect()
+      const stage = scroll.getBoundingClientRect()
+      if (box.bottom < stage.top || box.top > stage.bottom) return
+      // 0 at the top of the hero, 1 once it has scrolled fully past.
+      const progress = Math.min(1, Math.max(0, (stage.top - box.top) / (box.height || 1)))
+      heroCopy.style.transform = `translate3d(0, ${(progress * driftAmount).toFixed(1)}px, 0)`
+      heroCopy.style.opacity = String(Math.max(0, 1 - progress * 1.15))
+    })
   }
   return () => jobs.forEach(job => job())
 }

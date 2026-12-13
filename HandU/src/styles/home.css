@@ -177,6 +177,23 @@
   font-size: calc(23.5 * var(--u)); font-weight: 600; line-height: 1.13; letter-spacing: -.025em;
   color: var(--slate-9);
 }
+/* Each line of the opening statement rises out of its own slot, one after
+   another. The slot hides the line while it is below the baseline, which is what
+   gives the arrival its weight — a block fade alone reads as nothing here. */
+.h-line { display: block; }
+.h-hero-copy h1 .h-line,
+.h-hero-copy > p .h-line {
+  animation: h-line-rise var(--hero-rise) var(--hero-ease) both;
+}
+.h-hero-copy h1 .h-line:nth-child(1) { animation-delay: var(--hero-delay-1); }
+.h-hero-copy h1 .h-line:nth-child(2) { animation-delay: var(--hero-delay-2); }
+.h-hero-copy > p .h-line:nth-child(1) { animation-delay: var(--hero-delay-3); }
+.h-hero-copy > p .h-line:nth-child(2) { animation-delay: var(--hero-delay-4); }
+.h-hero-copy > p .h-line:nth-child(3) { animation-delay: var(--hero-delay-5); }
+@keyframes h-line-rise {
+  from { opacity: 0; transform: translate3d(0, 60%, 0); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
 .h-hero-copy > p {
   margin-top: calc(5 * var(--u));
   font-size: calc(9.4 * var(--u)); line-height: 1.62; color: var(--night-4);
@@ -210,6 +227,16 @@
 /* Compact ticket: 318 units wide and about 190 tall. The photograph sits beside
    the route, the countdown runs under the name, and one action closes it — so it
    fits under the headline without crowding it. */
+/* The ticket is the most-looked-at element on the site, so it gets its own
+   arrival: it lifts and settles just after the headline has resolved. */
+.h-next {
+  animation: h-ticket-in var(--hero-rise) var(--hero-ease) both;
+  animation-delay: var(--hero-delay-6);
+}
+@keyframes h-ticket-in {
+  from { opacity: 0; transform: translate3d(0, 34px, 0) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
 .h-next {
   position: relative; z-index: 1;
   margin: 0 calc(17 * var(--u)) calc(16 * var(--u));

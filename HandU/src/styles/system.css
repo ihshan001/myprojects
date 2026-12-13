@@ -16,9 +16,14 @@
 [data-reveal]:not(:has([data-reveal])), .reveal, .d-reveal {
   opacity: 0;
   transform: translate3d(0, var(--reveal-distance), 0) scale(var(--reveal-scale));
+  /* A block arrives slightly out of focus and resolves: the cue that makes the
+     page feel shot rather than assembled. Filter is cheap here because the
+     element is not yet painted at full opacity. */
+  filter: blur(var(--reveal-blur));
   transition:
     opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
-    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms);
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    filter var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms);
   /* Only opacity is hinted: promoting a block that holds a photograph makes the
      browser resample the image through a layer, which softens it against the
      reference captures. The transform is cheap enough without the hint. */
@@ -27,12 +32,14 @@
 [data-reveal].is-in, .reveal.is-in, .d-reveal.is-in {
   opacity: 1;
   transform: none;
+  filter: none;
   will-change: auto;
 }
 /* Leaving the stage fades a block back out, so scrolling up replays it. */
 [data-reveal].is-out, .reveal.is-out, .d-reveal.is-out {
   opacity: 0;
-  transform: translate3d(0, calc(var(--reveal-distance) * -.6), 0) scale(var(--reveal-scale));
+  transform: translate3d(0, calc(var(--reveal-distance) * -.55), 0) scale(var(--reveal-scale));
+  filter: blur(calc(var(--reveal-blur) * .6));
 }
 /* A stagger group hands each of its marked children a delay. Only children that
    are themselves reveal targets are touched — a group must never blanket-hide

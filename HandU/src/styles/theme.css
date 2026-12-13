@@ -226,17 +226,36 @@
      page read these same distances, so a section arrives the same way
      wherever it appears. src/motion.js drives the classes; the CSS owns the
      look, so retiming or softening the site is editing this block. */
-  --reveal-distance: 18px;
-  --reveal-scale: 1;
-  --rise-distance: 22px;
-  --rise-scale: .985;
-  --reveal-stagger: 70ms;
-  --reveal-duration: var(--dur-reveal);
-  --reveal-ease: var(--ease-out);
+  /* These decide whether the site feels alive or merely present. Distance and
+     duration are tuned to be felt: a block travels far enough to read as motion
+     and takes long enough that the eye catches it. Raise for a bolder client,
+     lower for a calmer one — everything else follows from this block. */
+  --reveal-distance: 46px;
+  --reveal-scale: .985;
+  --rise-distance: 56px;
+  --rise-scale: .96;
+  --reveal-stagger: 110ms;
+  --reveal-duration: .95s;
+  --reveal-ease: cubic-bezier(.16, .84, .28, 1);
+  /* A soft focus-in as the block settles — the cue that reads as "premium". */
+  --reveal-blur: 7px;
+  /* Hero copy drifts against the scroll, so the page has depth under a thumb. */
+  --drift-amount: 34px;
+  /* The opening statement arrives line by line; these pace that sequence. */
+  --hero-rise: 1.15s;
+  --hero-ease: cubic-bezier(.16, .9, .24, 1);
+  --hero-delay-1: .12s;
+  --hero-delay-2: .22s;
+  --hero-delay-3: .42s;
+  --hero-delay-4: .50s;
+  --hero-delay-5: .58s;
+  --hero-delay-6: .30s;
+  /* How far a photographed card lifts and tilts as it arrives. */
+  --card-tilt: 2.2deg;
   /* How much of the stage a block crosses before it counts as arrived. */
   --reveal-threshold: .94;
   /* Touch and hover feedback travel. */
-  --press-scale: .985;
+  --press-scale: .97;
 
   /* ---- WHAT MOVES ------------------------------------------------------
      The roles that take part in the entrance choreography, named once so every
@@ -512,17 +531,36 @@
      page read these same distances, so a section arrives the same way
      wherever it appears. src/motion.js drives the classes; the CSS owns the
      look, so retiming or softening the site is editing this block. */
-  --reveal-distance: 18px;
-  --reveal-scale: 1;
-  --rise-distance: 22px;
-  --rise-scale: .985;
-  --reveal-stagger: 70ms;
-  --reveal-duration: var(--dur-reveal);
-  --reveal-ease: var(--ease-out);
+  /* These decide whether the site feels alive or merely present. Distance and
+     duration are tuned to be felt: a block travels far enough to read as motion
+     and takes long enough that the eye catches it. Raise for a bolder client,
+     lower for a calmer one — everything else follows from this block. */
+  --reveal-distance: 46px;
+  --reveal-scale: .985;
+  --rise-distance: 56px;
+  --rise-scale: .96;
+  --reveal-stagger: 110ms;
+  --reveal-duration: .95s;
+  --reveal-ease: cubic-bezier(.16, .84, .28, 1);
+  /* A soft focus-in as the block settles — the cue that reads as "premium". */
+  --reveal-blur: 7px;
+  /* Hero copy drifts against the scroll, so the page has depth under a thumb. */
+  --drift-amount: 34px;
+  /* The opening statement arrives line by line; these pace that sequence. */
+  --hero-rise: 1.15s;
+  --hero-ease: cubic-bezier(.16, .9, .24, 1);
+  --hero-delay-1: .12s;
+  --hero-delay-2: .22s;
+  --hero-delay-3: .42s;
+  --hero-delay-4: .50s;
+  --hero-delay-5: .58s;
+  --hero-delay-6: .30s;
+  /* How far a photographed card lifts and tilts as it arrives. */
+  --card-tilt: 2.2deg;
   /* How much of the stage a block crosses before it counts as arrived. */
   --reveal-threshold: .94;
   /* Touch and hover feedback travel. */
-  --press-scale: .985;
+  --press-scale: .97;
 
   /* ---- WHAT MOVES ------------------------------------------------------
      The roles that take part in the entrance choreography, named once so every
