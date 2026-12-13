@@ -8,6 +8,12 @@
  * @var array $pageMeta
  */
 ?>
+<?php /* Wide screens get the desktop tree; the phone tree below is
+         hidden once it is on. Both render from the same data. */ ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/copy', get_defined_vars() + ['kind' => 'about']) ?>
+</div>
+<div class="phone-only">
 <div class="screen">
   <header class="screen-head">
     <div class="title-row">
@@ -28,4 +34,5 @@
       <?= button('Why Choose Us', ['href' => url('why-us'), 'variant' => 6, 'after' => 'ChevronRight']) ?>
     </div>
   </article>
+</div>
 </div>

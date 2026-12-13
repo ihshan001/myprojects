@@ -1,4 +1,10 @@
 <?php /** @var array $policy */ ?>
+<?php /* Wide screens get the desktop tree; the phone tree below is
+         hidden once it is on. Both render from the same data. */ ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/copy', get_defined_vars() + ['kind' => 'policy']) ?>
+</div>
+<div class="phone-only">
 <div class="screen screen-scroll">
   <header class="screen-head">
     <div class="title-row">
@@ -17,4 +23,5 @@
     <?php endforeach ?>
     <p class="d-note">Questions about these terms? <a href="<?= e(url('contact')) ?>">Contact our team</a>.</p>
   </div>
+</div>
 </div>

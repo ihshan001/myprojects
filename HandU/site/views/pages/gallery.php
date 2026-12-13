@@ -1,4 +1,10 @@
 <?php /** @var array $pageMeta @var string $category @var array $categories @var array $items */ ?>
+<?php /* Wide screens get the desktop tree; the phone tree below is
+         hidden once it is on. Both render from the same data. */ ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/copy', get_defined_vars() + ['kind' => 'gallery']) ?>
+</div>
+<div class="phone-only">
 <div class="screen screen-scroll">
   <header class="screen-head">
     <div class="title-row">
@@ -28,4 +34,5 @@
   <div class="inset-screen">
     <p class="d-note"><?= e(setting('gallery_note', 'Images illustrate our destinations and the group travel experience.')) ?></p>
   </div>
+</div>
 </div>

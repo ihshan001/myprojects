@@ -1,0 +1,741 @@
+/* Which tree renders.
+   -----------------------------------------------------------------------------
+   A page that has both renders both and this decides which one is seen. Outside
+   the wide query the desktop tree is gone; inside it the phone tree is. Neither
+   rule is inside the other's scope, so exactly one is ever visible and neither
+   can be reached by a screen reader while hidden. */
+.desk-only { display: none; }
+.phone-only { display: contents; }
+
+@media (min-width: 960px) and (orientation: landscape) {
+  .desk-only { display: block; }
+  .phone-only { display: none; }
+}
+/* The desktop site.
+   -----------------------------------------------------------------------------
+   Every rule here lives inside one width query and is scoped to `.desk-page`,
+   the wrapper the desktop templates render. The phone sheets are untouched: below
+   960px, or in portrait, a `.desk-page` is simply not in the document, and the
+   phone layouts in layout.css and the screen sheets are what a visitor gets.
+
+   The layout is the reference's desktop tree — one sticky top bar, a footer, and
+   pages built out of full-width sections against a 1240px measure. The phone
+   design has no equivalent of a bar or a footer (its menu screen is the
+   navigation), so this is the one place the two trees genuinely differ.
+
+   The reference's rules are in src/styles/site.css behind `#app.desk`. These are
+   copied scoped to `.desk-page` instead, because the PHP build has no `#app.desk`
+   toggle — the query itself is the toggle.
+
+   A few names are deliberately different from the reference:
+   - `.desk-filters` replaces `.d-filters`; the catalogue reuses the phone's own
+     `.screen-scroll.departures > .group-lead` grid for its other pages, and a
+     `.d-filters` sidebar would collide with nothing but reads as noise.
+   - Cards use `.package-card`, the phone card's class, so one stylesheet
+     describes one card at both widths.
+   -------------------------------------------------------------------------- */
+@media (min-width: 960px) and (orientation: landscape) {
+  /* The stage stops being a frame and becomes the window. `#app` is the phone
+     frame — fixed size, rounded, clipped — so a wide page has to undo all three
+     or its own top bar is clipped by the frame's corner. */
+  #app:has(.desk-page) {
+    width: 100vw; height: auto; min-height: 100dvh; max-height: none;
+    overflow: visible; border-radius: 0; box-shadow: none;
+    container-type: normal;
+  }
+  #app:has(.desk-page) #main { height: auto; min-height: 0; display: block; overflow: visible; }
+  html:has(.desk-page), body:has(.desk-page) { display: block; height: auto; overflow: visible; background: var(--surface); }
+
+  .desk-page {
+    --frame-width: 100vw;
+    --frame-height: 100dvh;
+    --frame-radius: 0px;
+    --d-max: 1240px;
+    --d-pad: clamp(15px, 4.2vw, 76px);
+    --d-gutter: var(--d-pad);
+    --d-nav-gap: clamp(14px, 1.8vw, 30px);
+    --d-head: clamp(58px, 6.4vw, 84px);
+    display: block;
+    min-height: 100dvh;
+    background: var(--surface);
+    container-type: inline-size;
+  }
+
+  /* The window scrolls: no fixed-height stage on a wide page. */
+  .desk-page :is(.screen, .screen-form, .screen-scroll, .h-home) {
+    height: auto; min-height: 0; overflow: visible;
+    container-type: normal;
+  }
+
+  /* ------------------------------------------------------------------ bar */
+  .desk-page .d-header {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: var(--d-nav-gap);
+    height: var(--d-head); padding: 0 var(--d-gutter);
+    background: var(--film-paper-96); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--sand-4);
+  }
+  .desk-page .d-logo { display: block; }
+  .desk-page .d-logo .brand {
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto; column-gap: 11px; align-items: center;
+    width: max-content; line-height: 1; text-align: left; text-transform: uppercase;
+  }
+  .desk-page .d-logo .brand img {
+    grid-row: 1 / span 2; order: -1; margin: 0;
+    width: clamp(32px, 3.4vw, 46px); height: clamp(32px, 3.4vw, 46px); object-fit: contain;
+  }
+  .desk-page .d-logo .brand span {
+    font: 600 clamp(13px, 1.5vw, 19px)/1.2 var(--font-display);
+    letter-spacing: .04em; color: var(--ink);
+  }
+  .desk-page .d-logo .brand small {
+    justify-self: start; margin: 3px 0 0;
+    font-size: clamp(6.5px, .72vw, 9.5px); font-weight: 700;
+    line-height: 1.3; letter-spacing: .23em; color: var(--sand-7);
+  }
+  .desk-page .d-nav { display: flex; align-items: center; gap: var(--d-nav-gap); margin-inline: auto; }
+  .desk-page .d-nav a {
+    position: relative; padding: 8px 2px;
+    font-size: clamp(10.5px, 1.06vw, 14px); font-weight: 550; color: var(--night-5);
+  }
+  .desk-page .d-nav a::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: var(--accent); transform: scaleX(0); transform-origin: left;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .desk-page .d-nav a:hover::after,
+  .desk-page .d-nav a[aria-current=page]::after { transform: scaleX(1); }
+  .desk-page .d-nav a[aria-current=page] { color: var(--ink); }
+  .desk-page .d-head-tools { display: flex; align-items: center; gap: clamp(10px, 1.6vw, 20px); }
+  .desk-page .d-call {
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    font-size: clamp(10.5px, 1.04vw, 13.5px); color: var(--slate-8);
+  }
+  .desk-page .d-call svg { color: var(--accent-text); }
+  .desk-page .d-book { --button-padding: 22px; --button-height: 46px; --button-font: 14.5px; }
+  .desk-page .d-burger { display: none; }
+
+  /* --------------------------------------------------------------- shared */
+  .desk-page .d-eyebrow {
+    display: flex; align-items: center; gap: 11px;
+    font: 700 clamp(9px, .93vw, 11.5px)/1.4 var(--font-sans);
+    letter-spacing: .2em; text-transform: uppercase; color: var(--accent-text);
+  }
+  .desk-page .d-eyebrow span {
+    display: inline-block; width: clamp(16px, 2.1vw, 26px); height: 2px; background: var(--accent);
+  }
+  .desk-page .d-eyebrow.is-dark { color: var(--sand-8); }
+  .desk-page .d-eyebrow.is-dark span { background: var(--accent-bright); }
+  .desk-page .d-section {
+    width: 100%; max-width: var(--d-max); margin: 0 auto;
+    padding: clamp(56px, 6vw, 92px) var(--d-gutter);
+  }
+  .desk-page .d-section-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 30px; margin-bottom: 34px;
+  }
+  .desk-page :is(.d-section-head h2, .d-guide-copy h2, .d-how h2, .d-cta h2) {
+    margin-top: 12px; font-size: clamp(29px, 3vw, 40px); line-height: 1.14; letter-spacing: -.028em;
+  }
+  .desk-page :is(.d-section-head p:not(.d-eyebrow), .d-guide-copy > p:not(.d-eyebrow), .d-how-lede, .d-cta p) {
+    margin-top: 10px; max-width: 58ch;
+    font-size: 15.5px; line-height: 1.65; color: var(--muted);
+  }
+
+  /* ---------------------------------------------------------------- hero */
+  .desk-page .d-hero {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: flex; align-items: center;
+    min-height: clamp(440px, 58vw, 560px);
+    padding: clamp(34px, 6vw, 64px) var(--d-gutter) clamp(84px, 12vw, 148px);
+  }
+  .desk-page .d-hero > img {
+    position: absolute; inset: 0; z-index: -2;
+    width: 100%; height: 100%; object-fit: cover; object-position: 62% 58%;
+  }
+  .desk-page .d-hero-veil {
+    position: absolute; inset: 0; z-index: -1;
+    background:
+      linear-gradient(90deg, var(--film-night-94) 0%, var(--film-night-84) 30%, var(--film-night-32) 58%, var(--film-night-5) 100%),
+      linear-gradient(0deg, var(--film-night-40), transparent 42%);
+  }
+  .desk-page .d-hero-copy { max-width: 660px; color: var(--on-dark); }
+  .desk-page .d-hero h1 {
+    margin-top: clamp(9px, 1.5vw, 16px);
+    font-size: clamp(28px, 6.2vw, 66px); line-height: 1.06;
+    font-weight: 600; letter-spacing: -.03em; text-shadow: var(--text-shadow-display);
+  }
+  .desk-page .d-hero h1 em { font-style: normal; color: var(--accent-bright); }
+  .desk-page .d-hero-lede {
+    margin-top: clamp(10px, 1.7vw, 18px); max-width: 42ch;
+    font-size: clamp(12.5px, 1.35vw, 17px); line-height: 1.6; color: var(--line-soft);
+  }
+  .desk-page .d-trust {
+    display: flex; flex-wrap: wrap;
+    gap: clamp(8px, 1.2vw, 14px) clamp(12px, 1.8vw, 22px);
+    margin-top: clamp(16px, 2.8vw, 34px);
+  }
+  .desk-page .d-trust li {
+    display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto;
+    column-gap: 9px; align-items: center;
+  }
+  .desk-page .d-trust li > span {
+    grid-row: span 2; display: grid; place-items: center;
+    width: clamp(26px, 2.9vw, 36px); height: clamp(26px, 2.9vw, 36px);
+    border-radius: 50%; color: var(--sand-8);
+    border: 1px solid var(--film-paper-24); background: var(--film-paper-7);
+  }
+  .desk-page .d-trust b { font-size: clamp(9.5px, 1vw, 12.5px); font-weight: 650; }
+  .desk-page .d-trust small { font-size: clamp(8.5px, .88vw, 11px); color: var(--line); }
+
+  /* -------------------------------------------------------- search panel */
+  .desk-page .d-search-wrap {
+    position: relative; z-index: 2;
+    margin-top: clamp(-70px, -6.5vw, -96px);
+    display: flex; justify-content: center; padding: 0 var(--d-gutter);
+  }
+  .desk-page .d-search {
+    position: relative; width: 100%; max-width: var(--d-max);
+    border-radius: var(--radius-panel); padding: 0 0 18px;
+    background: var(--on-dark); box-shadow: var(--shadow-float);
+  }
+  .desk-page .d-search-tabs {
+    position: relative; display: flex; gap: 6px;
+    padding: 9px 14px 0; border-bottom: 1px solid var(--sand-4);
+  }
+  .desk-page .d-search-tabs a {
+    padding: 10px clamp(12px, 2vw, 24px) 11px; margin-bottom: -1px;
+    font-size: clamp(11px, 1.1vw, 14px); font-weight: 600; color: var(--night-3);
+    border-bottom: 3px solid transparent;
+  }
+  .desk-page .d-search-tabs a.is-on { color: var(--accent-text); border-color: var(--accent); }
+  .desk-page .d-plan {
+    position: absolute; right: clamp(8px, 1.6vw, 20px); top: 8px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 15px; border-radius: var(--radius-pill);
+    font-size: clamp(9.5px, 1vw, 13px); font-weight: 600; color: var(--ink);
+    background: var(--surface-cream);
+  }
+  .desk-page .d-search-row {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: clamp(8px, 1.4vw, 18px); align-items: end;
+    padding: clamp(12px, 1.5vw, 18px) clamp(12px, 1.8vw, 22px) 0;
+  }
+  .desk-page .d-search-row label {
+    display: grid; gap: 6px;
+    font-size: clamp(9.5px, 1vw, 12.5px); font-weight: 650; color: var(--slate-8);
+  }
+  .desk-page .d-input {
+    display: flex; align-items: center; gap: clamp(6px, .8vw, 9px);
+    height: clamp(38px, 4vw, 48px); padding: 0 clamp(8px, 1.1vw, 13px);
+    border: 1px solid var(--night-0); border-radius: var(--radius-control);
+    background: var(--on-dark); color: var(--accent-text);
+  }
+  .desk-page .d-input :is(input, select) {
+    flex: 1; min-width: 0; border: 0; outline: none; background: transparent;
+    font: 500 clamp(11px, 1.13vw, 14px)/1.4 var(--font-sans); color: var(--ink);
+  }
+  .desk-page .d-search-btn {
+    --button-height: clamp(38px, 4vw, 48px);
+    --button-padding: clamp(14px, 2.4vw, 30px);
+    --button-font: clamp(11px, 1.2vw, 15px);
+  }
+
+  /* ------------------------------------------------------------- pillars */
+  .desk-page .d-pillars {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0; width: 100%; max-width: var(--d-max);
+    margin: clamp(16px, 2.2vw, 26px) auto 0; padding: 0 var(--d-gutter);
+  }
+  .desk-page .d-pillars li {
+    display: flex; align-items: center; gap: clamp(6px, .9vw, 12px);
+    padding: 6px clamp(7px, 1.4vw, 18px); border-right: 1px solid var(--sand-4);
+  }
+  .desk-page .d-pillars li:last-child { border: 0; }
+  .desk-page .d-pillars svg { color: var(--accent); }
+  .desk-page .d-pillars b { display: block; font-size: clamp(9.5px, 1.05vw, 13px); }
+  .desk-page .d-pillars small { font-size: clamp(8.5px, .93vw, 11.5px); line-height: 1.35; color: var(--muted); }
+
+  /* -------------------------------------------------- next departure */
+  .desk-page .d-next {
+    display: grid; align-items: center;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.55fr) auto;
+    gap: clamp(14px, 2.3vw, 28px);
+    width: 100%; max-width: calc(var(--d-max) - 2 * var(--d-gutter));
+    margin: clamp(20px, 2.8vw, 34px) auto 0;
+    padding: clamp(16px, 2vw, 24px) clamp(16px, 2.3vw, 28px);
+    border-radius: var(--radius-large); color: var(--on-dark);
+    background: radial-gradient(120% 150% at 6% 0%, var(--slate-6), var(--night-7) 55%, var(--night-6));
+    box-shadow: var(--shadow-float);
+  }
+  .desk-page .d-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: var(--radius-pill);
+    font-size: 11.5px; font-weight: 650; color: var(--on-dark); background: var(--red-4);
+  }
+  .desk-page .d-next-title strong {
+    display: block; margin-top: 10px;
+    font: 600 clamp(21px, 1.9vw, 26px)/1.2 var(--font-display);
+  }
+  .desk-page .d-next-title p { margin-top: 6px; font-size: 12.5px; color: var(--slate-3); }
+  .desk-page .d-count { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .desk-page .d-count div {
+    display: grid; justify-items: center; gap: 2px; padding: 10px 6px;
+    border-radius: var(--radius-control);
+    background: var(--film-paper-7); border: 1px solid var(--film-paper-12);
+  }
+  .desk-page .d-count b {
+    font-size: clamp(16px, 2vw, 28px); font-weight: 700; line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .desk-page .d-count span { font-size: 11px; color: var(--slate-3); }
+  .desk-page .d-next-side { display: grid; justify-items: end; gap: 2px; text-align: right; }
+  .desk-page .d-next-side > span { font-size: 11.5px; color: var(--slate-3); }
+  .desk-page .d-next-side strong { font-size: clamp(19px, 2vw, 26px); font-weight: 730; letter-spacing: -.02em; }
+  .desk-page .d-next-side small { margin-bottom: 10px; font-size: 11px; color: var(--slate-3); }
+  .desk-page .d-next-side .btn { --button-padding: 24px; --button-height: 44px; --button-font: 14px; }
+
+  /* ---------------------------------------------------------------- cards */
+  /* Cards are as many per row as fit at 340px, which is the narrowest a card can
+     be and still hold a price beside its button. A fixed three-up put them at
+     261px on a 1440 screen next to the filter rail, and the price and the button
+     then had to overlap — the reference does overlap there, and that is the bug,
+     not the design. */
+  .desk-page .d-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 22px; }
+  .desk-page .d-pkg-card {
+    overflow: hidden; border-radius: var(--radius-panel);
+    background: var(--on-dark); border: 1px solid var(--line-card); box-shadow: var(--shadow-card);
+    transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+  }
+  .desk-page .d-pkg-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-float); }
+  /* `display: block` is load-bearing: an <a> is inline, and an inline box
+     ignores its height, which let the photograph run the full card. */
+  .desk-page .d-pkg-photo { display: block; position: relative; height: 186px; overflow: hidden; background: var(--surface-mist); }
+  .desk-page .d-pkg-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .desk-page .d-pkg-photo img { transition: transform var(--dur-slow) var(--ease-out); }
+  .desk-page .d-pkg-card:hover .d-pkg-photo img { transform: scale(1.05); }
+  .desk-page .d-pkg-photo .badge { position: absolute; top: 13px; left: 13px; }
+  .desk-page .d-pkg-body { padding: 18px 18px 20px; }
+  .desk-page .d-pkg-body h3 { font: 700 18px/1.3 var(--font-display); letter-spacing: -.01em; }
+  .desk-page .d-pkg-body h3 a { color: inherit; }
+  .desk-page .d-pkg-desc {
+    display: -webkit-box; overflow: hidden; margin-top: 8px;
+    font-size: 12.5px; line-height: 1.55; color: var(--slate-7);
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .desk-page .d-pkg-meta {
+    display: flex; gap: 16px; margin-top: 9px;
+    font-size: 12.5px; color: var(--muted);
+  }
+  .desk-page .d-pkg-meta span { display: inline-flex; align-items: center; gap: 5px; }
+  .desk-page .d-pkg-inc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+  .desk-page .d-pkg-inc span {
+    display: grid; justify-items: center; gap: 5px; padding: 9px 4px 8px;
+    border-radius: var(--radius-chip); background: var(--surface-cream);
+    border: 1px solid var(--accent-line-soft);
+    font-size: 10.5px; font-weight: 600; color: var(--slate-7);
+  }
+  .desk-page .d-pkg-inc svg { width: 17px; height: 17px; stroke-width: 1.7; color: var(--accent-text); }
+  /* The foot reserves room for its button. Without `min-width: 0` on the price
+     and `flex: none` on the action the button is squeezed past the card edge —
+     the reference gets this wrong below 1280px, and it is not copied here. */
+  .desk-page .d-pkg-foot {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line-card);
+    font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--slate-6);
+  }
+  /* `max-content` rather than `min-width: 0`: the price must never shrink under
+     its own text, or it slides beneath the button. If it cannot fit, the foot
+     wraps instead. */
+  .desk-page .d-pkg-foot > span { flex: 0 1 auto; min-width: max-content; white-space: nowrap; }
+  .desk-page .d-pkg-foot strong {
+    display: block; margin-top: 1px; white-space: nowrap; letter-spacing: -.01em;
+    font-size: clamp(15px, 1.35vw, 19px); font-weight: 730; color: var(--accent-text);
+    text-transform: none;
+  }
+  .desk-page .d-pkg-foot .btn { flex: none; }
+  .desk-page .d-pkg-btn { --button-padding: 16px; --button-height: 38px; --button-font: 13px; }
+
+  /* ------------------------------------------------------------ guidance */
+  .desk-page .d-guidance {
+    max-width: none; padding-inline: 0;
+    background: linear-gradient(180deg, var(--sand-1), var(--surface));
+    border-block: 1px solid var(--sand-4);
+  }
+  .desk-page .d-guide-grid {
+    display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+    gap: clamp(40px, 5vw, 80px); align-items: center;
+    max-width: var(--d-max); margin: 0 auto; padding: 0 var(--d-gutter);
+  }
+  .desk-page .d-guide-copy h2 { margin-top: 12px; }
+  .desk-page .d-guide-copy > p:not(.d-eyebrow) { margin-top: 16px; }
+  .desk-page .d-guide-list {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 24px; margin: 26px 0 28px;
+  }
+  .desk-page .d-guide-list > div {
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 11px; align-items: center;
+  }
+  .desk-page .d-guide-list .d-medallion { grid-row: span 2; }
+  .desk-page .d-guide-list b { font-size: 13.5px; }
+  .desk-page .d-guide-list small { font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+  .desk-page .d-medallion {
+    display: grid; place-items: center; width: 44px; height: 44px;
+    border-radius: 50%; color: var(--on-dark-soft);
+    background: radial-gradient(circle at 32% 28%, var(--accent-bright), var(--accent) 62%);
+    box-shadow: var(--shadow-medallion);
+  }
+  .desk-page .d-guide-art { position: relative; padding-bottom: 46px; }
+  .desk-page .d-arch {
+    position: relative; height: 430px; overflow: hidden;
+    border-radius: var(--radius-arch); border: 1px solid var(--sand-7);
+    box-shadow: var(--shadow-float);
+  }
+  .desk-page .d-arch img { height: 100%; }
+  .desk-page .d-guide-art blockquote {
+    position: absolute; left: -18px; right: 26px; bottom: 0;
+    padding: 18px 22px; border-radius: var(--radius-panel);
+    background: var(--film-paper-96); border: 1px solid var(--sand-4);
+    box-shadow: var(--shadow-card);
+  }
+  .desk-page .d-guide-art blockquote p {
+    font: italic 600 16px/1.5 var(--font-display); color: var(--night-5);
+  }
+  .desk-page .d-guide-art blockquote cite {
+    display: block; margin-top: 5px;
+    font-size: 12px; font-style: normal; color: var(--accent-text);
+  }
+
+  /* ---------------------------------------------------------- how it works */
+  .desk-page .d-how {
+    position: relative; isolation: isolate; text-align: center;
+    padding: clamp(56px, 6vw, 84px) var(--d-gutter);
+    color: var(--on-dark);
+    background:
+      linear-gradient(var(--film-night-86), var(--film-night-95)),
+      url(/images/makkah-evening.webp) 50% 42% / cover;
+  }
+  .desk-page .d-how-inner { max-width: var(--d-max); margin: 0 auto; }
+  .desk-page .d-how .d-eyebrow { justify-content: center; }
+  .desk-page .d-how h2 { color: var(--on-dark); }
+  .desk-page .d-how-lede { margin-inline: auto; color: var(--line); }
+  .desk-page .d-steps {
+    position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 26px; margin-top: 44px; text-align: center;
+  }
+  .desk-page .d-steps li {
+    position: relative; display: grid; justify-items: center; gap: 6px;
+  }
+  .desk-page .d-steps li + li::before {
+    content: ''; position: absolute; top: 27px; height: 1px;
+    right: calc(50% + 42px); left: calc(-50% + 42px);
+    background: linear-gradient(90deg, transparent, var(--film-accent-23), transparent);
+  }
+  .desk-page .d-step {
+    display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px;
+    border-radius: 50%; color: var(--sand-8);
+    background: var(--film-paper-6); border: 1px solid var(--film-accent-23);
+  }
+  .desk-page .d-steps b { font-size: 14.5px; }
+  .desk-page .d-steps p { max-width: 26ch; font-size: 12.5px; line-height: 1.55; color: var(--line); }
+
+  /* --------------------------------------------------------- testimonials */
+  .desk-page .d-testimonials .d-section-head { margin-bottom: 28px; }
+  .desk-page .d-quotes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .desk-page .d-quotes figure {
+    padding: 22px; border-radius: var(--radius-panel);
+    background: linear-gradient(160deg, var(--sand-1), var(--surface-cream));
+    border: 1px solid var(--sand-4); box-shadow: var(--shadow-card);
+  }
+  .desk-page .d-stars { font-size: 14px; letter-spacing: 3px; color: var(--accent); }
+  .desk-page .d-quotes blockquote { margin-top: 11px; font-size: 14px; line-height: 1.65; color: var(--slate-8); }
+  .desk-page .d-quotes figcaption {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sand-4);
+  }
+  .desk-page .d-avatar {
+    display: grid; place-items: center; width: 34px; height: 34px;
+    border-radius: 50%; font-size: 13px; font-weight: 700; color: var(--on-dark);
+    background: linear-gradient(145deg, var(--slate-6), var(--night-7));
+  }
+  .desk-page .d-quotes figcaption b { font-size: 13px; }
+  .desk-page .d-quotes figcaption small { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+
+  /* ------------------------------------------------------------------ cta */
+  .desk-page .d-cta { padding: 0 var(--d-gutter) clamp(56px, 6vw, 88px); }
+  .desk-page .d-cta-inner {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    gap: 40px; align-items: center; overflow: hidden;
+    max-width: var(--d-max); margin: 0 auto;
+    border-radius: var(--radius-large);
+    background: radial-gradient(120% 140% at 10% 0, var(--slate-6), var(--night-7) 60%);
+    box-shadow: var(--shadow-panel);
+  }
+  .desk-page .d-cta-inner > div:first-child { padding: clamp(30px, 3.6vw, 52px); color: var(--on-dark); }
+  .desk-page .d-cta-inner h2 { color: var(--on-dark); }
+  /* Beats the shared section-paragraph rule above, which sets --muted for a
+     light background. This panel is dark. */
+  .desk-page .d-cta .d-cta-inner > div:first-child p { max-width: 44ch; color: var(--line); }
+  .desk-page .d-cta-inner .btn { margin-top: 22px; --button-padding: 28px; --button-height: 48px; }
+  .desk-page .d-cta-chat {
+    display: inline-flex; align-items: center; gap: 7px; margin-left: 18px;
+    font-size: 13px; font-weight: 600; color: var(--sand-7);
+  }
+  .desk-page .d-cta-art { position: relative; align-self: stretch; min-height: 260px; }
+  .desk-page .d-cta-art img { position: absolute; inset: 0; }
+
+  /* ---------------------------------------------------------------- faqs */
+  .desk-page .d-faqs .d-section-head {
+    flex-direction: column; align-items: center; gap: 10px;
+    margin-bottom: 26px; text-align: center;
+  }
+  .desk-page .d-faqs .d-section-head > div { display: flex; flex-direction: column; align-items: center; }
+  .desk-page .d-faqs .d-section-head .d-eyebrow { justify-content: center; }
+  .desk-page .d-faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+  .desk-page .d-faq-grid .accordion summary { padding-block: 16px; font-size: 14.5px; }
+
+  /* -------------------------------------------------------------- footer */
+  .desk-page .d-footer { padding: 52px var(--d-gutter) 22px; background: var(--night-7); color: var(--line); }
+  .desk-page .d-footer-grid {
+    display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.2fr; gap: 34px;
+    max-width: var(--d-max); margin: 0 auto;
+  }
+  .desk-page .d-foot-brand .brand {
+    display: flex; flex-direction: row; align-items: center; gap: 11px;
+    width: max-content; text-align: left; color: var(--on-dark);
+    font-size: 18px; line-height: 1; text-transform: uppercase;
+  }
+  .desk-page .d-foot-brand .brand img { width: 46px; height: 46px; margin: 0; }
+  .desk-page .d-foot-brand p { margin-top: 14px; max-width: 30ch; font-size: 13px; line-height: 1.6; color: var(--night-1); }
+  .desk-page .d-social { display: flex; gap: 9px; margin-top: 16px; }
+  .desk-page .d-social a {
+    display: grid; place-items: center; width: 34px; height: 34px;
+    border-radius: 50%; border: 1px solid var(--film-paper-15); color: var(--sand-6);
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  }
+  .desk-page .d-social a:hover { background: var(--film-paper-8); border-color: var(--accent-bright); }
+  .desk-page .d-foot-col { display: flex; flex-direction: column; gap: 9px; }
+  .desk-page .d-foot-col h2 { margin-bottom: 4px; font: 700 13px/1.4 var(--font-sans); letter-spacing: .03em; color: var(--on-dark); }
+  .desk-page .d-foot-col :is(a, span) {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; color: var(--night-1);
+  }
+  .desk-page .d-foot-col a:hover { color: var(--accent-bright); }
+  .desk-page .d-foot-col svg { color: var(--accent-4); }
+  .desk-page .d-foot-base {
+    display: flex; justify-content: space-between; gap: 14px;
+    max-width: var(--d-max); margin: 40px auto 0; padding-top: 18px;
+    border-top: 1px solid var(--film-paper-10);
+    font-size: 11.5px; color: var(--night-2);
+  }
+  .desk-page .d-motto {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--sand-8);
+  }
+
+  /* -------------------------------------------------------------- detail */
+  .desk-page .d-detail {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: clamp(28px, 3.4vw, 52px); align-items: center;
+    max-width: var(--d-max); margin: 0 auto;
+    padding: clamp(28px, 3vw, 44px) var(--d-gutter) 0;
+  }
+  .desk-page .d-detail-media {
+    position: relative; overflow: hidden;
+    height: clamp(340px, 30vw, 440px);
+    border-radius: var(--radius-large); box-shadow: var(--shadow-float);
+  }
+  .desk-page .d-detail-media img { width: 100%; height: 100%; object-fit: cover; }
+  .desk-page .d-detail-tag {
+    position: absolute; left: 16px; top: 16px;
+    padding: 6px 12px; border-radius: var(--radius-pill);
+    font-size: 11.5px; font-weight: 650; color: var(--on-dark);
+    background: var(--film-night-80); backdrop-filter: blur(6px);
+  }
+  .desk-page .d-detail-summary h1 {
+    margin-top: 10px; font-size: clamp(32px, 3.4vw, 46px);
+    line-height: 1.08; letter-spacing: -.03em;
+  }
+  .desk-page .d-detail-lede { margin-top: 12px; max-width: 52ch; font-size: 15px; line-height: 1.65; color: var(--muted); }
+  .desk-page .d-detail-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+  .desk-page .d-detail-facts > div {
+    padding: 12px 14px; border-radius: var(--radius-control);
+    background: var(--surface-cream); border: 1px solid var(--sand-4);
+  }
+  .desk-page .d-detail-facts dt {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11.5px; font-weight: 600; color: var(--accent-text);
+  }
+  .desk-page .d-detail-facts dd { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--ink); }
+  .desk-page .d-detail-price { display: flex; align-items: baseline; gap: 8px; }
+  .desk-page .d-detail-price span,
+  .desk-page .d-detail-price small { font-size: 12.5px; color: var(--muted); }
+  .desk-page .d-detail-price strong { font-size: 30px; font-weight: 730; letter-spacing: -.02em; }
+  .desk-page .d-detail-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+  .desk-page .d-detail-actions .btn { --button-height: 50px; --button-padding: 30px; --button-font: 15px; }
+  .desk-page .d-detail-note {
+    display: flex; align-items: center; gap: 7px; margin-top: 14px;
+    font-size: 12px; color: var(--muted);
+  }
+  .desk-page .d-detail-tabs { max-width: var(--d-max); margin: 44px auto 0; padding: 0 var(--d-gutter); }
+  .desk-page .d-dep-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .desk-page .d-dep {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px; align-items: center; padding: 14px 16px;
+    border-radius: var(--radius-control); border: 1px solid var(--sand-4); background: var(--on-dark);
+  }
+  .desk-page .d-dep:hover { border-color: var(--accent); }
+  .desk-page .d-dep-date { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
+  .desk-page .d-dep-date svg { grid-row: span 2; color: var(--accent-text); }
+  .desk-page .d-dep-date b { font-size: 14px; }
+  .desk-page .d-dep-date small { font-size: 11.5px; color: var(--muted); }
+  .desk-page .d-dep-seats { grid-column: 1; font-size: 11.5px; color: var(--muted); }
+  .desk-page .d-dep-price {
+    grid-row: 1 / span 2; grid-column: 2;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 14px; font-weight: 700;
+  }
+  .desk-page .d-overview p { max-width: 74ch; font-size: 15px; line-height: 1.7; color: var(--slate-8); }
+  .desk-page .d-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .desk-page .d-checks li,
+  .desk-page .d-checks > div { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--slate-8); }
+  .desk-page .d-checks svg { color: var(--pine); }
+  .desk-page .d-contact-card {
+    display: grid; gap: 3px; border-radius: var(--radius-control);
+    background: var(--surface-cream); border: 1px solid var(--sand-4);
+  }
+  .desk-page .d-contact-card small { font-size: 12px; color: var(--muted); }
+
+  /* ------------------------------------------------------------- listing */
+  .desk-page .d-listing {
+    width: 100%; max-width: var(--d-max); margin: 0 auto;
+    padding: clamp(34px, 3.4vw, 52px) var(--d-gutter) 6px;
+  }
+  .desk-page .d-listing-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 26px; margin-bottom: 22px;
+  }
+  .desk-page .d-listing-head h1 { margin-top: 10px; font-size: clamp(30px, 3.3vw, 44px); letter-spacing: -.03em; }
+  .desk-page .d-listing-head p:not(.d-eyebrow) { margin-top: 9px; font-size: 15px; color: var(--muted); }
+  .desk-page .d-listing-body {
+    display: grid; grid-template-columns: 268px minmax(0, 1fr);
+    gap: 32px; align-items: start;
+    max-width: var(--d-max); margin: 0 auto;
+    padding: 20px var(--d-gutter) clamp(40px, 4vw, 64px);
+  }
+  .desk-page .desk-filters {
+    position: sticky; top: calc(var(--d-head) + 20px);
+    display: grid; gap: 16px; padding: 20px;
+    border-radius: var(--radius-panel); border: 1px solid var(--sand-4);
+    background: var(--sand-1);
+  }
+  .desk-page .d-filter-head { display: flex; align-items: center; justify-content: space-between; }
+  .desk-page .d-filter-head h2 { font: 700 16px/1.3 var(--font-sans); }
+  .desk-page .d-filter-field { display: grid; gap: 7px; font-size: 12.5px; font-weight: 650; color: var(--slate-8); }
+  .desk-page .d-filter-field .d-input { height: 42px; }
+  .desk-page .d-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .desk-page .d-tabs a {
+    padding: 11px clamp(16px, 1.8vw, 26px); border-radius: var(--radius-pill);
+    border: 1px solid var(--sand-5); background: var(--on-dark);
+    font-size: 13px; font-weight: 600; color: var(--night-4);
+  }
+  .desk-page .d-tabs a[aria-current=page] { color: var(--on-dark); background: var(--accent); border-color: var(--accent); }
+  .desk-page .d-result-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 18px;
+    font-size: 13px; font-weight: 600; color: var(--slate-8);
+  }
+  .desk-page .d-result-note { font-weight: 400; color: var(--muted); }
+  .desk-page .d-listing .d-cards { gap: 18px; }
+  .desk-page .d-listing .d-card-fallback { margin-bottom: 18px; }
+  .desk-page .d-listing-foot { margin-top: 22px; }
+
+  /* ------------------------------------------------------------- table */
+  .desk-page .d-table {
+    display: grid; gap: 10px;
+    width: 100%; max-width: var(--d-max); margin: 0 auto;
+    padding: 18px var(--d-gutter) clamp(40px, 4vw, 64px);
+  }
+  .desk-page .d-table-row {
+    display: grid; align-items: center; gap: 16px;
+    grid-template-columns: 84px minmax(0, 1.6fr) minmax(0, .9fr) minmax(0, .8fr) 90px 90px;
+    padding: 12px 16px; border-radius: var(--radius-panel);
+    border: 1px solid var(--sand-4); background: var(--on-dark);
+    font-size: 13px; color: var(--night-4);
+    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .desk-page .d-table-row:hover { border-color: var(--sand-7); box-shadow: var(--shadow-card); }
+  .desk-page .d-table-photo { height: 60px; overflow: hidden; border-radius: var(--radius-control); }
+  .desk-page .d-table-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .desk-page .d-table-row b { font-size: 14.5px; color: var(--ink); }
+  .desk-page .d-table-row small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+  .desk-page .d-table-row span { display: inline-flex; align-items: center; gap: 6px; }
+  .desk-page .d-table-row svg { color: var(--accent-text); }
+  .desk-page .d-table-row strong { font-size: 15px; color: var(--ink); }
+  .desk-page .empty-state { display: grid; justify-items: center; gap: 8px; padding: 60px 20px; text-align: center; }
+  .desk-page .empty-state h2 { font-size: 24px; }
+  .desk-page .empty-state p { color: var(--muted); }
+
+  /* -------------------------------------------------------------- contact */
+  .desk-page .d-contact-grid {
+    display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: 32px; align-items: start;
+  }
+  .desk-page .d-contact-list { display: grid; gap: 12px; }
+  .desk-page .d-contact-card {
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px; align-items: center; padding: 16px;
+    border-radius: var(--radius-panel); border: 1px solid var(--sand-4); background: var(--on-dark);
+  }
+  .desk-page .d-contact-card:hover { border-color: var(--accent); }
+  .desk-page .d-contact-card .d-medallion { grid-row: span 2; }
+  .desk-page .d-contact-card b { font-size: 14px; }
+  .desk-page .d-contact-card > span:last-child { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .desk-page .d-contact-form {
+    display: grid; gap: 14px; padding: 26px;
+    border-radius: var(--radius-panel); border: 1px solid var(--sand-4); background: var(--sand-1);
+  }
+  .desk-page .d-contact-form h2 { font-size: 21px; }
+  .desk-page .d-contact-form label { display: grid; gap: 7px; font-size: 12.5px; font-weight: 650; color: var(--slate-8); }
+  .desk-page .d-contact-form :is(input, textarea, select) {
+    width: 100%; padding: 11px 13px; resize: vertical;
+    font: 400 14px/1.5 var(--font-sans); color: var(--ink);
+    border-radius: var(--radius-control); border: 1px solid var(--night-0); background: var(--on-dark);
+  }
+  .desk-page .d-contact-form :is(input, textarea, select):focus {
+    outline: 0; border-color: var(--accent); box-shadow: var(--shadow-focus);
+  }
+
+  /* ----------------------------------------------------------------- copy */
+  .desk-page .d-copy-page {
+    max-width: 1060px; margin: 0 auto;
+    padding: clamp(34px, 3.6vw, 56px) var(--d-gutter) clamp(40px, 4vw, 64px);
+  }
+  .desk-page .d-page-head { margin-bottom: 30px; }
+  .desk-page .d-page-head h1 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.1; letter-spacing: -.03em; }
+  .desk-page .d-page-head p { margin-top: 10px; font-size: 15.5px; color: var(--muted); }
+  .desk-page .d-lede { font-size: 16px; color: var(--night-5); }
+  .desk-page .d-sub-title { margin: 40px 0 18px; font-size: 26px; }
+  .desk-page .d-about {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 34px; align-items: center;
+  }
+  .desk-page .d-about-photo { height: 330px; overflow: hidden; border-radius: var(--radius-large); }
+  .desk-page .d-about-copy p { margin-bottom: 12px; font-size: 14.5px; line-height: 1.7; color: var(--slate-8); }
+  .desk-page .d-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 20px 0; }
+  .desk-page .d-stats div {
+    padding: 12px; border-radius: var(--radius-control);
+    background: var(--surface-cream); border: 1px solid var(--sand-4);
+  }
+  .desk-page .d-stats dt { font: 700 24px/1.15 var(--font-display); }
+  .desk-page .d-stats dd { margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+
+  /* The reference reveals blocks as they enter the viewport on desktop only.
+     Here they are simply visible: motion.js already animates what it finds, and
+     a page that depends on a script to become readable is a worse page. */
+  .desk-page .d-reveal { opacity: 1; transform: none; }
+
+  .desk-page :is(section[id], div[id]) { scroll-margin-top: calc(var(--d-head) + 16px); }
+}

@@ -22,6 +22,12 @@ $blurb = $type === 'All'
         ? 'The days of Hajj with a group leader who knows every rite.'
         : 'Umrah with a guide in Makkah and unhurried days in Madinah.');
 ?>
+<?php /* Wide screens get the catalogue tree: a filter rail and a three-up grid.
+         Below 960px only the phone tree is shown. */ ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/packages', get_defined_vars()) ?>
+</div>
+<div class="phone-only">
 <div class="screen">
   <header class="screen-head catalog-head">
     <div class="title-row">
@@ -104,4 +110,5 @@ $blurb = $type === 'All'
 
     <p class="caption mt-4">Prices are per adult travelling as part of a group. Hajj dates are subject to official announcements.</p>
   </div>
+</div>
 </div>

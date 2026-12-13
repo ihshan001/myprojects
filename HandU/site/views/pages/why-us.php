@@ -6,6 +6,12 @@
  * @var array $benefits
  */
 ?>
+<?php /* Wide screens get the desktop tree; the phone tree below is
+         hidden once it is on. Both render from the same data. */ ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/copy', get_defined_vars() + ['kind' => 'why']) ?>
+</div>
+<div class="phone-only">
 <div class="screen">
   <header class="screen-head">
     <div class="title-row">
@@ -29,4 +35,5 @@
       <?php endforeach ?>
     </div>
   </div>
+</div>
 </div>

@@ -211,3 +211,15 @@ function tripSpan(string $depart, int $days): string
 {
     return shortDate($depart) . ' – ' . shortDate(addDays($depart, $days - 1));
 }
+
+/**
+ * A month and year from an ISO date, e.g. "December 2026".
+ *
+ * The desktop home names each package by month rather than by date, so this is
+ * the one date helper the wide tree needs that the phone sheets do not.
+ */
+function monthLabel(string $iso): string
+{
+    $time = strtotime($iso);
+    return $time ? date('F Y', $time) : '';
+}

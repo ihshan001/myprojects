@@ -22,6 +22,11 @@ $benefits = [
     ['ShieldCheck', 'Nothing left to arrange', 'Visa, flights, hotels, transport and ziyarah are handled before you fly.'],
 ];
 ?>
+<?php /* Wide screens get the table; below 960px only the phone tree shows. */ ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/departures', get_defined_vars()) ?>
+</div>
+<div class="phone-only">
 <div class="screen">
   <header class="screen-head">
     <div class="title-row">
@@ -109,4 +114,5 @@ $benefits = [
         'extra' => 'mt-5',
     ]) ?>
   </div>
+</div>
 </div>

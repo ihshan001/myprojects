@@ -128,12 +128,14 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
         <?= icon($glyph, 17) ?><?= e($label) ?></a>
       <?php endforeach ?>
     </nav>
+    <?php if (\App\Data\Users::gated()): ?>
     <form method="post" action="<?= e(url('admin/logout')) ?>" style="padding:18px 20px 0">
       <?= csrf_field() ?>
       <button class="a-btn ghost small" type="submit" style="width:100%;justify-content:center">Sign out</button>
     </form>
+    <?php endif ?>
     <p style="padding:10px 20px;font-size:11.5px;color:rgba(255,255,255,.5)">
-      <?= e($user['email'] ?? '') ?></p>
+      <?= e($user['name'] ?? '') ?><br><?= e($user['email'] ?? '') ?></p>
   </aside>
 
   <main class="a-main">

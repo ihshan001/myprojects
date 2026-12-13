@@ -38,7 +38,12 @@ final class Site
             'canonical' => url('home'),
             'nextDeparture' => Packages::nextDeparture('Umrah') ?? Packages::nextDeparture(),
             'packages' => Packages::all(),
-            'featured' => Packages::featured(3),
+            // Featured cards name their month and date, so they carry the same
+            // next departure the catalogue attaches — one query shape, reused.
+            'featured' => array_map(function (array $package): array {
+                $package['next_date'] = Packages::departures((int)$package['id'])[0] ?? null;
+                return $package;
+            }, Packages::featured(3)),
             'gallery' => Content::homeGallery(6),
             'faqs' => Content::homeFaqs(5),
             'credentials' => Content::credentials(),

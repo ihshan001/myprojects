@@ -120,13 +120,49 @@ final class Users
         ];
     }
 
+    /**
+     * The back office is open for now: no sign-in, no session.
+     *
+     * It is one edit to restore — set GATE to true and every admin route asks for
+     * a login again, exactly as before. Until then these routes act as the office
+     * owner, because the gate that used to decide that is the thing turned off.
+     */
+    private const GATE = false;
+
+    public static function gated(): bool
+    {
+        return self::GATE;
+    }
+
     public static function requireLogin(): array
     {
+        if (!self::GATE) {
+            return self::owner();
+        }
         $user = self::current();
         if ($user === null) {
             redirect('/admin/login');
         }
         return $user;
+    }
+
+    /** The account an un-gated back office acts as: the first active owner. */
+    public static function owner(): array
+    {
+        $user = row(
+            "SELECT id, email, name, role FROM users
+              WHERE role = 'owner' AND is_active = 1
+              ORDER BY id LIMIT 1"
+        );
+        if (!$user) {
+            $user = row('SELECT id, email, name, role FROM users WHERE is_active = 1 ORDER BY id LIMIT 1');
+        }
+        return [
+            'id' => (int)$user['id'],
+            'email' => $user['email'],
+            'name' => $user['name'],
+            'role' => $user['role'],
+        ];
     }
 
     public static function logout(): void

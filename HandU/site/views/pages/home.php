@@ -20,6 +20,14 @@ $company = setting('company_name');
 $since = setting('since', '2011');
 $nextDeparture = $nextDeparture ?? $trip;
 ?>
+<?php /* Two trees, one page. The wide one is a normal document — top bar, footer,
+         full-width sections — and is hidden below 960px by its own query. The
+         phone tree is the design as drawn and is hidden once the wide one is on.
+         Both render from the same data, so nothing can drift out of sync. */ ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/home', get_defined_vars() + ['credentials' => $credentials ?? []]) ?>
+</div>
+<div class="phone-only">
 <div class="screen screen-scroll h-home">
   <h1 class="sr-only"><?= e($company) ?> <?= e(setting('screen_title', 'Hajj & Umrah journeys')) ?></h1>
 
@@ -276,4 +284,5 @@ $nextDeparture = $nextDeparture ?? $trip;
     </nav>
     <p class="h-copyright">© <?= date('Y') ?> <?= e($company) ?>. All rights reserved.</p>
   </footer>
+</div>
 </div>

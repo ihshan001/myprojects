@@ -1,4 +1,10 @@
 <?php /** @var array $pageMeta @var array $faqs */ ?>
+<?php /* Wide screens get the desktop tree; the phone tree below is
+         hidden once it is on. Both render from the same data. */ ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/copy', get_defined_vars() + ['kind' => 'faqs']) ?>
+</div>
+<div class="phone-only">
 <div class="screen screen-scroll">
   <header class="screen-head">
     <div class="title-row">
@@ -18,4 +24,5 @@
       <?= button('Contact Us', ['href' => url('contact'), 'after' => 'ArrowRight']) ?>
     </div>
   </div>
+</div>
 </div>

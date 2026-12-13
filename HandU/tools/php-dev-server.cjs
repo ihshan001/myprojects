@@ -514,6 +514,15 @@ async function main() {
         }
       }
 
+      // Template edits, without a restart. php.refresh() throws the in-memory
+      // instance away — and with it the database — but `mirror()` only copies
+      // files, so this keeps every row you edited while you work.
+      if (req.method === 'POST' && url.pathname === '/__sync') {
+        await mirror()
+        res.writeHead(200, { 'Content-Type': 'text/plain' })
+        return res.end('synced')
+      }
+
       // The root explains the two halves of this server instead of dropping a
       // developer into the shop window with no sign of the back door.
       if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/') {

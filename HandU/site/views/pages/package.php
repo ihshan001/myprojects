@@ -20,6 +20,10 @@ $openDates = array_values(array_filter(
 ));
 $firstOpen = $openDates[0] ?? null;
 ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/package', get_defined_vars()) ?>
+</div>
+<div class="phone-only">
 <div class="screen">
   <div class="screen-scroll">
     <div class="detail-photo">
@@ -193,4 +197,5 @@ $firstOpen = $openDates[0] ?? null;
     ]) ?>
     <?php endif ?>
   </div>
+</div>
 </div>

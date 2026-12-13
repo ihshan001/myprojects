@@ -20,6 +20,10 @@ $link = function (string $glyph, string $label, string $text, string $href): str
         . '</a>';
 };
 ?>
+<div class="desk-only">
+  <?= App\Support\View::render('desktop/contact', get_defined_vars()) ?>
+</div>
+<div class="phone-only">
 <div class="screen">
   <header class="screen-head">
     <div class="title-row">
@@ -54,4 +58,5 @@ $link = function (string $glyph, string $label, string $text, string $href): str
     <?= button('Send a Message', ['variant' => 3, 'href' => url('message'), 'block' => true, 'extra' => 'mt-5']) ?>
     <p class="contact-foot"><?= e(setting('licence')) ?> · Licensed since <?= e(setting('since')) ?></p>
   </div>
+</div>
 </div>

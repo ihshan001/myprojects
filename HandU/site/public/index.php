@@ -52,12 +52,13 @@ function nah_dispatch(): void
             return;
         }
 
-        // Admin area. Login and logout are handled before the guard.
-        if ($path === 'admin/login') {
+        // Admin area. Login and logout are handled before the guard, and exist
+        // only while the gate is on — with it off there is nothing to sign in to.
+        if ($path === 'admin/login' && \App\Data\Users::gated()) {
             (new \App\Http\Auth())->login();
             return;
         }
-        if ($path === 'admin/logout') {
+        if ($path === 'admin/logout' && \App\Data\Users::gated()) {
             (new \App\Http\Auth())->logout();
             return;
         }
