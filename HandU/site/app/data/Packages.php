@@ -128,6 +128,78 @@ final class Packages
     }
 
     /**
+     * Every departure on every package in a date range — the back office's
+     * calendar and its departures list both read this.
+     *
+     * Unlike allUpcoming() this ignores published state, seat counts and the
+     * future: an office has to see the date it closed and the date that sold
+     * out, which is exactly what the public query filters away.
+     */
+    public static function calendarByMonth(string $from, string $to): array
+    {
+        return rows(
+            'SELECT d.*, p.name, p.slug, p.trip_type, p.days, p.stars, p.price_sar, p.is_published
+               FROM package_dates d
+               JOIN packages p ON p.id = d.package_id
+              WHERE d.depart_date >= :from AND d.depart_date <= :to
+              ORDER BY d.depart_date, p.name',
+            ['from' => $from, 'to' => $to]
+        );
+    }
+
+    /**
+     * Departures with how many bookings each has taken.
+     *
+     * The count is bookings, not seats: an enquiry is one party whether it
+     * brings one pilgrim or five, and the office asks "who is on this date?"
+     * before it asks "how many seats?".
+     */
+    public static function departuresForAdmin(string $filter = 'upcoming'): array
+    {
+        // Which dates, and the one parameter that clause needs. Kept together
+        // so a filter can never end up with a placeholder it has no value for.
+        [$where, $params] = match ($filter) {
+            'past'   => ['d.depart_date < :today', ['today' => gmdate('Y-m-d')]],
+            'closed' => ['d.is_open = 0', []],
+            'all'    => ['1 = 1', []],
+            default  => ['d.depart_date >= :today', ['today' => gmdate('Y-m-d')]],
+        };
+        return rows(
+            'SELECT d.*, p.name, p.slug, p.trip_type, p.days, p.stars,
+                    (SELECT COUNT(*) FROM enquiries e
+                      WHERE e.package_date_id = d.id AND e.kind = \'booking\') AS bookings
+               FROM package_dates d
+               JOIN packages p ON p.id = d.package_id
+              WHERE ' . $where . '
+              ORDER BY d.depart_date, p.name',
+            $params
+        );
+    }
+
+    /**
+     * Fill a month grid: leading blanks for the weekdays before the first of the
+     * month, then the days themselves, so a calendar can be drawn as 7 columns
+     * without arithmetic in the template.
+     *
+     * Returns ['label' => 'December 2026', 'cells' => [null, null, 1, 2, …]].
+     */
+    public static function monthGrid(int $year, int $month): array
+    {
+        $first = mktime(0, 0, 0, $month, 1, $year) ?: 0;
+        $days = (int)date('t', $first);
+        // date('N') is 1..7 with Monday first; the grid runs Monday to Sunday.
+        $lead = (int)date('N', $first) - 1;
+        $cells = array_merge(array_fill(0, $lead, null), range(1, $days));
+        return [
+            'label' => date('F Y', $first),
+            'year' => $year,
+            'month' => $month,
+            'cells' => $cells,
+            'days' => $days,
+        ];
+    }
+
+    /**
      * Claim seats for a submitted request.
      *
      * ONE statement does the check and the decrement together, so two families

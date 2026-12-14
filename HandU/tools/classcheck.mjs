@@ -19,6 +19,13 @@ let css = readFileSync(CSS, 'utf8')
 // legitimate, so they count as defined.
 const adminLayout = readFileSync('site/views/layout/admin.php', 'utf8')
 for (const m of adminLayout.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) css += '\n' + m[1]
+// A screen may carry its own <style> too — the departures calendar does. Its
+// rules are as legitimate as the shell's, so they count as defined.
+for (const file of readdirSync(join(VIEWS, 'admin'))) {
+  if (!file.endsWith('.php')) continue
+  const src = readFileSync(join(VIEWS, 'admin', file), 'utf8')
+  for (const m of src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) css += '\n' + m[1]
+}
 // Every class selector the stylesheet defines.
 const defined = new Set()
 for (const m of css.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) defined.add(m[1])

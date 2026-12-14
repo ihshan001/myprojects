@@ -12,7 +12,8 @@
 $nav = [
   ['Dashboard', 'admin', 'House'],
   ['Packages', 'admin/packages', 'Store'],
-  ['Enquiries', 'admin/enquiries', 'Mail'],
+  ['Departures', 'admin/departures', 'CalendarDays'],
+  ['Bookings', 'admin/enquiries?kind=booking', 'Mail'],
   ['Content', 'admin/content', 'PencilLine'],
   ['Settings', 'admin/settings', 'Tag'],
   ['Photos', 'admin/media', 'Images'],
@@ -101,6 +102,12 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   .a-pill.booked { background: #d1fae5; color: #065f46; }
   .a-pill.contacted { background: #dbeafe; color: #1e40af; }
   .a-pill.lost, .a-pill.expired { background: #f3f4f6; color: #6b7280; }
+  /* A toolbar of filters: wraps rather than squeezing the fields to nothing. */
+  .a-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .a-toolbar .a-field { margin: 0; flex: 1 1 180px; min-width: 0; }
+  .a-toolbar .a-btn { flex: none; }
+  /* Cells that hold a form: no box, so a table row doesn't hold boxes in boxes. */
+  .a-inline-form { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .a-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
   .a-media { border: 1px solid rgba(0,0,0,.08); border-radius: 12px; overflow: hidden; background: #fff; }
   .a-media img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; background: #eee; }
@@ -109,12 +116,57 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   .a-media code { font-size: 11px; color: #6b7280; word-break: break-all; }
   .a-note { font-size: 12.5px; color: #6b7280; margin: 6px 0 0; }
   .a-inline { display: inline; }
-  @media (max-width: 760px) {
+  @media (max-width: 900px) {
     .a-shell { grid-template-columns: 1fr; }
-    .a-side { position: static; height: auto; }
-    .a-nav { display: flex; overflow-x: auto; }
-    .a-nav a { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
+    /* The nav becomes a scrolling strip. `min-width: 0` on the grid item is what
+       keeps that strip inside the screen: without it the column grows to the
+       nav's full width and the whole page scrolls sideways instead. */
+    /* `overflow-x: clip` makes the sidebar itself the scroll container, so the
+       nav's own horizontal scrolling is never handed to the page. Without it a
+       long page could be scrolled sideways by the off-screen nav links. */
+    .a-side { position: static; height: auto; padding-bottom: 0; min-width: 0; overflow-x: clip; isolation: isolate; }
+    .a-shell > * { min-width: 0; }
+    .a-brand { padding-bottom: 12px; }
+    .a-nav { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .a-nav::-webkit-scrollbar { display: none; }
+    .a-nav a { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; padding: 11px 14px; }
     .a-nav a[aria-current="page"] { border-bottom-color: var(--accent, #bc841a); }
+    .a-main { padding: 20px 16px 56px; }
+    .a-head h1 { font-size: 20px; }
+  }
+
+  /* Tables become cards once they can no longer hold their columns.
+     A horizontally scrolling table hides the last column off-screen — which is
+     usually the buttons — so each row instead becomes its own block with its
+     column names as labels. `data-label` on the cell supplies the name. */
+  @media (max-width: 820px) {
+    .a-table, .a-table tbody, .a-table tr, .a-table td { display: block; width: 100%; }
+    .a-table thead { display: none; }
+    .a-table tr {
+      position: relative; margin-bottom: 12px; padding: 12px 14px;
+      border: 1px solid rgba(0,0,0,.09); border-radius: 12px; background: #fff;
+    }
+    .a-table td { padding: 3px 0; border: 0; }
+    .a-table td::before {
+      content: attr(data-label);
+      display: block; margin-bottom: 2px;
+      font-size: 10.5px; font-weight: 600; letter-spacing: .07em;
+      text-transform: uppercase; color: #6b7280;
+    }
+    .a-table td:empty { display: none; }
+    /* A cell with no label (an actions row) keeps its own layout. */
+    .a-table td[data-label=""]::before { display: none; }
+    .a-table td[data-label=""] { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; margin-top: 6px; border-top: 1px solid rgba(0,0,0,.06); }
+    .a-table td[data-label=""] .a-inline-form { width: 100%; }
+    .a-table .a-input { width: 100%; max-width: 160px; }
+  }
+
+  @media (max-width: 560px) {
+    .a-actions { flex-direction: column; align-items: stretch; }
+    .a-actions .a-btn { justify-content: center; }
+    .a-card { padding: 14px 14px; border-radius: 12px; }
+    .a-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .a-grid2 { grid-template-columns: 1fr; }
   }
 </style>
 </head>

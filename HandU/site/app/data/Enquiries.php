@@ -183,10 +183,14 @@ final class Enquiries
 
     // ------------------------------------------------------------- admin use
 
-    public static function paginate(string $status = '', string $search = '', int $page = 1, int $perPage = 25): array
+    public static function paginate(string $status = '', string $search = '', int $page = 1, int $perPage = 25, string $kind = ''): array
     {
         $where = [];
         $params = [];
+        if ($kind !== '') {
+            $where[] = 'kind = :kind';
+            $params['kind'] = $kind;
+        }
         if ($status !== '') {
             $where[] = 'status = :status';
             $params['status'] = $status;

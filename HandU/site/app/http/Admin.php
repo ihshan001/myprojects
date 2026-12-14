@@ -8,7 +8,8 @@
  *   /admin                  dashboard
  *   /admin/packages         list
  *   /admin/package/{id}     edit one  (id = 0 to create)
- *   /admin/departures       all dates for a package
+ *   /admin/departures       every package's dates, for the diary
+ *   /admin/departures/{id}  one package's dates, with its calendar
  *   /admin/enquiries        inbox
  *   /admin/enquiry/{id}     one enquiry
  *   /admin/content          pages, FAQs, benefits, reviews
@@ -79,6 +80,9 @@ final class Admin
             ),
             'released' => $released,
             'revenue' => (int)scalar("SELECT COALESCE(SUM(total_lkr),0) FROM enquiries WHERE status = 'booked'", [], 0),
+            // The next six departures, with how full each is — the first thing
+            // the office asks at the start of a day.
+            'nextDepartures' => array_slice(Packages::departuresForAdmin('upcoming'), 0, 6),
         ]);
     }
 
@@ -263,27 +267,55 @@ final class Admin
 
     private function departures(array $user, int $packageId): void
     {
+        // No package named: the diary across every package, which is where the
+        // office starts when it asks "what is going out next?".
+        if ($packageId === 0) {
+            $filter = in_array(get('show'), ['upcoming', 'past', 'closed', 'all'], true) ? get('show') : 'upcoming';
+            View::admin('departures-all', [
+                'pageTitle' => 'Departures',
+                'user' => $user,
+                'filter' => $filter,
+                'rows' => Packages::departuresForAdmin($filter),
+            ]);
+            return;
+        }
+
         if (is_post()) {
             csrf_check();
             $action = post('action');
 
             if ($action === 'add') {
-                $date = post('depart_date');
+                $first = post('depart_date');
                 $seats = max(1, int_post('seats_total', 20));
                 $group = max(1, int_post('group_size', 40));
+                // A run, not just a date. 1 means "just this one".
+                $step = in_array(int_post('repeat', 1), [1, 7, 14, 30], true) ? int_post('repeat', 1) : 1;
                 $pkg = Packages::find($packageId);
-                if ($pkg && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-                    try {
-                        q(
-                            'INSERT INTO package_dates (package_id, depart_date, seats_total, seats_left, seats_held, group_size, is_open)
-                             VALUES (?,?,?,?,0,?,1)',
-                            [$packageId, $date, $seats, $seats, $group]
-                        );
-                        audit('departure.add', 'package_dates', (int)db()->lastInsertId(), $date);
-                        flash('Departure added.');
-                    } catch (\PDOException $e) {
-                        flash('That date already exists for this package.', 'error');
+
+                if ($pkg && preg_match('/^\d{4}-\d{2}-\d{2}$/', $first)) {
+                    $added = 0;
+                    $skipped = 0;
+                    // Four in a run: a season goes out as a block, and more than
+                    // that is easier to add with a second visit than to undo.
+                    for ($i = 0; $i < ($step === 1 ? 1 : 4); $i++) {
+                        $date = date('Y-m-d', strtotime($first . ' +' . ($i * $step) . ' days'));
+                        try {
+                            q(
+                                'INSERT INTO package_dates (package_id, depart_date, seats_total, seats_left, seats_held, group_size, is_open)
+                                 VALUES (?,?,?,?,0,?,1)',
+                                [$packageId, $date, $seats, $seats, $group]
+                            );
+                            audit('departure.add', 'package_dates', (int)db()->lastInsertId(), $date);
+                            $added++;
+                        } catch (\PDOException $e) {
+                            $skipped++;
+                        }
                     }
+                    $message = $added . ' ' . ($added === 1 ? 'date' : 'dates') . ' added.';
+                    if ($skipped > 0) {
+                        $message .= ' ' . $skipped . ' already existed and ' . ($skipped === 1 ? 'was' : 'were') . ' skipped.';
+                    }
+                    flash($message, $added === 0 ? 'error' : 'ok');
                 }
             }
 
@@ -333,11 +365,45 @@ final class Admin
             return;
         }
 
+        // The list carries each date's booking count, so the office can see who
+        // is on a departure without leaving the page.
+        $dates = rows(
+            'SELECT d.*,
+                    (SELECT COUNT(*) FROM enquiries e
+                      WHERE e.package_date_id = d.id AND e.kind = \'booking\') AS bookings
+               FROM package_dates d
+              WHERE d.package_id = ?
+              ORDER BY d.depart_date',
+            [$packageId]
+        );
+
+        // The calendar shows one month, defaulting to this month unless the
+        // package has nothing left in it — then the soonest month with dates.
+        $month = preg_match('/^\d{4}-\d{2}$/', get('month')) ? get('month') : '';
+        if ($month === '') {
+            $today = gmdate('Y-m');
+            $future = array_filter($dates, fn($d) => $d['depart_date'] >= gmdate('Y-m-d'));
+            $month = $future ? substr(array_values($future)[0]['depart_date'], 0, 7) : $today;
+        }
+        [$year, $mon] = array_map('intval', explode('-', $month));
+        $calendar = Packages::monthGrid($year, $mon);
+        $byDay = [];
+        foreach ($dates as $date) {
+            if (str_starts_with($date['depart_date'], sprintf('%04d-%02d', $year, $mon))) {
+                $byDay[(int)substr($date['depart_date'], 8, 2)][] = $date;
+            }
+        }
+
         View::admin('departures', [
             'pageTitle' => 'Departures — ' . $package['name'],
             'user' => $user,
             'package' => $package,
-            'dates' => rows('SELECT * FROM package_dates WHERE package_id = ? ORDER BY depart_date', [$packageId]),
+            'dates' => $dates,
+            'calendar' => $calendar,
+            'byDay' => $byDay,
+            'prev' => gmdate('Y-m', (int)mktime(0, 0, 0, $mon - 1, 1, $year)),
+            'next' => gmdate('Y-m', (int)mktime(0, 0, 0, $mon + 1, 1, $year)),
+            'openCount' => count(array_filter($dates, fn($d) => (int)$d['is_open'] === 1 && $d['depart_date'] >= gmdate('Y-m-d'))),
         ]);
     }
 
@@ -347,6 +413,10 @@ final class Admin
     {
         $status = get('status');
         $search = get('q');
+        // `kind=booking` is the Bookings screen: the same list, narrowed to the
+        // requests that are actual bookings rather than messages.
+        $kind = get('kind');
+        $kind = in_array($kind, ['booking', 'contact', 'custom'], true) ? $kind : '';
         $page = max(1, (int)(get('page') ?: 1));
 
         if (is_post()) {
@@ -359,12 +429,13 @@ final class Admin
         }
 
         View::admin('enquiries', [
-            'pageTitle' => 'Enquiries',
+            'pageTitle' => $kind === 'booking' ? 'Bookings' : 'Enquiries',
             'user' => $user,
-            'result' => Enquiries::paginate($status, $search, $page, 25),
+            'result' => Enquiries::paginate($status, $search, $page, 25, $kind),
             'counts' => Enquiries::counts(),
             'status' => $status,
             'search' => $search,
+            'kind' => $kind,
         ]);
     }
 

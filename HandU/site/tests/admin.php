@@ -56,8 +56,14 @@ ob_start(); $admin->handle('admin/package/0'); $new = ob_get_clean();
 check('new package form renders', str_contains($new, 'New package') || str_contains($new, 'Save package'));
 
 ob_start(); $admin->handle('admin/departures/1'); $deps = ob_get_clean();
-check('departures screen renders', str_contains($deps, 'Add a departure'));
+check('departures screen renders', str_contains($deps, 'Add dates'));
+check('  the month calendar is drawn', str_contains($deps, 'a-cal-day'));
 check('  real dates listed', substr_count($deps, 'price_override_sar') > 0);
+check('  the booking count is per date', str_contains($deps, 'data-label="Bookings"'));
+
+ob_start(); $admin->handle('admin/departures'); $diary = ob_get_clean();
+check('the diary lists every package\'s dates', str_contains($diary, 'Every date, across every package'));
+check('  and filters by what is coming up', str_contains($diary, 'Coming up'));
 
 ob_start(); $admin->handle('admin/enquiries'); $inbox = ob_get_clean();
 check('enquiries inbox renders', str_contains($inbox, 'Export CSV'));

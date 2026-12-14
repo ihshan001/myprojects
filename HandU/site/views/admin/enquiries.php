@@ -1,7 +1,27 @@
-<?php /** @var array $result @var array $counts @var string $status @var string $search */ ?>
+<?php
+/**
+ * The request list: bookings, messages and custom-trip requests in one table.
+ *
+ * `kind` narrows it — the nav's Bookings item is this same screen with
+ * `kind=booking` — and the filter keeps that narrowing when you change status,
+ * search or page, so the tab you are on never silently widens.
+ *
+ * @var array  $result
+ * @var array  $counts
+ * @var string $status
+ * @var string $search
+ * @var string $kind
+ */
+$kind = $kind ?? '';
+$keep = static fn(array $extra): string => url('admin/enquiries?' . http_build_query(array_merge(
+    array_filter(['kind' => $kind, 'status' => $status, 'q' => $search]),
+    $extra
+)));
+?>
 <div class="a-card">
   <div class="a-head" style="margin-bottom:12px">
     <form method="get" style="display:flex;gap:8px;flex-wrap:wrap">
+      <?php if ($kind !== ''): ?><input type="hidden" name="kind" value="<?= e($kind) ?>"><?php endif ?>
       <input class="a-input" style="width:220px" name="q" value="<?= e($search) ?>" placeholder="Name, phone, reference…">
       <select class="a-select" style="width:150px" name="status">
         <option value="">All statuses</option>
@@ -12,7 +32,7 @@
       </select>
       <button class="a-btn" type="submit">Filter</button>
       <?php if ($status !== '' || $search !== ''): ?>
-      <a class="a-btn ghost" href="<?= e(url('admin/enquiries')) ?>">Clear</a>
+      <a class="a-btn ghost" href="<?= e(url('admin/enquiries' . ($kind !== '' ? '?kind=' . $kind : ''))) ?>">Clear</a>
       <?php endif ?>
     </form>
     <form method="post"><?= csrf_field() ?>
@@ -25,14 +45,14 @@
     <tbody>
       <?php foreach ($result['items'] as $item): ?>
       <tr>
-        <td><a href="<?= e(url('admin/enquiry/' . $item['id'])) ?>"><?= e($item['reference']) ?></a></td>
-        <td><?= e($item['name']) ?></td>
-        <td><?= e($item['phone']) ?><br><small style="color:#6b7280"><?= e($item['email']) ?></small></td>
-        <td><?= e($item['kind']) ?></td>
-        <td><?= e($item['package_name'] ?? '—') ?><?= $item['depart_date'] ? '<br><small style="color:#6b7280">' . e($item['depart_date']) . '</small>' : '' ?></td>
-        <td><?= $item['total_lkr'] ? e(App\Support\Money::format((int)$item['total_lkr'])) : '—' ?></td>
-        <td><span class="a-pill <?= e($item['status']) ?>"><?= e($item['status']) ?></span></td>
-        <td><?= e(date('j M, H:i', strtotime($item['created_at'] . ' UTC'))) ?></td>
+        <td data-label="Reference"><a href="<?= e(url('admin/enquiry/' . $item['id'])) ?>"><?= e($item['reference']) ?></a></td>
+        <td data-label="Name"><?= e($item['name']) ?></td>
+        <td data-label="Contact"><?= e($item['phone']) ?><br><small style="color:#6b7280"><?= e($item['email']) ?></small></td>
+        <td data-label="Type"><?= e($item['kind']) ?></td>
+        <td data-label="Package"><?= e($item['package_name'] ?? '—') ?><?= $item['depart_date'] ? '<br><small style="color:#6b7280">' . e($item['depart_date']) . '</small>' : '' ?></td>
+        <td data-label="Total"><?= $item['total_lkr'] ? e(App\Support\Money::format((int)$item['total_lkr'])) : '—' ?></td>
+        <td data-label="Status"><span class="a-pill <?= e($item['status']) ?>"><?= e($item['status']) ?></span></td>
+        <td data-label="Received"><?= e(date('j M, H:i', strtotime($item['created_at'] . ' UTC'))) ?></td>
       </tr>
       <?php endforeach ?>
       <?php if (!$result['items']): ?>
@@ -45,7 +65,7 @@
   <div class="a-actions">
     <?php for ($p = 1; $p <= $result['pages']; $p++): ?>
     <a class="a-btn <?= $p === $result['page'] ? '' : 'ghost' ?> small"
-       href="<?= e(url('admin/enquiries?page=' . $p . ($status !== '' ? '&status=' . urlencode($status) : '') . ($search !== '' ? '&q=' . urlencode($search) : ''))) ?>"><?= $p ?></a>
+       href="<?= e($keep(['page' => $p])) ?>"><?= $p ?></a>
     <?php endfor ?>
   </div>
   <?php endif ?>

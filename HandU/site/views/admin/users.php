@@ -1,17 +1,16 @@
 <?php /** @var array $users @var array $user */ ?>
 <div class="a-card">
-  <h2>Accounts</h2>
   <table class="a-table">
     <thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Active</th><th>Last sign-in</th><th></th></tr></thead>
     <tbody>
       <?php foreach ($users as $account): ?>
       <tr>
-        <td><?= e($account['email']) ?><?= (int)$account['id'] === (int)$user['id'] ? ' <span class="a-pill booked">you</span>' : '' ?></td>
-        <td><?= e($account['name']) ?></td>
-        <td><?= e($account['role']) ?></td>
-        <td><?= (int)$account['is_active'] === 1 ? '✓' : '—' ?></td>
-        <td><?= e($account['last_login_at'] ?? 'never') ?></td>
-        <td style="white-space:nowrap">
+        <td data-label="Email"><?= e($account['email']) ?><?= (int)$account['id'] === (int)$user['id'] ? ' <span class="a-pill booked">you</span>' : '' ?></td>
+        <td data-label="Name"><?= e($account['name']) ?></td>
+        <td data-label="Role"><?= e($account['role']) ?></td>
+        <td data-label="Active"><?= (int)$account['is_active'] === 1 ? '✓' : '—' ?></td>
+        <td data-label="Last sign-in"><?= e($account['last_login_at'] ?? 'never') ?></td>
+        <td data-label="" style="white-space:nowrap">
           <form method="post" class="a-inline"><?= csrf_field() ?>
             <input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<?= (int)$account['id'] ?>">
             <button class="a-btn ghost small" type="submit"><?= (int)$account['is_active'] === 1 ? 'Disable' : 'Enable' ?></button></form>

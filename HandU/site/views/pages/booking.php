@@ -35,6 +35,10 @@ $value = fn(string $key): string => (string)($old[$key] ?? '');
 
   <form class="screen-form" method="post" action="<?= e(url('book/' . $package['slug'])) ?>" novalidate>
     <input type="hidden" name="_token" value="<?= e(csrf_token()) ?>">
+    <?php /* The handler needs to know this is a booking and which journey it is
+             for; the slug in the action is not enough to price it. */ ?>
+    <input type="hidden" name="kind" value="booking">
+    <input type="hidden" name="package_id" value="<?= (int)$package['id'] ?>">
 
     <div class="screen-scroll inset-screen form-stack personal-info">
 

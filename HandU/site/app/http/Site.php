@@ -269,6 +269,11 @@ final class Site
                 'error' => $message,
                 'errors' => [$message],
                 'old' => $_POST,
+                // The form re-renders the date the guest chose and the rate it
+                // quoted, or the second attempt would lose both and read as a
+                // different form. Without these the template warns on null.
+                'selectedDate' => (string)int_post('package_date_id'),
+                'rate' => (int)setting('rate_lkr', '92'),
             ]);
             return;
         }

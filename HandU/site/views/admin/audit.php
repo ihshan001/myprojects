@@ -6,11 +6,11 @@
     <tbody>
       <?php foreach ($entries as $entry): ?>
       <tr>
-        <td><?= e($entry['created_at']) ?></td>
-        <td><?= e($entry['email'] ?? '—') ?></td>
-        <td><code style="font-size:12px"><?= e($entry['action']) ?></code></td>
-        <td><?= e($entry['entity']) ?><?= $entry['entity_id'] ? ' #' . (int)$entry['entity_id'] : '' ?></td>
-        <td><?= e($entry['detail']) ?></td>
+        <td data-label="When"><?= e($entry['created_at']) ?></td>
+        <td data-label="Who"><?= e($entry['email'] ?? '—') ?></td>
+        <td data-label="Action"><code style="font-size:12px"><?= e($entry['action']) ?></code></td>
+        <td data-label="Record"><?= e($entry['entity']) ?><?= $entry['entity_id'] ? ' #' . (int)$entry['entity_id'] : '' ?></td>
+        <td data-label="Detail"><?= e($entry['detail']) ?></td>
       </tr>
       <?php endforeach ?>
       <?php if (!$entries): ?>
