@@ -70,6 +70,20 @@ $settings = file_get_contents('/site/views/admin/settings.php');
 check('settings show a plain sentence, not a database key', str_contains($settings, 'A new booking is texted'), true);
 check('  no raw key is printed', str_contains($settings, '<code>set_'), false);
 
+// --- Upgrading a site that already has data -------------------------------
+// There was no migration mechanism: a schema change meant a manual ALTER on a
+// live database, which is a broken screen waiting to happen.
+check('the database knows its schema version', App\Support\Migrations::current() >= 1, true);
+check('  the lock columns exist', (bool)row('SELECT locked_at FROM enquiries LIMIT 1', []) !== false, true);
+$versionBefore = App\Support\Migrations::current();
+App\Support\Migrations::run();   // running twice must be harmless
+check('  running the migrations again changes nothing', App\Support\Migrations::current(), $versionBefore);
+// A column the schema needs but an old database lacks is added, not assumed.
+q('UPDATE enquiries SET lock_reason = ? WHERE id = 1', ['kept']);
+App\Support\Migrations::run();
+check('  existing data survives a migration',
+    (string)scalar('SELECT lock_reason FROM enquiries WHERE id = 1', [], ''), 'kept');
+
 // --- The shell: can somebody find their way around? -----------------------
 // A fresh seed has no staff — the installer makes the first account — so the
 // checks that need to be signed in make their own owner and remove it at the end.
@@ -118,10 +132,23 @@ check('  a name cannot break out of the script block',
     $json !== '' && !str_contains($json, '</script>'), true);
 check('  but it is still findable', str_contains($json, 'Amina'), true);
 q('UPDATE enquiries SET name = ? WHERE id = 1', [(string)($row['name'] ?? 'Amina Farook')]);
+// A booking that arrived from the website is locked: the customer's words are
+// theirs. Editing needs an explicit unlock with a reason, and it re-locks.
+q('UPDATE enquiries SET locked_at = ?, lock_reason = ? WHERE id = 1', [now(), 'Submitted by the customer']);
 ob_start(); $admin->handle('admin/enquiry/1'); $enq = ob_get_clean();
-check('a wrong name can be fixed without deleting the booking',
-    str_contains($enq, 'value="details"'), true);
-check('  and the correction form is filled in', str_contains($enq, 'name="phone"'), true);
+check('a customer booking arrives locked', str_contains($enq, 'Locked — this is what the customer submitted'), true);
+check('  and offers no field form until unlocked', str_contains($enq, 'value="details"'), false);
+check('  but does offer to unlock', str_contains($enq, 'value="unlock"'), true);
+$before = (string)scalar('SELECT name FROM enquiries WHERE id = 1', [], '');
+$_POST = ['action' => 'details', 'name' => 'TAMPERED', 'phone' => '0', 'email' => 'x@y.z'];
+$prevPost = $_POST;
+try { ob_start(); $admin->handle('admin/enquiry/1'); ob_end_clean(); } catch (\App\Support\ResponseEnd $e) { ob_end_clean(); }
+check('  a locked booking cannot be edited even by posting the form', $before,
+    (string)scalar('SELECT name FROM enquiries WHERE id = 1', [], ''));
+q('UPDATE enquiries SET locked_at = NULL WHERE id = 1');
+ob_start(); $admin->handle('admin/enquiry/1'); $open = ob_get_clean();
+check('  unlocked, the correction form appears', str_contains($open, 'value="details"'), true);
+check('  and it is filled in with what we hold', str_contains($open, 'name="phone"'), true);
 
 // --- Finding one booking among many --------------------------------------
 // The inbox joins `packages`, which also has a `name` column. A bare `name` in

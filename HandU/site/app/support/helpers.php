@@ -191,6 +191,31 @@ function rate_limit(string $bucket, int $max, int $seconds): bool
 
 /** Write an audit entry. Called from admin mutations. */
 /**
+ * A phone number in the form WhatsApp needs: digits only, with a country code.
+ *
+ * A Sri Lankan number is written half a dozen ways — "+94 77 123 4567",
+ * "0094 77 ...", "0771 234567", "077-123-4567". Stripping everything that is not
+ * a digit (what this used to do) turns the first into "94771234567" and the
+ * last two into "0771234567", which wa.me rejects. This normalises all of them.
+ */
+function phone_e164(string $phone): string
+{
+    $digits = preg_replace('/\D+/', '', $phone) ?? '';
+    if ($digits === '') {
+        return '';
+    }
+    if (str_starts_with($digits, '00')) {
+        $digits = substr($digits, 2);          // 0094… is an international prefix
+    }
+    if (str_starts_with($digits, '0')) {
+        $digits = '94' . substr($digits, 1);   // a local number
+    } elseif (!str_starts_with($digits, '94') && strlen($digits) <= 9) {
+        $digits = '94' . $digits;              // 771234567, typed without the 0
+    }
+    return $digits;
+}
+
+/**
  * The sub-heading a setting belongs under.
  *
  * Grouping happens by name because the settings were seeded by the design, not

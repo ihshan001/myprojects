@@ -319,11 +319,11 @@ INSERT INTO package_dates (package_id, depart_date, seats_total, seats_left, sea
 -- form. They are sample data — "Before you go live" is where they are noticed.
 INSERT INTO enquiries (reference, kind, status, name, phone, email, notes, package_id,
   package_date_id, party_json, tier, room, payment, total_sar, total_lkr, rate_used,
-  admin_notes, source, created_at) VALUES
+  admin_notes, source, created_at, locked_at, lock_reason) VALUES
 ('NAH-DEMO0001','booking','new','Amina Farook','+94 77 765 4321','amina@example.com',
  'Wheelchair, please, and a room near the lift.',1,1,'{"adults":2,"children":1,"infants":0}',
  'Standard','Double room (2 people)','Pay later',13747,1264724,92.00,
- 'Rang on Tuesday, will confirm after payday.','website',NOW()),
+ 'Rang on Tuesday, will confirm after payday.','website',NOW(),NOW(),'Submitted by the customer'),
 ('NAH-DEMO0002','contact','new','Rizwan Ali','+94 71 234 5678','rizwan@example.com',
  'Do you arrange Umrah for a family of six in April?',NULL,NULL,'','','','',NULL,NULL,NULL,
- '','website',NOW());
+ '','website',NOW(),NOW(),'Submitted by the customer');

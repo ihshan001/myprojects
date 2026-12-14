@@ -260,6 +260,15 @@ CREATE TABLE enquiries (
   -- hold-expiry job may take its seats back. An office booking never expires.
   source        VARCHAR(16)  NOT NULL DEFAULT 'website',
   idempotency_key VARCHAR(64) NOT NULL DEFAULT '',
+  -- A booking the customer submitted belongs to them: these mark it locked so
+  -- the office cannot quietly rewrite what somebody asked for. Unlocking
+  -- requires a reason, and both reasons are kept.
+  locked_at       DATETIME DEFAULT NULL,
+  locked_by       INT UNSIGNED DEFAULT NULL,
+  lock_reason     VARCHAR(200) NOT NULL DEFAULT '',
+  unlocked_reason VARCHAR(200) NOT NULL DEFAULT '',
+  unlocked_at     DATETIME DEFAULT NULL,
+  unlocked_by     INT UNSIGNED DEFAULT NULL,
   created_at    DATETIME NOT NULL,
   handled_at    DATETIME DEFAULT NULL,
   PRIMARY KEY (id),

@@ -68,7 +68,7 @@ check('  lock file written', is_file(nah_path('storage/installed.lock')));
 
 echo "\nWhat landed in the database\n";
 
-check('schema has 25 tables', (int)scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], 0) === 25,
+check('schema has 26 tables', (int)scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], 0) === 26,
     (string)scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], 0));
 
 $expected = [

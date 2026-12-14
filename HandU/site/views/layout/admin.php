@@ -353,6 +353,15 @@ $here = $pageTitle ?? 'Admin';
   .a-alertbox .a-note { margin-top: 4px; }
   .a-cardhead h2 { margin-bottom: 2px; }
   .a-check { display: flex; gap: 9px; align-items: center; font-size: 14px; margin: 10px 0; cursor: pointer; }
+  /* The padlock on a customer's booking. Two states, said in words: the office
+     should never have to guess whether they are editing the customer's words. */
+  .a-lock.is-locked { border-left: 3px solid #0f766e; }
+  .a-lock.is-open { border-left: 3px solid #b45309; background: #fffbf3; }
+  .a-lockrow { display: flex; gap: 12px; align-items: flex-start; }
+  .a-lockicon { flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px;
+    border-radius: 10px; background: rgba(15,118,110,.1); color: #0f766e; }
+  .a-lock.is-open .a-lockicon { background: rgba(180,83,9,.12); color: #b45309; }
+  .a-lockrow b { font-size: 14px; }
   /* A card that opens to reveal a form: keeps a rarely-used fix out of the way
      without hiding it behind another screen. */
   .a-fold { padding: 0; }

@@ -597,7 +597,33 @@ final class Admin
                 audit('enquiry.status', 'enquiries', $id, post('status'));
                 flash('Status updated.');
             }
+            if ($action === 'lock') {
+                q('UPDATE enquiries SET locked_at = ?, locked_by = ?, lock_reason = ? WHERE id = ?',
+                    [now(), (int)$user['id'], substr(trim(post('lock_reason')), 0, 200), $id]);
+                audit('enquiry.lock', 'enquiries', $id, post('lock_reason'));
+                flash('Locked. The customer\'s details can no longer be changed by accident.');
+            }
+            if ($action === 'unlock') {
+                // Unlocking demands a reason: "why did we change what the
+                // customer said?" is the question an audit has to answer.
+                $reason = trim(post('reason'));
+                // No mbstring on every host this runs on: count characters with
+                // a regex rather than assume the extension is there.
+                $reasonLength = preg_match_all('/./us', $reason);
+                if ($reason === '' || $reasonLength < 4) {
+                    flash('Say why you are unlocking it — that is what the record keeps.', 'error');
+                    redirect('/admin/enquiry/' . $id);
+                }
+                q('UPDATE enquiries SET locked_at = NULL, locked_by = NULL, lock_reason = ?, unlocked_reason = ?, unlocked_at = ?, unlocked_by = ? WHERE id = ?',
+                    [substr((string)$enquiry['lock_reason'], 0, 200), substr($reason, 0, 200), now(), (int)$user['id'], $id]);
+                audit('enquiry.unlock', 'enquiries', $id, $reason);
+                flash('Unlocked. Anything you change from now on is recorded against your name.');
+            }
             if ($action === 'details') {
+                if (!empty($enquiry['locked_at'])) {
+                    flash('This booking is locked. Unlock it first, with a reason.', 'error');
+                    redirect('/admin/enquiry/' . $id);
+                }
                 // A phone number typed by hand at the desk, or a name spelled
                 // wrong by the customer. Correcting it here keeps the booking
                 // and its seats intact, which deleting and re-entering would not.
@@ -605,10 +631,23 @@ final class Admin
                 $phone = trim(post('phone'));
                 $email = trim(post('email'));
                 if ($name !== '') {
-                    q('UPDATE enquiries SET name = ?, phone = ?, email = ? WHERE id = ?',
-                        [substr($name, 0, 80), substr($phone, 0, 30), substr($email, 0, 100), $id]);
-                    audit('enquiry.details', 'enquiries', $id);
-                    flash('Details updated.');
+                    $changes = [];
+                    foreach (['name' => [substr($name, 0, 80), 80], 'phone' => [substr($phone, 0, 30), 30],
+                              'email' => [substr($email, 0, 100), 100]] as $field => [$new, $len]) {
+                        $old = (string)($enquiry[$field] ?? '');
+                        if ($old !== $new) {
+                            $changes[] = $field . ': "' . $old . '" → "' . $new . '"';
+                        }
+                    }
+                    // The unlock was for this correction, not a standing
+                    // permission: saving puts the padlock back on.
+                    q('UPDATE enquiries SET name = ?, phone = ?, email = ?, locked_at = ?, locked_by = ?
+                        WHERE id = ?',
+                        [substr($name, 0, 80), substr($phone, 0, 30), substr($email, 0, 100),
+                         now(), (int)$user['id'], $id]);
+                    audit('enquiry.details', 'enquiries', $id, implode('; ', $changes) . ' (locked again)');
+                    flash($changes ? 'Details updated: ' . implode(', ', array_map(
+                        static fn($c) => explode(':', $c)[0], $changes)) . '.' : 'Nothing had changed.');
                 } else {
                     flash('A booking needs a name.', 'error');
                 }
@@ -643,6 +682,10 @@ final class Admin
         }
 
         View::admin('enquiry', [
+            // What the customer themselves submitted is locked: the office may
+            // change how a booking is *handled*, never what the customer asked
+            // for, unless they deliberately unlock it with a reason.
+            'locked' => !empty($enquiry['locked_at']),
             'pageTitle' => (string)($enquiry['name'] ?: $enquiry['reference']),
             'user' => $user,
             'enquiry' => $enquiry,

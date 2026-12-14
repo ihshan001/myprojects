@@ -235,6 +235,14 @@ require_once __DIR__ . '/support/Money.php';
 require_once __DIR__ . '/support/View.php';
 require_once __DIR__ . '/support/ui.php';
 require_once __DIR__ . '/support/Photo.php';
+require_once __DIR__ . '/support/Migrations.php';
+
+// Bring an existing database up to the current schema before anything reads it.
+// The installer sets NAH_NO_MIGRATE: it has no database to migrate until it has
+// created one.
+if (!defined('NAH_NO_MIGRATE')) {
+    \App\Support\Migrations::run();
+}
 
 // The requires above are idempotent; this return stops a second include from
 // redeclaring the helper functions further up.

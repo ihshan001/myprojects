@@ -105,8 +105,8 @@ final class Enquiries
                 'INSERT INTO enquiries
                    (reference, kind, status, name, phone, email, notes, package_id, package_date_id,
                     depart_date, party_json, tier, room, payment, total_sar, total_lkr, rate_used,
-                    extras_json, idempotency_key, created_at)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    extras_json, idempotency_key, created_at, locked_at, lock_reason)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [
                     $reference, 'booking', 'new',
                     substr((string)($input['name'] ?? ''), 0, 80),
@@ -118,6 +118,10 @@ final class Enquiries
                     $tierName, (string)$input['room'], (string)$input['payment'],
                     $quote['total'], Money::lkr($quote['total']), $rate,
                     '', $idempotency, now(),
+                    // The customer submitted this, so it arrives locked: what
+                    // they asked for is theirs, and only an explicit unlock
+                    // (recorded with a reason) lets the office change it.
+                    now(), 'Submitted by the customer',
                 ]
             );
             $enquiryId = (int)$db->lastInsertId();
@@ -256,8 +260,9 @@ final class Enquiries
         try {
             q(
                 'INSERT INTO enquiries
-                   (reference, kind, status, name, phone, email, notes, extras_json, idempotency_key, created_at)
-                 VALUES (?,?,?,?,?,?,?,?,?,?)',
+                   (reference, kind, status, name, phone, email, notes, extras_json, idempotency_key,
+                    created_at, locked_at, lock_reason)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                 [
                     $reference, $kind, 'new',
                     substr((string)($input['name'] ?? ''), 0, 80),
@@ -266,7 +271,7 @@ final class Enquiries
                     substr((string)($input['notes'] ?? ''), 0, 1200),
                     json_encode($extras),
                     substr((string)($input['idempotency_key'] ?? ''), 0, 64),
-                    now(),
+                    now(), now(), 'Submitted by the customer',
                 ]
             );
             return ['ok' => true, 'reference' => $reference, 'enquiryId' => (int)db()->lastInsertId()];

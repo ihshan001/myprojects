@@ -111,10 +111,57 @@
 </div>
 <?php endif ?>
 
-<?php /* Correcting a name or a phone number used to mean deleting the booking,
-         which also released its seats. This keeps both. */ ?>
-<details class="a-card a-fold">
-  <summary><b>Fix a misspelt name or a wrong number</b></summary>
+<?php
+/**
+ * What the customer submitted is theirs.
+ *
+ * Everything arrives locked. The office changes how a booking is *handled* in
+ * the open — status, notes, seats — but changing the name, phone or email the
+ * customer typed is a deliberate act: it needs a reason, it is recorded, and
+ * it lasts only as long as the change itself. The padlock below says which
+ * state the record is in, in words rather than a toggle.
+ */
+?>
+<div class="a-card a-lock <?= $locked ? 'is-locked' : 'is-open' ?>">
+  <div class="a-lockrow">
+    <span class="a-lockicon"><?= icon($locked ? 'ShieldCheck' : 'CircleAlert', 20) ?></span>
+    <div>
+      <b><?= $locked ? 'Locked — this is what the customer submitted' : 'Unlocked for editing' ?></b>
+      <p class="a-note" style="margin:2px 0 0">
+        <?php if ($locked): ?>
+        Nobody can change their name, number or email by accident. The status, notes and seats
+        below are always yours to change.
+        <?php else: ?>
+        Their details can be changed for now. Tell the log why when you are done, and it locks
+        itself again.
+        <?php endif ?>
+      </p>
+    </div>
+  </div>
+
+  <?php if (!empty($enquiry['unlocked_reason'])): ?>
+  <p class="a-note" style="margin:10px 0 0">
+    Last unlocked <?= e(date('j M Y', strtotime($enquiry['unlocked_at'] . ' UTC'))) ?>
+    — “<?= e($enquiry['unlocked_reason']) ?>”
+  </p>
+  <?php endif ?>
+
+  <?php if ($locked): ?>
+  <details class="a-more" style="margin-top:12px">
+    <summary>Unlock to correct something</summary>
+    <form method="post" style="margin-top:12px">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="unlock">
+      <div class="a-field">
+        <label class="a-label" for="unlock-why">What needs correcting?</label>
+        <input class="a-input" id="unlock-why" name="reason" required minlength="4"
+               placeholder="She rang to say her surname is spelt Farook, not Farok">
+        <p class="a-note">Kept in the record. “Correcting a spelling” is enough — it just has to be true.</p>
+      </div>
+      <div class="a-actions"><button class="a-btn" type="submit">Unlock this booking</button></div>
+    </form>
+  </details>
+  <?php else: ?>
   <form method="post" style="margin-top:14px">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="details">
@@ -126,9 +173,13 @@
     </div>
     <div class="a-field"><label class="a-label" for="e-email">Email</label>
       <input class="a-input" id="e-email" name="email" type="email" value="<?= e($enquiry['email']) ?>"></div>
-    <div class="a-actions"><button class="a-btn" type="submit">Save these details</button></div>
+    <div class="a-actions">
+      <button class="a-btn" type="submit">Save and lock again</button>
+      <button class="a-btn ghost" type="submit" name="action" value="lock">Keep it unlocked</button>
+    </div>
   </form>
-</details>
+  <?php endif ?>
+</div>
 
 <div class="a-card">
   <h2>Internal notes</h2>
