@@ -26,18 +26,47 @@ $alertProblem = ($alertCounts['failed'] ?? 0) > 0 || (($alertCounts['queued'] ??
 <div class="a-flash"><?= $released ?> expired hold(s) released — those seats are back on sale.</div>
 <?php endif ?>
 
-<div class="a-stats">
-  <div class="a-stat"><b><?= (int)($counts['new'] ?? 0) ?></b><span>Pending — get back to them</span></div>
-  <div class="a-stat"><b><?= (int)($counts['contacted'] ?? 0) ?></b><span>Awaiting reply</span></div>
-  <div class="a-stat"><b><?= (int)($counts['booked'] ?? 0) ?></b><span>Confirmed</span></div>
-  <div class="a-stat"><b><?= e(App\Support\Money::format($revenue)) ?></b><span>Confirmed, on the books</span></div>
-  <div class="a-stat"><b><?= $packageCount ?></b><span>Packages</span></div>
-  <div class="a-stat"><b><?= $departureCount ?></b><span>Open departures</span></div>
+<?php
+/**
+ * The day, as three questions.
+ *
+ * Six equally-sized numbers is a dashboard for somebody who is not doing the
+ * work: they all shout and none of them says what to do next. These three say
+ * "answer somebody", "fill a coach", "get paid" — and the second number in each
+ * is the one that means money or risk.
+ */
+$pending = (int)($counts['new'] ?? 0);
+$confirmed = (int)($counts['booked'] ?? 0);
+$nearlyFull = 0;
+foreach ($nextDepartures as $d) {
+    $left = (int)($d['seats_left'] ?? 0);
+    $total = (int)($d['seats_total'] ?? 0);
+    if ($total > 0 && $left <= max(2, (int)round($total * 0.15))) {
+        $nearlyFull++;
+    }
+}
+?>
+<div class="a-today">
+  <a class="a-tile <?= $pending > 0 ? 'needs-you' : '' ?>" href="<?= e(url('admin/enquiries?kind=booking&status=new')) ?>">
+    <span class="a-tile-label">Waiting for a call back</span>
+    <b class="a-tile-num"><?= $pending ?></b>
+    <span class="a-tile-foot"><?= $pending > 0 ? 'Seats are held until you answer' : 'Nobody is waiting' ?></span>
+  </a>
+  <a class="a-tile" href="<?= e(url('admin/departures')) ?>">
+    <span class="a-tile-label">Confirmed on the books</span>
+    <b class="a-tile-num"><?= $confirmed ?></b>
+    <span class="a-tile-foot"><?= e(App\Support\Money::format($revenue)) ?></span>
+  </a>
+  <a class="a-tile <?= $nearlyFull > 0 ? 'nearly' : '' ?>" href="<?= e(url('admin/departures')) ?>">
+    <span class="a-tile-label">Dates nearly full</span>
+    <b class="a-tile-num"><?= $nearlyFull ?></b>
+    <span class="a-tile-foot"><?= $departureCount ?> dates open in all</span>
+  </a>
 </div>
 
 <div class="a-card">
   <div class="a-head" style="margin-bottom:12px">
-    <h2 style="margin:0">Waiting for a call back</h2>
+    <h2 style="margin:0">Who is waiting</h2>
     <a class="a-btn ghost small" href="<?= e(url('admin/enquiries?kind=booking&status=new')) ?>">All pending</a>
   </div>
   <?php if ($waiting): ?>

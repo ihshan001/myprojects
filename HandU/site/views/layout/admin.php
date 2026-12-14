@@ -113,6 +113,10 @@ $here = $pageTitle ?? 'Admin';
   .a-dock a { display: grid; justify-items: center; gap: 3px; padding: 7px 2px 6px; border-radius: 12px;
     color: #6b7280; text-decoration: none; font-size: 10.5px; font-weight: 600; letter-spacing: .01em;
     min-width: 0; }
+  .a-dockicon { position: relative; display: grid; place-items: center; }
+  .a-dot { position: absolute; top: -4px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px;
+    border-radius: 99px; background: #b91c1c; color: #fff; font-size: 10px; font-style: normal;
+    font-weight: 700; line-height: 16px; text-align: center; }
   .a-dock a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .a-dock a[aria-current="page"] { color: var(--accent-text, #92650f); background: var(--surface-tint, #fbf3e3); }
   .a-dock a:active { transform: scale(.96); }
@@ -165,6 +169,8 @@ $here = $pageTitle ?? 'Admin';
   .a-nav a:hover { background: rgba(255,255,255,.07); color: #fff; }
   .a-nav a[aria-current="page"] { background: rgba(255,255,255,.11); color: #fff; border-left-color: var(--accent, #bc841a); }
   .a-nav .ui-icon { opacity: .85; flex: 0 0 auto; }
+  .a-count { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 99px;
+    background: var(--accent, #bc841a); color: #10241e; font-size: 11px; font-weight: 700; text-align: center; }
   .a-who-bar { padding: 12px 18px; border-top: 1px solid rgba(255,255,255,.1); margin-top: 10px; }
 
   /* The main column sits beside the dock, never under it: the bottom padding
@@ -353,6 +359,27 @@ $here = $pageTitle ?? 'Admin';
   .a-alertbox .a-note { margin-top: 4px; }
   .a-cardhead h2 { margin-bottom: 2px; }
   .a-check { display: flex; gap: 9px; align-items: center; font-size: 14px; margin: 10px 0; cursor: pointer; }
+  /* Three tiles instead of six numbers: each one is a decision, and the one
+     that needs a person is the only one that raises its voice. */
+  .a-today { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .a-tile { display: grid; gap: 2px; padding: 16px 18px; border-radius: 16px; text-decoration: none;
+    color: inherit; background: #fff; border: 1px solid rgba(0,0,0,.08); position: relative; }
+  .a-tile:hover { border-color: var(--accent, #bc841a); }
+  .a-tile-label { font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: #6b7280; }
+  .a-tile-num { font-size: 32px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; }
+  .a-tile-foot { font-size: 12.5px; color: #6b7280; }
+  .a-tile.needs-you { background: linear-gradient(135deg, #0d5f47, #127d5c); border-color: transparent; color: #fff; }
+  .a-tile.needs-you .a-tile-label, .a-tile.needs-you .a-tile-foot { color: rgba(255,255,255,.8); }
+  .a-tile.nearly { border-color: rgba(180,83,9,.35); background: #fffbf3; }
+  .a-tile.nearly .a-tile-num { color: #b45309; }
+  /* Calling somebody is the most repeated action in the office, so it gets a
+     button the size of a button rather than a blue underlined word. */
+  .a-contacts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .a-call { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 9px;
+    font-size: 14px; font-weight: 650; text-decoration: none; color: #fff; background: #0c6b4f;
+    letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+  .a-call:hover { filter: brightness(1.08); }
+  @media (pointer: coarse) { .a-call { min-height: 44px; } }
   /* The padlock on a customer's booking. Two states, said in words: the office
      should never have to guess whether they are editing the customer's words. */
   .a-lock.is-locked { border-left: 3px solid #0f766e; }
@@ -455,7 +482,10 @@ $here = $pageTitle ?? 'Admin';
       <?php foreach ($nav as [$label, $href, $glyph, $ability]): ?>
       <?php if (!App\Data\Users::can($role, $ability)) { continue; } ?>
       <a href="<?= e(url($href)) ?>" <?= str_starts_with($current, rtrim($href, '/')) || $current === $href ? 'aria-current="page"' : '' ?>>
-        <?= icon($glyph, 17) ?><?= e($label) ?></a>
+        <?= icon($glyph, 17) ?><?= e($label) ?>
+        <?php if ($href === 'admin/enquiries?kind=booking' && ($awaitingCount ?? 0) > 0): ?>
+        <span class="a-count"><?= (int)$awaitingCount ?></span>
+        <?php endif ?></a>
       <?php endforeach ?>
     </nav>
     <?php if (\App\Data\Users::gated()): ?>
@@ -469,9 +499,11 @@ $here = $pageTitle ?? 'Admin';
   </aside>
 
   <main class="a-main">
+    <?php /* The head is the page title and nothing else: the way to the website
+             is the arrow in the command strip, and the way back is beside it.
+             Two "view site" links on one screen is clutter, not convenience. */ ?>
     <div class="a-head">
       <h1><?= e($pageTitle ?? 'Admin') ?></h1>
-      <a class="a-btn ghost small" href="<?= e(url('home')) ?>" target="_blank" rel="noreferrer">View site ↗</a>
     </div>
 
     <?php if ($flash): ?>
@@ -506,7 +538,11 @@ $here = $pageTitle ?? 'Admin';
       }
     ?>
     <a href="<?= e(url($href)) ?>" <?= $on ? 'aria-current="page"' : '' ?>>
-      <?= icon($glyph, 21) ?><span><?= e($label) ?></span></a>
+      <span class="a-dockicon"><?= icon($glyph, 21) ?>
+        <?php if ($href === 'admin/enquiries?kind=booking' && ($awaitingCount ?? 0) > 0): ?>
+        <em class="a-dot"><?= (int)$awaitingCount ?></em>
+        <?php endif ?></span>
+      <span><?= e($label) ?></span></a>
     <?php endforeach ?>
   </nav>
 </div>

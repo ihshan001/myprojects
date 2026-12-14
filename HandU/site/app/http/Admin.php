@@ -54,6 +54,12 @@ final class Admin
         $adminPath = $path === '' ? 'admin' : (str_starts_with($path, 'admin') ? $path : 'admin/' . $path);
         \App\Support\View::share('adminPath', $adminPath);
         \App\Support\View::share('searchIndex', $this->searchIndex());
+        // How many people are waiting, on every screen. One number, read once,
+        // so somebody answering a question on the Settings page can still see
+        // that a customer is waiting.
+        \App\Support\View::share('awaitingCount', (int)scalar(
+            "SELECT COUNT(*) FROM enquiries WHERE kind = 'booking' AND status = 'new'", [], 0
+        ));
 
         match ($route) {
             ''            => $this->dashboard($user),

@@ -4,9 +4,14 @@
   <table class="a-table a-facts">
     <tbody>
       <tr><th style="width:180px">Name</th><td><?= e($enquiry['name']) ?></td></tr>
-      <tr><th>Phone</th><td><a href="tel:<?= e($enquiry['phone']) ?>"><?= e($enquiry['phone']) ?></a>
-        <a class="a-btn ghost small" style="margin-left:8px" target="_blank" rel="noreferrer"
-           href="https://wa.me/<?= e(preg_replace('/\D/', '', $enquiry['phone'])) ?>">WhatsApp</a></td></tr>
+      <tr><th>Phone</th><td>
+        <div class="a-contacts">
+          <?php /* tel: wants an international number without spaces, or a phone
+                   dials nothing. The display keeps the number as typed. */ ?>
+          <a class="a-call" href="tel:+<?= e(phone_e164($enquiry['phone'])) ?>"><?= icon('PhoneCall', 16) ?> <?= e($enquiry['phone']) ?></a>
+          <a class="a-btn ghost small" target="_blank" rel="noreferrer"
+             href="https://wa.me/<?= e(phone_e164($enquiry['phone'])) ?>"><?= icon('WhatsApp', 15) ?> WhatsApp</a>
+        </div></td></tr>
       <tr><th>Email</th><td><a href="mailto:<?= e($enquiry['email']) ?>"><?= e($enquiry['email']) ?></a></td></tr>
       <tr><th>What it is</th><td><?= e(['booking' => 'Booking request', 'contact' => 'Message', 'custom' => 'Custom trip'][$enquiry['kind']] ?? $enquiry['kind']) ?></td></tr>
       <?php if ($enquiry['package_name']): ?>
