@@ -38,6 +38,9 @@ const local = new Set([
   'code', 'name', 'type', 'slug', 'url', 'date', 'label_plural',
   // Alerts::summary() and the per-channel destination map (dashboard)
   'queued', 'failed', 'sent', 'sms', 'whatsapp',
+  // shapes the views build themselves: the desk-booking party, and the
+  // package row with its hotels attached (Content::hotelsByPackage)
+  'party', 'adults', 'children', 'infants', 'hotels',
 ])
 
 const files = []

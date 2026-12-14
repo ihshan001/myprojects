@@ -28,7 +28,7 @@ final class Users
         return rows('SELECT id, email, name, role, is_active, last_login_at, created_at FROM users ORDER BY id');
     }
 
-    public static function create(string $email, string $password, string $name = '', string $role = 'admin'): int
+    public static function create(string $email, string $password, string $name = '', string $role = 'staff'): int
     {
         if (strlen($password) < 10) {
             throw new \InvalidArgumentException('Password must be at least 10 characters.');
@@ -129,6 +129,47 @@ final class Users
      */
     private const GATE = false;
 
+    /**
+     * What a role may do.
+     *
+     * The office asked for staff accounts that cannot break the site: someone
+     * who answers the phone should be able to read and reply to bookings
+     * without being able to delete a package or change the exchange rate. Three
+     * roles cover it, and `owner` is everything.
+     *
+     * Kept as a single map so a screen and a POST handler cannot disagree about
+     * who is allowed to do what.
+     */
+    public static function can(string $role, string $ability): bool
+    {
+        // 'admin' is what the first installer used to write; it has always meant
+        // the person in charge, so it stays an owner rather than losing access
+        // when this check was introduced.
+        if ($role === 'owner' || $role === 'admin') {
+            return true;
+        }
+        $staff = ['bookings.view', 'bookings.respond', 'content.view'];
+        $manager = array_merge($staff, [
+            'packages.view', 'packages.edit', 'departures.edit',
+            'content.edit', 'photos.edit', 'dashboard.view',
+        ]);
+
+        if ($role === 'manager') {
+            return in_array($ability, $manager, true);
+        }
+        // 'staff' — the default for someone who answers the phone.
+        return in_array($ability, $staff, true) || $ability === 'dashboard.view';
+    }
+
+    /** Refuse, with a plain sentence, rather than by hiding the button alone. */
+    public static function requireAbility(array $user, string $ability): void
+    {
+        if (!self::can((string)($user['role'] ?? 'staff'), $ability)) {
+            flash('Your account does not have permission to do that. Ask the owner.', 'error');
+            redirect('/admin');
+        }
+    }
+
     public static function gated(): bool
     {
         return self::GATE;
@@ -156,6 +197,9 @@ final class Users
         );
         if (!$user) {
             $user = row('SELECT id, email, name, role FROM users WHERE is_active = 1 ORDER BY id LIMIT 1');
+        }
+        if (!$user) {
+            return ['id' => 0, 'email' => '', 'name' => 'Office', 'role' => 'owner'];
         }
         return [
             'id' => (int)$user['id'],

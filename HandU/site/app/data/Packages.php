@@ -256,8 +256,12 @@ final class Packages
     {
         $cutoff = gmdate('Y-m-d H:i:s', time() - $hours * 3600);
         $expired = rows(
+            // Only holds the website took. A booking the office entered — or
+            // one the office has since confirmed — keeps its seats however
+            // long the office takes to come back to the customer.
             "SELECT id, package_date_id, party_json FROM enquiries
-              WHERE status = 'new' AND package_date_id IS NOT NULL AND created_at < ?",
+              WHERE status = 'new' AND package_date_id IS NOT NULL AND created_at < ?
+                AND source NOT IN ('office', 'confirmed')",
             [$cutoff]
         );
         $released = 0;

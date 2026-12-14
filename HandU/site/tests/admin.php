@@ -87,10 +87,11 @@ $mediaRows = (int)scalar('SELECT COUNT(*) FROM media', [], 0);
 check('  every photo is a row', $mediaRows >= 16, $mediaRows . ' rows');
 
 ob_start(); $admin->handle('admin/users'); $users = ob_get_clean();
-check('users screen renders', str_contains($users, 'Add an account'));
+check('users screen renders', str_contains($users, 'Add someone'));
 // The signed-in account must be identified, which needs $user to survive from
 // the controller through View::admin() into the template.
 check('  signed-in account is marked', str_contains($users, '>you<'));
+check('  roles are explained in plain words', str_contains($users, 'Bookings only') && str_contains($users, 'Office manager'));
 check('  no undefined-variable warnings', !str_contains($users, 'Warning:'));
 
 ob_start(); $admin->handle('admin/audit'); $audit = ob_get_clean();

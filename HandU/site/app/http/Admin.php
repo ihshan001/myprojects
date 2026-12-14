@@ -52,6 +52,10 @@ final class Admin
             'package'     => $this->packageForm($user, (int)($segments[1] ?? 0)),
             'departures'  => $this->departures($user, (int)($segments[1] ?? 0)),
             'enquiries'   => $this->enquiries($user),
+            'booking'     => $this->bookingNew($user, (int)($segments[2] ?? 0) ?: (int)get('from')),
+            // A departure sheet, printed or saved as PDF for the guide.
+            'departure'   => $this->departurePrint($user, (int)($segments[1] ?? 0), (int)($segments[2] ?? 0),
+                                                   ($segments[3] ?? '') === 'print'),
             'enquiry'     => $this->enquiry($user, (int)($segments[1] ?? 0)),
             'content'     => $this->content($user, $segments[1] ?? ''),
             'settings'    => $this->settings($user),
@@ -87,6 +91,16 @@ final class Admin
             'nextDepartures' => array_slice(Packages::departuresForAdmin('upcoming'), 0, 6),
             // Did the alerts actually leave? A failed one is visible here rather
             // than being discovered a week later.
+            // The queue that actually matters: pending website requests, oldest
+            // first, with how long their seats have left.
+            'waiting' => rows(
+                "SELECT e.*, p.name AS package_name FROM enquiries e
+                   LEFT JOIN packages p ON p.id = e.package_id
+                  WHERE e.status = 'new' AND e.kind = 'booking'
+                  ORDER BY e.created_at LIMIT 6"
+            ),
+            'holdHours' => Settings::int('hold_hours', 24),
+            'demoRemaining' => Content::demoRemaining(),
             'alertCounts' => Alerts::summary(),
             'alertFailures' => rows(
                 'SELECT a.*, e.reference FROM alerts a LEFT JOIN enquiries e ON e.id = a.enquiry_id
@@ -105,8 +119,10 @@ final class Admin
 
     private function packages(array $user): void
     {
+        Users::requireAbility($user, 'packages.view');
         if (is_post()) {
             csrf_check();
+            Users::requireAbility($user, 'packages.edit');
             $action = post('action');
             $id = int_post('id');
 
@@ -160,6 +176,10 @@ final class Admin
 
     private function packageForm(array $user, int $id): void
     {
+        Users::requireAbility($user, 'packages.view');
+        if (is_post()) {
+            Users::requireAbility($user, 'packages.edit');
+        }
         $errors = [];
         $photoNote = '';
 
@@ -314,6 +334,7 @@ final class Admin
 
         if (is_post()) {
             csrf_check();
+            Users::requireAbility($user, 'departures.edit');
             $action = post('action');
 
             if ($action === 'add') {
@@ -426,6 +447,21 @@ final class Admin
             }
         }
 
+        // Who is actually travelling on each date. The office needs names and
+        // phone numbers before it needs seat arithmetic, and this is the list
+        // it would otherwise write out by hand for the airport.
+        $passengers = [];
+        foreach (rows(
+            "SELECT e.id, e.reference, e.name, e.phone, e.status, e.party_json, e.package_date_id
+               FROM enquiries e
+              WHERE e.kind = 'booking' AND e.package_date_id IS NOT NULL
+                AND e.status IN ('new', 'contacted', 'booked')
+              ORDER BY e.name",
+            []
+        ) as $row) {
+            $passengers[(int)$row['package_date_id']][] = $row;
+        }
+
         View::admin('departures', [
             'pageTitle' => 'Departures — ' . $package['name'],
             'user' => $user,
@@ -436,6 +472,7 @@ final class Admin
             'prev' => gmdate('Y-m', (int)mktime(0, 0, 0, $mon - 1, 1, $year)),
             'next' => gmdate('Y-m', (int)mktime(0, 0, 0, $mon + 1, 1, $year)),
             'openCount' => count(array_filter($dates, fn($d) => (int)$d['is_open'] === 1 && $d['depart_date'] >= gmdate('Y-m-d'))),
+            'passengers' => $passengers,
         ]);
     }
 
@@ -525,19 +562,151 @@ final class Admin
         ]);
     }
 
+    /**
+     * Take a booking at the office, or confirm a website request.
+     *
+     * One screen, the same pricing as the public form. `$id` is the enquiry
+     * being confirmed, when the office arrived here from a pending request.
+     */
+    private function bookingNew(array $user, int $id): void
+    {
+        $from = $id > 0 ? Enquiries::find($id) : null;
+        $errors = [];
+        $old = [];
+
+        if (is_post()) {
+            csrf_check();
+            $old = $_POST;
+            $old['party'] = [
+                'adults' => int_post('adults'),
+                'children' => int_post('children'),
+                'infants' => int_post('infants'),
+            ];
+            $result = Enquiries::createDeskBooking([
+                'enquiry_id' => int_post('enquiry_id'),
+                'package_id' => int_post('package_id'),
+                'package_date_id' => int_post('package_date_id'),
+                'party' => $old['party'],
+                'tier' => post('tier'),
+                'room' => post('room'),
+                'payment' => post('payment'),
+                'name' => post('name'),
+                'phone' => post('phone'),
+                'email' => post('email'),
+                'notes' => post('notes'),
+                'admin_notes' => post('admin_notes'),
+                'status' => post('status', 'booked'),
+            ]);
+            if ($result['ok']) {
+                audit('booking.desk', 'enquiries', (int)$result['enquiryId'], $result['reference']);
+                flash('Booking ' . $result['reference'] . ' saved for ' . \App\Support\Money::format((int)$result['total']) . '.');
+                redirect('/admin/enquiry/' . (int)$result['enquiryId']);
+            }
+            $errors[] = $result['error'];
+        }
+
+        // Every open date with places, soonest first, so the second select can
+        // be narrowed by the first one.
+        View::admin('booking-new', [
+            'pageTitle' => $id > 0 ? 'Confirm ' . ($from['reference'] ?? 'booking') : 'New booking',
+            'user' => $user,
+            'packages' => Packages::all(),
+            'tiers' => Packages::tiers(),
+            'rooms' => Packages::rooms(),
+            'payments' => Packages::payments(),
+            'dates' => rows(
+                'SELECT d.*, p.name FROM package_dates d JOIN packages p ON p.id = d.package_id
+                  WHERE d.is_open = 1 AND d.seats_left > 0 AND d.depart_date >= ?
+                  ORDER BY d.depart_date',
+                [gmdate('Y-m-d')]
+            ),
+            'from' => $from ?? [],
+            'errors' => $errors,
+            'old' => $old ?: ($from ? [
+                'package_id' => (int)$from['package_id'],
+                'package_date_id' => (int)$from['package_date_id'],
+                'party' => json_decode($from['party_json'] ?: '{}', true) ?: ['adults' => 2, 'children' => 0, 'infants' => 0],
+                'tier' => $from['tier'],
+                'room' => $from['room'],
+                'payment' => $from['payment'],
+                'name' => $from['name'],
+                'phone' => $from['phone'],
+                'email' => $from['email'],
+                'notes' => $from['notes'],
+                'admin_notes' => $from['admin_notes'],
+                'status' => 'booked',
+            ] : []),
+        ]);
+    }
+
+    /**
+     * One departure as a sheet for the guide.
+     *
+     * Deliberately outside the admin shell: it is a document, not a screen, and
+     * it is meant to come out of a printer or a PDF with no navigation on it.
+     */
+    private function departurePrint(array $user, int $packageId, int $dateId, bool $print): void
+    {
+        Users::requireAbility($user, 'bookings.view');
+        $package = Packages::find($packageId);
+        $date = Packages::date($dateId);
+        if (!$package || !$date || (int)$date['package_id'] !== (int)$packageId) {
+            $this->notFound();
+            return;
+        }
+
+        $rows = rows(
+            "SELECT id, reference, name, phone, party_json, room, status, notes, admin_notes
+               FROM enquiries
+              WHERE package_date_id = ? AND kind = 'booking' AND status IN ('new', 'contacted', 'booked')
+              ORDER BY name",
+            [$dateId]
+        );
+        $travellers = 0;
+        foreach ($rows as $row) {
+            $travellers += \App\Support\Money::partySize(json_decode((string)($row['party_json'] ?: '{}'), true) ?: []);
+        }
+
+        header('Content-Type: text/html; charset=utf-8');
+        echo View::render('admin/departure-print', [
+            'package' => $package,
+            'date' => $date,
+            'rows' => $rows,
+            'travellers' => $travellers,
+        ]);
+        end_response();
+    }
+
     private function exportCsv(): void
     {
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="enquiries-' . gmdate('Y-m-d') . '.csv"');
         $out = fopen('php://output', 'w');
-        fputcsv($out, ['Reference', 'Type', 'Status', 'Name', 'Phone', 'Email', 'Notes',
-            'Package', 'Departure', 'Party', 'Tier', 'Room', 'Payment', 'SAR', 'LKR', 'Received']);
+        // Columns a person would recognise, not the column names: a spreadsheet
+        // the office opens should read like a list of people, and "2 adults,
+        // 1 child" is more use than the JSON it is stored as.
+        fputcsv($out, ['Booking number', 'What it is', 'Status', 'Name', 'Phone', 'Email',
+            'Package', 'Departure', 'Travellers', 'Service', 'Room', 'Paying by',
+            'Total (LKR)', 'Total (SAR)', 'Their notes', 'Received (UTC)'], ',', '"', '\\');
         foreach (Enquiries::exportRows() as $row) {
+            $party = json_decode((string)($row['party_json'] ?: '{}'), true) ?: [];
+            $travellers = [];
+            foreach (['adults' => 'adult', 'children' => 'child', 'infants' => 'infant'] as $key => $word) {
+                if (!empty($party[$key])) {
+                    $travellers[] = (int)$party[$key] . ' ' . $word . ((int)$party[$key] === 1 ? '' : 's');
+                }
+            }
             fputcsv($out, [
-                $row['reference'], $row['kind'], $row['status'], $row['name'], $row['phone'], $row['email'],
-                $row['notes'], $row['package'], $row['depart_date'], $row['party_json'], $row['tier'],
-                $row['room'], $row['payment'], $row['total_sar'], $row['total_lkr'], $row['created_at'],
-            ]);
+                $row['reference'],
+                ['booking' => 'Booking', 'contact' => 'Message', 'custom' => 'Custom trip'][$row['kind']] ?? $row['kind'],
+                status_label((string)$row['status']),
+                $row['name'], $row['phone'], $row['email'],
+                $row['package'],
+                $row['depart_date'] ? date('j M Y', strtotime($row['depart_date'])) : '',
+                implode(', ', $travellers),
+                $row['tier'], $row['room'], $row['payment'],
+                $row['total_lkr'], $row['total_sar'], $row['notes'], $row['created_at'],
+            ], ',', '"', '\\');
         }
         fclose($out);
         end_response();
@@ -565,7 +734,23 @@ final class Admin
             'howSteps' => Content::howSteps(),
             'reviews' => Content::reviews(false),
             'policySections' => rows('SELECT * FROM policy_sections ORDER BY policy, sort_order'),
+            'hotelPackages' => $section === 'hotels' ? $this->hotelsByPackage() : [],
         ]);
+    }
+
+    /**
+     * Every package with its hotel rows, for the hotels screen.
+     *
+     * Hotels are per package — "Makkah: Hilton, 200m from the Haram" — so they
+     * are edited inside the package rather than in one global list.
+     */
+    private function hotelsByPackage(): array
+    {
+        $out = [];
+        foreach (Packages::all(true) as $package) {
+            $out[] = $package + ['hotels' => Packages::hotels((int)$package['id'])];
+        }
+        return $out;
     }
 
     private function saveContentSection(string $section): void
@@ -583,6 +768,85 @@ final class Admin
                 );
                 audit('page.update', 'pages', $id, post('title'));
                 flash('Page saved.');
+            }
+            return;
+        }
+
+        if ($section === 'hotels') {
+            if ($action === 'save') {
+                q('UPDATE package_hotels SET city=?, name=?, stars=?, distance_note=?, sort_order=? WHERE id=?',
+                  [post('city', 'Makkah'), post('name'), max(1, min(5, int_post('stars', 4))),
+                   post('distance_note'), int_post('sort_order'), $id]);
+                flash('Hotel saved.');
+            }
+            if ($action === 'create') {
+                q('INSERT INTO package_hotels (package_id, city, name, stars, distance_note, sort_order) VALUES (?,?,?,?,?,?)',
+                  [int_post('package_id'), post('city', 'Makkah'), post('name'),
+                   max(1, min(5, int_post('stars', 4))), post('distance_note'), int_post('sort_order', 99)]);
+                flash('Hotel added.');
+            }
+            if ($action === 'delete') {
+                q('DELETE FROM package_hotels WHERE id = ?', [$id]);
+                flash('Hotel removed.');
+            }
+            return;
+        }
+
+        // ---- promises ("what we guarantee"), reasons, the how-it-works steps
+        // ---- and the hotel rows on each package: all render on the site, so
+        // ---- all need a screen here.
+        if ($section === 'promises') {
+            if ($action === 'save') {
+                q('UPDATE credentials SET icon=?, title=?, detail=?, sort_order=? WHERE id=?',
+                  [post('icon'), post('title'), post('detail'), int_post('sort_order'), $id]);
+                audit('promise.update', 'credentials', $id, post('title'));
+                flash('Saved.');
+            }
+            if ($action === 'create') {
+                q('INSERT INTO credentials (icon, title, detail, sort_order) VALUES (?,?,?,?)',
+                  [post('icon', 'ShieldCheck'), post('title'), post('detail'), int_post('sort_order', 99)]);
+                audit('promise.create', 'credentials', (int)db()->lastInsertId());
+                flash('Added.');
+            }
+            if ($action === 'delete') {
+                q('DELETE FROM credentials WHERE id = ?', [$id]);
+                flash('Removed.');
+            }
+            return;
+        }
+
+        if ($section === 'reasons') {
+            if ($action === 'save') {
+                q('UPDATE reasons SET icon=?, label=?, sort_order=? WHERE id=?',
+                  [post('icon'), post('label'), int_post('sort_order'), $id]);
+                flash('Saved.');
+            }
+            if ($action === 'create') {
+                q('INSERT INTO reasons (icon, label, sort_order) VALUES (?,?,?)',
+                  [post('icon', 'Check'), post('label'), int_post('sort_order', 99)]);
+                flash('Added.');
+            }
+            if ($action === 'delete') {
+                q('DELETE FROM reasons WHERE id = ?', [$id]);
+                flash('Removed.');
+            }
+            return;
+        }
+
+        if ($section === 'steps') {
+            if ($action === 'save') {
+                q('UPDATE how_steps SET icon=?, title=?, body=?, sort_order=? WHERE id=?',
+                  [post('icon'), post('title'), post('body'), int_post('sort_order'), $id]);
+                flash('Saved.');
+            }
+            if ($action === 'create') {
+                q('INSERT INTO how_steps (icon, title, body, sort_order) VALUES (?,?,?,?)',
+                  [post('icon', 'Plane'), post('title'), post('body'), int_post('sort_order', 99)]);
+                flash('Added.');
+            }
+            if ($action === 'delete') {
+                q('DELETE FROM how_steps WHERE id = ?', [$id]);
+                flash('Removed.');
             }
             return;
         }
@@ -673,6 +937,7 @@ final class Admin
 
     private function settings(array $user): void
     {
+        Users::requireAbility($user, 'settings.edit');
         if (is_post()) {
             csrf_check();
             $saved = 0;
@@ -702,6 +967,7 @@ final class Admin
     private function media(array $user): void
     {
         if (is_post()) {
+            Users::requireAbility($user, 'photos.edit');
             csrf_check();
             $action = post('action');
 
@@ -853,6 +1119,7 @@ final class Admin
 
     private function users(array $user): void
     {
+        Users::requireAbility($user, 'users.edit');
         if (is_post()) {
             csrf_check();
             $action = post('action');

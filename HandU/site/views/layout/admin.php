@@ -9,17 +9,22 @@
  * @var string $pageTitle
  * @var array|null $flash
  */
+// [label, href, icon, ability]. A person only sees the sections their role
+// allows, and the controller refuses the action anyway if they type the URL —
+// hiding a link is courtesy, not security.
 $nav = [
-  ['Dashboard', 'admin', 'House'],
-  ['Packages', 'admin/packages', 'Store'],
-  ['Departures', 'admin/departures', 'CalendarDays'],
-  ['Bookings', 'admin/enquiries?kind=booking', 'Mail'],
-  ['Content', 'admin/content', 'PencilLine'],
-  ['Settings', 'admin/settings', 'Tag'],
-  ['Photos', 'admin/media', 'Images'],
-  ['Staff', 'admin/users', 'Users'],
-  ['Activity', 'admin/audit', 'ClipboardList'],
+  ['Dashboard', 'admin', 'House', 'dashboard.view'],
+  ['Bookings', 'admin/enquiries?kind=booking', 'Mail', 'bookings.view'],
+  ['Messages', 'admin/enquiries?kind=contact', 'CircleHelp', 'bookings.view'],
+  ['Packages', 'admin/packages', 'Store', 'packages.view'],
+  ['Departures', 'admin/departures', 'CalendarDays', 'packages.view'],
+  ['Website words', 'admin/content', 'PencilLine', 'content.view'],
+  ['Photos', 'admin/media', 'Images', 'photos.edit'],
+  ['Settings', 'admin/settings', 'Tag', 'settings.edit'],
+  ['Staff', 'admin/users', 'Users', 'users.edit'],
+  ['Activity', 'admin/audit', 'ClipboardList', 'users.edit'],
 ];
+$role = (string)($user['role'] ?? 'owner');
 $current = trim(App\Support\SiteRoutes::path(), '/');
 ?>
 <!doctype html>
@@ -117,6 +122,17 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   .a-media code { font-size: 11px; color: #6b7280; word-break: break-all; }
   .a-note { font-size: 12.5px; color: #6b7280; margin: 6px 0 0; }
   .a-cardhead { margin-bottom: 14px; }
+  .a-who > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent-text, #92650f); list-style: none; }
+  .a-who > summary::after { content: ' ▾'; font-size: 10px; }
+  .a-who ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .a-who li { font-size: 12.5px; line-height: 1.4; }
+  .a-who li small { display: block; color: #6b7280; }
+  .a-todo { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+  .a-todo a { display: grid; gap: 1px; padding: 10px 12px; border-radius: 10px; text-decoration: none;
+              border: 1px solid rgba(0,0,0,.06); background: #fbfaf8; }
+  .a-todo a:hover { border-color: var(--accent, #bc841a); background: #fff; }
+  .a-todo b { font-size: 13.5px; color: var(--ink, #1c1917); }
+  .a-todo span { font-size: 12.5px; color: #6b7280; }
   .a-alertgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
   .a-alertbox { padding: 12px 14px; border-radius: 11px; border: 1px solid rgba(0,0,0,.08); background: #fafaf9; }
   .a-alertlabel { display: block; font-size: 11.5px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: #6b7280; }
@@ -199,8 +215,9 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   <aside class="a-side">
     <div class="a-brand"><img src="<?= e(url('emblem.svg')) ?>" alt=""><?= e(setting('company_name', 'Admin')) ?></div>
     <nav class="a-nav" aria-label="Admin sections">
-      <?php foreach ($nav as [$label, $href, $glyph]): ?>
-      <a href="<?= e(url($href)) ?>" <?= $current === $href ? 'aria-current="page"' : '' ?>>
+      <?php foreach ($nav as [$label, $href, $glyph, $ability]): ?>
+      <?php if (!App\Data\Users::can($role, $ability)) { continue; } ?>
+      <a href="<?= e(url($href)) ?>" <?= str_starts_with($current, rtrim($href, '/')) || $current === $href ? 'aria-current="page"' : '' ?>>
         <?= icon($glyph, 17) ?><?= e($label) ?></a>
       <?php endforeach ?>
     </nav>

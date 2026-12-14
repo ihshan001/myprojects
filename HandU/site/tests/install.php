@@ -92,7 +92,7 @@ echo "\nThe first admin\n";
 $admin = row('SELECT email, role, is_active FROM users LIMIT 1');
 check('admin exists', $admin !== null);
 check('  email is lowercased', $admin['email'] === 'office@example.test');
-check('  role is admin', $admin['role'] === 'admin');
+check('  role is owner', $admin['role'] === 'owner');
 check('  correct password accepted', App\Data\Users::attempt('office@example.test', 'a long office password') !== null);
 check('  wrong password rejected', App\Data\Users::attempt('office@example.test', 'nope') === null);
 check('  hash is not the plain password',

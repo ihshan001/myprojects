@@ -256,6 +256,9 @@ CREATE TABLE enquiries (
   rate_used     DECIMAL(10,2) DEFAULT NULL,      -- the rate shown at the time
   extras_json   VARCHAR(500) NOT NULL DEFAULT '',-- custom-trip answers
   admin_notes   TEXT         NOT NULL DEFAULT '',
+  -- 'website' | 'office' | 'confirmed': who created it decides whether the
+  -- hold-expiry job may take its seats back. An office booking never expires.
+  source        VARCHAR(16)  NOT NULL DEFAULT 'website',
   idempotency_key VARCHAR(64) NOT NULL DEFAULT '',
   created_at    DATETIME NOT NULL,
   handled_at    DATETIME DEFAULT NULL,

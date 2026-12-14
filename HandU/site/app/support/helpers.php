@@ -234,3 +234,36 @@ function status_note(string $status): string
         default => '',
     };
 }
+
+/**
+ * How long a pending website request has left before its seats go back on sale.
+ *
+ * Returns the whole hours left (0 once it has lapsed) and whether that is
+ * close enough to act on. The office should see the clock before it runs out,
+ * not discover the seats gone.
+ */
+function hold_hours_left(string $createdAt, int $holdHours): int
+{
+    $deadline = strtotime($createdAt . ' UTC') + $holdHours * 3600;
+    $left = $deadline - time();
+    return $left <= 0 ? 0 : (int)floor($left / 3600);
+}
+
+/**
+ * "23 hours" / "40 minutes" / reads as a span, so the caller can put it in a
+ * sentence: "Until 23 hours", "ends in 40 minutes", "seats released".
+ */
+function hold_span(string $createdAt, int $holdHours): string
+{
+    $deadline = strtotime($createdAt . ' UTC') + $holdHours * 3600;
+    $left = $deadline - time();
+    if ($left <= 0) {
+        return 'no time left';
+    }
+    if ($left < 3600) {
+        $minutes = max(1, (int)floor($left / 60));
+        return $minutes . ' minute' . ($minutes === 1 ? '' : 's');
+    }
+    $hours = (int)floor($left / 3600);
+    return $hours . ' hour' . ($hours === 1 ? '' : 's');
+}

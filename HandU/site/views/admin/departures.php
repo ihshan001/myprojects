@@ -21,6 +21,7 @@
  * @var string $prev       previous month, 'YYYY-MM'
  * @var string $next       next month, 'YYYY-MM'
  * @var int    $openCount
+ * @var array  $passengers day-of => enquiries travelling that date
  */
 ?>
 <div class="a-card">
@@ -140,8 +141,23 @@
           <small class="a-note">SAR</small>
         </td>
         <td data-label="Bookings">
-          <?php if ((int)$date['bookings'] > 0): ?>
-          <a href="<?= e(url('admin/enquiries?q=' . $date['depart_date'])) ?>"><?= (int)$date['bookings'] ?> booked</a>
+          <?php $onBoard = $passengers[(int)$date['id']] ?? []; ?>
+          <?php if ($onBoard): ?>
+          <details class="a-who">
+            <summary><?= count($onBoard) ?> booking<?= count($onBoard) === 1 ? '' : 's' ?></summary>
+            <ul>
+              <?php foreach ($onBoard as $p): ?>
+              <li>
+                <a href="<?= e(url('admin/enquiry/' . (int)$p['id'])) ?>"><?= e($p['name']) ?></a>
+                <span class="a-pill <?= e($p['status']) ?>" style="font-size:10.5px"><?= e(status_label((string)$p['status'])) ?></span>
+                <small><?= e($p['phone']) ?></small>
+              </li>
+              <?php endforeach ?>
+            </ul>
+            <a class="a-btn ghost small" style="margin-top:8px"
+               href="<?= e(url('admin/departure/' . (int)$package['id'] . '/' . (int)$date['id'] . '/print')) ?>"
+               target="_blank" rel="noreferrer">Print this list</a>
+          </details>
           <?php else: ?>
           <span class="a-note">none yet</span>
           <?php endif ?>

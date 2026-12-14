@@ -133,6 +133,110 @@ final class Enquiries
         }
     }
 
+    /**
+     * A booking the office takes itself: on the phone, at the counter, on
+     * WhatsApp — or a website request the office has now confirmed.
+     *
+     * It behaves differently from createBooking() in exactly one way: the
+     * seats were already claimed. Either the enquiry it is attached to claimed
+     * them when the customer submitted the form, or the office is confirming a
+     * request that is holding seats. So this never claims seats again, and
+     * `$input['enquiry_id']` records which request it is completing.
+     *
+     * @return array{ok:bool, reference?:string, error?:string, enquiryId?:int}
+     */
+    public static function createDeskBooking(array $input): array
+    {
+        $existingId = (int)($input['enquiry_id'] ?? 0);
+        $package = Packages::find((int)($input['package_id'] ?? 0));
+        if (!$package) {
+            return ['ok' => false, 'error' => 'Choose a package.'];
+        }
+        $date = Packages::date((int)($input['package_date_id'] ?? 0));
+        if (!$date || (int)$date['package_id'] !== (int)$package['id']) {
+            return ['ok' => false, 'error' => 'Choose a departure date for this package.'];
+        }
+
+        $party = [
+            'adults'   => max(0, (int)($input['party']['adults'] ?? 0)),
+            'children' => max(0, (int)($input['party']['children'] ?? 0)),
+            'infants'  => max(0, (int)($input['party']['infants'] ?? 0)),
+        ];
+        if ($party['adults'] < 1) {
+            return ['ok' => false, 'error' => 'At least one adult is needed.'];
+        }
+        $seats = Money::partySize($party);
+
+        $tierName = (string)($input['tier'] ?? '');
+        $tiers = array_column(Packages::tiers(), null, 'name');
+        if (!isset($tiers[$tierName])) {
+            $tierName = (string)(Packages::tiers()[0]['name'] ?? '');
+        }
+        $quote = Money::quote($party, Packages::priceFor($package, $date), (int)($tiers[$tierName]['extra_sar'] ?? 0), Packages::ageGroups());
+        $rate = Money::rate();
+        $status = in_array($input['status'] ?? 'booked', ['booked', 'contacted', 'new'], true) ? $input['status'] : 'booked';
+        $reference = $existingId > 0
+            ? (string)scalar('SELECT reference FROM enquiries WHERE id = ?', [$existingId], self::newReference())
+            : self::newReference();
+
+        $db = db();
+        $db->beginTransaction();
+        try {
+            if ($existingId > 0) {
+                q(
+                    'UPDATE enquiries SET kind = ?, status = ?, source = ?, package_id = ?, package_date_id = ?, depart_date = ?,
+                            party_json = ?, tier = ?, room = ?, payment = ?, total_sar = ?, total_lkr = ?, rate_used = ?,
+                            admin_notes = ?, handled_at = ?
+                      WHERE id = ?',
+                    [
+                        'booking', $status, 'confirmed', (int)$package['id'], (int)$date['id'], $date['depart_date'],
+                        json_encode($party), $tierName,
+                        (string)($input['room'] ?? ''), (string)($input['payment'] ?? ''),
+                        $quote['total'], Money::lkr($quote['total']), $rate,
+                        (string)($input['admin_notes'] ?? ''), now(), $existingId,
+                    ]
+                );
+                $enquiryId = $existingId;
+            } else {
+                // Taken at the desk: the seats are sold now, so they leave the
+                // pool and are counted as booked rather than held.
+                if (!Packages::claimSeats((int)$date['id'], $seats)) {
+                    $db->rollBack();
+                    return ['ok' => false, 'error' => 'That date does not have ' . $seats . ' places left.'];
+                }
+                q(
+                    'INSERT INTO enquiries
+                       (reference, kind, status, name, phone, email, notes, package_id, package_date_id,
+                        depart_date, party_json, tier, room, payment, total_sar, total_lkr, rate_used,
+                        extras_json, admin_notes, source, idempotency_key, created_at, handled_at)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    [
+                        $reference, 'booking', $status,
+                        substr((string)($input['name'] ?? 'Office booking'), 0, 80),
+                        substr((string)($input['phone'] ?? ''), 0, 30),
+                        substr((string)($input['email'] ?? ''), 0, 100),
+                        substr((string)($input['notes'] ?? ''), 0, 1200),
+                        (int)$package['id'], (int)$date['id'], $date['depart_date'],
+                        json_encode($party), $tierName,
+                        (string)($input['room'] ?? ''), (string)($input['payment'] ?? ''),
+                        $quote['total'], Money::lkr($quote['total']), $rate,
+                        '', substr((string)($input['admin_notes'] ?? ''), 0, 2000),
+                        'office', '', now(), now(),
+                    ]
+                );
+                $enquiryId = (int)$db->lastInsertId();
+            }
+            $db->commit();
+            return ['ok' => true, 'reference' => $reference, 'enquiryId' => $enquiryId, 'total' => $quote['total']];
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('desk booking failed: ' . $e->getMessage());
+            return ['ok' => false, 'error' => 'That booking could not be saved: ' . $e->getMessage()];
+        }
+    }
+
     /** Contact and custom-trip messages: stored, no seats involved. */
     public static function createMessage(array $input): array
     {

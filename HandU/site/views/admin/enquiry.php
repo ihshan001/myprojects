@@ -28,13 +28,43 @@
       <tr><th>Trip details</th><td><code style="font-size:12px"><?= e($enquiry['extras_json']) ?></code></td></tr>
       <?php endif ?>
       <tr><th>Their message</th><td><?= $enquiry['notes'] !== '' ? paragraph($enquiry['notes']) : '—' ?></td></tr>
-      <tr><th>Received</th><td><?= e($enquiry['created_at']) ?> UTC</td></tr>
+      <tr><th>Received</th><td><?= e(date('D j M Y, H:i', strtotime($enquiry['created_at'] . ' UTC'))) ?> UTC</td></tr>
+      <?php if (($enquiry['status'] ?? '') === 'new' && !empty($enquiry['package_date_id'])): ?>
+      <?php $hold = App\Support\Settings::int('hold_hours', 24); $left = hold_hours_left((string)$enquiry['created_at'], $hold); ?>
+      <tr><th>Seats held</th><td>
+        <?php if ($left < 1): ?>
+        <b style="color:#b45309">Lapsed — the seats are back on sale. Confirm now and the date needs places first.</b>
+        <?php elseif ($left < 6): ?>
+        <b style="color:#b45309">Ends in <?= e(hold_span((string)$enquiry['created_at'], $hold)) ?> — call them soon or the seats go back on sale.</b>
+        <?php else: ?>
+        Ends in <?= e(hold_span((string)$enquiry['created_at'], $hold)) ?> (a <?= $hold ?>-hour hold).
+        <?php endif ?>
+      </td></tr>
+      <?php endif ?>
     </tbody>
   </table>
 </div>
 
+<?php if (($enquiry['kind'] ?? '') === 'booking' && $enquiry['status'] !== 'booked'): ?>
 <div class="a-card">
-  <h2>Update status</h2>
+  <h2>This request is pending</h2>
+  <p class="a-note" style="margin-top:0">
+    The customer was told we would get back to them. When you have spoken to them and the
+    journey is agreed, confirm it here — the party and the date carry over.
+  </p>
+  <div class="a-actions">
+    <a class="a-btn" href="<?= e(url('admin/booking/new?from=' . (int)$enquiry['id'])) ?>">Confirm this booking</a>
+    <form method="post" class="a-inline"><?= csrf_field() ?>
+      <input type="hidden" name="action" value="status">
+      <input type="hidden" name="status" value="contacted">
+      <button class="a-btn ghost" type="submit">Mark as replied</button>
+    </form>
+  </div>
+</div>
+<?php endif ?>
+
+<div class="a-card">
+  <h2>Change the status</h2>
   <form method="post" class="a-actions">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="status">

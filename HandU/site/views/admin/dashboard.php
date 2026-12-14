@@ -16,6 +16,9 @@
  * @var array $alertCounts
  * @var array $alertFailures
  * @var array $alertTargets
+ * @var array $waiting
+ * @var int   $holdHours
+ * @var array $demoRemaining
  */
 $alertProblem = ($alertCounts['failed'] ?? 0) > 0 || (($alertCounts['queued'] ?? 0) > 0 && ($alertTargets['sms'] ?? '') === '');
 ?>
@@ -30,6 +33,40 @@ $alertProblem = ($alertCounts['failed'] ?? 0) > 0 || (($alertCounts['queued'] ??
   <div class="a-stat"><b><?= e(App\Support\Money::format($revenue)) ?></b><span>Value of confirmed bookings</span></div>
   <div class="a-stat"><b><?= $packageCount ?></b><span>Packages</span></div>
   <div class="a-stat"><b><?= $departureCount ?></b><span>Open departures</span></div>
+</div>
+
+<div class="a-card">
+  <div class="a-head" style="margin-bottom:12px">
+    <h2 style="margin:0">Waiting for a call back</h2>
+    <a class="a-btn ghost small" href="<?= e(url('admin/enquiries?kind=booking&status=new')) ?>">All pending</a>
+  </div>
+  <?php if ($waiting): ?>
+  <table class="a-table">
+    <thead><tr><th>Booking</th><th>Who</th><th>Package</th><th>Seats left held</th><th></th></tr></thead>
+    <tbody>
+      <?php foreach ($waiting as $item):
+          $left = hold_hours_left((string)$item['created_at'], (int)$holdHours);
+          $urgent = $left < 6;
+      ?>
+      <tr>
+        <td data-label="Booking"><a href="<?= e(url('admin/enquiry/' . (int)$item['id'])) ?>"><?= e($item['reference']) ?></a>
+          <br><small style="color:#6b7280"><?= e(date('j M, H:i', strtotime($item['created_at'] . ' UTC'))) ?></small></td>
+        <td data-label="Who"><b><?= e($item['name']) ?></b><br><small style="color:#6b7280"><?= e($item['phone']) ?></small></td>
+        <td data-label="Package"><?= e($item['package_name'] ?? '—') ?></td>
+        <td data-label="Seats left held">
+          <span class="a-pill <?= $left < 1 ? 'lost' : ($urgent ? 'new' : 'booked') ?>">
+            <?= $left < 1 ? 'released' : e(hold_span((string)$item['created_at'], (int)$holdHours)) . ' left' ?></span>
+        </td>
+        <td data-label=""><a class="a-btn small" href="<?= e(url('admin/booking/new?from=' . (int)$item['id'])) ?>">Confirm</a></td>
+      </tr>
+      <?php endforeach ?>
+    </tbody>
+  </table>
+  <p class="a-note">A website request holds its seats for <?= (int)$holdHours ?> hours. After that they go back on sale,
+    so a request that lapses needs places on the date before it can be confirmed.</p>
+  <?php else: ?>
+  <p class="a-note">Nothing is waiting. Every website request has been answered.</p>
+  <?php endif ?>
 </div>
 
 <div class="a-card">
@@ -146,6 +183,32 @@ $alertProblem = ($alertCounts['failed'] ?? 0) > 0 || (($alertCounts['queued'] ??
   </table>
   <?php endif ?>
 </div>
+
+<?php if ($demoRemaining): ?>
+<div class="a-card">
+  <div class="a-head" style="margin-bottom:12px">
+    <h2 style="margin:0">Before you go live</h2>
+    <span class="a-pill new"><?= count($demoRemaining) ?> thing<?= count($demoRemaining) === 1 ? '' : 's' ?> to check</span>
+  </div>
+  <p class="a-note" style="margin-top:0">
+    Everything below is still the sample content the site shipped with. None of it is broken —
+    it is simply not yours yet. Each line opens the screen that changes it.
+  </p>
+  <ul class="a-todo">
+    <?php foreach ($demoRemaining as [$what, $why, $link]): ?>
+    <li>
+      <a href="<?= e(url($link)) ?>"><b><?= e($what) ?></b><span><?= e($why) ?></span></a>
+    </li>
+    <?php endforeach ?>
+  </ul>
+</div>
+<?php else: ?>
+<div class="a-card">
+  <h2>Everything here is yours</h2>
+  <p class="a-note" style="margin:0">No sample content is left on the site. Every page, package,
+    FAQ and policy has been edited at least once.</p>
+</div>
+<?php endif ?>
 
 <div class="a-card">
   <h2>What you can change without a developer</h2>

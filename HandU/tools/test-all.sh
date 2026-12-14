@@ -15,6 +15,8 @@ run "PHP · public routes"           node tools/php-run.cjs site/tests/routes.ph
 run "PHP · admin"                   node tools/php-run.cjs site/tests/admin.php --seed
 run "PHP · photos become WebP"       node tools/php-run.cjs site/tests/photo.php --seed
 run "PHP · alerts reach the office"  node tools/php-run.cjs site/tests/alerts.php --seed
+run "PHP · desk bookings & holds"    node tools/php-run.cjs site/tests/desk.php --seed
+run "PHP · a manager can run it"     node tools/php-run.cjs site/tests/office.php --seed
 run "PHP · clean install"           node tools/php-run.cjs site/tests/install.php --sqlite
 
 printf '\n\033[1mPHP · view guards\033[0m\n'

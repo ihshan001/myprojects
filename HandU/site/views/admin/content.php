@@ -1,8 +1,15 @@
 <?php
 /** @var string $section @var array $pages @var array $faqs @var array $benefits @var array $reviews @var array $policySections */
 $tabs = [
-  'pages' => 'Pages', 'faqs' => 'FAQs', 'benefits' => 'Benefits',
-  'reviews' => 'Reviews', 'policies' => 'Policies',
+  'pages'    => 'Page headings',
+  'faqs'     => 'FAQs',
+  'promises' => 'What we promise',
+  'reasons'  => 'Why choose us',
+  'steps'    => 'How it works',
+  'benefits' => 'Home benefits',
+  'reviews'  => 'Reviews',
+  'hotels'   => 'Hotels',
+  'policies' => 'Policies',
 ];
 $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
 ?>
@@ -16,13 +23,14 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
 
   <?php if ($active === 'pages'): ?>
   <p class="a-note" style="margin-bottom:14px">
-    These are the headings and search-engine text for each page. The home screen's
-    hero wording lives in <a href="<?= e(url('admin/settings')) ?>">Settings → Home</a>.
+    The heading a page shows, the line under it, and the wording Google shows in a
+    search result. The home screen's big headline lives in
+    <a href="<?= e(url('admin/settings')) ?>">Settings</a>.
   </p>
   <?php foreach ($pages as $page): ?>
   <details class="a-row" <?= $page['slug'] === 'home' ? 'open' : '' ?>>
     <summary><span><?= e($page['title']) ?></span>
-      <code>/<?= e($page['slug']) ?></code></summary>
+      <small style="color:#6b7280"><?= e($page['slug'] === 'home' ? 'Home page' : $page['slug']) ?></small></summary>
     <form method="post" style="margin-top:14px">
       <?= csrf_field() ?>
       <input type="hidden" name="section" value="pages">
@@ -33,12 +41,14 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
       <div class="a-field"><label class="a-label">Intro line (under the heading)</label>
         <textarea class="a-textarea" name="intro" rows="2"><?= e($page['intro']) ?></textarea></div>
       <div class="a-grid2">
-        <div class="a-field"><label class="a-label">Browser title (SEO)</label>
-          <input class="a-input" name="meta_title" value="<?= e($page['meta_title']) ?>"></div>
-        <div class="a-field"><label class="a-label">Meta description (SEO)</label>
-          <input class="a-input" name="meta_description" value="<?= e($page['meta_description']) ?>"></div>
+        <div class="a-field"><label class="a-label">Title in a Google result</label>
+          <input class="a-input" name="meta_title" value="<?= e($page['meta_title']) ?>">
+          <p class="a-note">About 60 characters. Leave empty to use the heading.</p></div>
+        <div class="a-field"><label class="a-label">Line under it in a Google result</label>
+          <textarea class="a-textarea" name="meta_description" rows="2"><?= e($page['meta_description']) ?></textarea>
+          <p class="a-note">About 155 characters. This is what makes someone click.</p></div>
       </div>
-      <label class="a-label"><input type="checkbox" name="is_published" value="1" <?= (int)$page['is_published'] === 1 ? 'checked' : '' ?>> Published</label>
+      <label class="a-check"><input type="checkbox" name="is_published" value="1" <?= (int)$page['is_published'] === 1 ? 'checked' : '' ?>> Show this page on the website</label>
       <div class="a-actions"><button class="a-btn" type="submit">Save page</button></div>
     </form>
   </details>
@@ -132,6 +142,178 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
     <div class="a-field"><label class="a-label">Body</label><textarea class="a-textarea" name="body" rows="5"><?= e($item['body']) ?></textarea></div>
     <div class="a-actions"><button class="a-btn small" type="submit">Save</button></div>
   </form>
+  <?php endforeach ?>
+
+  <?php elseif ($active === 'promises'): ?>
+  <?php foreach ($credentials as $item): ?>
+  <form method="post" class="a-card" style="margin:0 0 12px">
+    <?= csrf_field() ?>
+    <input type="hidden" name="section" value="promises">
+    <input type="hidden" name="row_action" value="save">
+    <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
+    <div class="a-grid2">
+      <div class="a-field"><label class="a-label">Icon</label>
+        <input class="a-input" name="icon" value="<?= e($item['icon']) ?>">
+        <p class="a-note"><?= icon($item['icon'], 20) ?></p></div>
+      <div class="a-field"><label class="a-label">Order</label>
+        <input class="a-input" type="number" name="sort_order" value="<?= (int)$item['sort_order'] ?>"></div>
+    </div>
+    <div class="a-field"><label class="a-label">Title</label><input class="a-input" name="title" value="<?= e($item['title']) ?>"></div>
+    <div class="a-field"><label class="a-label">Detail</label><textarea class="a-textarea" name="detail" rows="2"><?= e($item['detail']) ?></textarea></div>
+    <div class="a-actions"><button class="a-btn small" type="submit">Save</button></div>
+  </form>
+  <form method="post" style="margin:-6px 0 12px"><?= csrf_field() ?>
+    <input type="hidden" name="section" value="promises">
+    <input type="hidden" name="row_action" value="delete">
+    <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
+    <button class="a-btn danger small" type="submit" onclick="return confirm('Remove this promise?')">Remove</button></form>
+  <?php endforeach ?>
+  <div class="a-card">
+    <h2>Add a promise</h2>
+    <form method="post">
+      <?= csrf_field() ?>
+      <input type="hidden" name="section" value="promises">
+      <input type="hidden" name="row_action" value="create">
+      <div class="a-grid2">
+        <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="ShieldCheck"></div>
+        <div class="a-field"><label class="a-label">Title</label><input class="a-input" name="title" required></div>
+      </div>
+      <div class="a-field"><label class="a-label">Detail</label><textarea class="a-textarea" name="detail" rows="2"></textarea></div>
+      <div class="a-actions"><button class="a-btn" type="submit">Add</button></div>
+    </form>
+  </div>
+
+  <?php elseif ($active === 'reasons'): ?>
+  <p class="a-note" style="margin-bottom:14px">The short list under “Why choose us”, each with an icon and a few words.</p>
+  <?php foreach ($reasons as $item): ?>
+  <form method="post" class="a-card" style="margin:0 0 12px">
+    <?= csrf_field() ?>
+    <input type="hidden" name="section" value="reasons">
+    <input type="hidden" name="row_action" value="save">
+    <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
+    <div class="a-grid2">
+      <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="<?= e($item['icon']) ?>">
+        <p class="a-note"><?= icon($item['icon'], 20) ?></p></div>
+      <div class="a-field"><label class="a-label">Words</label><input class="a-input" name="label" value="<?= e($item['label']) ?>"></div>
+      <div class="a-field"><label class="a-label">Order</label><input class="a-input" type="number" name="sort_order" value="<?= (int)$item['sort_order'] ?>"></div>
+    </div>
+    <div class="a-actions"><button class="a-btn small" type="submit">Save</button></div>
+  </form>
+  <?php endforeach ?>
+  <div class="a-card">
+    <h2>Add a reason</h2>
+    <form method="post">
+      <?= csrf_field() ?>
+      <input type="hidden" name="section" value="reasons">
+      <input type="hidden" name="row_action" value="create">
+      <div class="a-grid2">
+        <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="Check"></div>
+        <div class="a-field"><label class="a-label">Words</label><input class="a-input" name="label" required></div>
+      </div>
+      <div class="a-actions"><button class="a-btn" type="submit">Add</button></div>
+    </form>
+  </div>
+
+  <?php elseif ($active === 'steps'): ?>
+  <p class="a-note" style="margin-bottom:14px">The numbered “how it works” steps: pick a package, we confirm, you travel.</p>
+  <?php foreach ($howSteps as $item): ?>
+  <form method="post" class="a-card" style="margin:0 0 12px">
+    <?= csrf_field() ?>
+    <input type="hidden" name="section" value="steps">
+    <input type="hidden" name="row_action" value="save">
+    <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
+    <div class="a-grid2">
+      <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="<?= e($item['icon']) ?>">
+        <p class="a-note"><?= icon($item['icon'], 20) ?></p></div>
+      <div class="a-field"><label class="a-label">Title</label><input class="a-input" name="title" value="<?= e($item['title']) ?>"></div>
+      <div class="a-field"><label class="a-label">Order</label><input class="a-input" type="number" name="sort_order" value="<?= (int)$item['sort_order'] ?>"></div>
+    </div>
+    <div class="a-field"><label class="a-label">What happens</label><textarea class="a-textarea" name="body" rows="2"><?= e($item['body']) ?></textarea></div>
+    <div class="a-actions"><button class="a-btn small" type="submit">Save</button></div>
+  </form>
+  <?php endforeach ?>
+  <div class="a-card">
+    <h2>Add a step</h2>
+    <form method="post">
+      <?= csrf_field() ?>
+      <input type="hidden" name="section" value="steps">
+      <input type="hidden" name="row_action" value="create">
+      <div class="a-grid2">
+        <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="Plane"></div>
+        <div class="a-field"><label class="a-label">Title</label><input class="a-input" name="title" required></div>
+      </div>
+      <div class="a-field"><label class="a-label">What happens</label><textarea class="a-textarea" name="body" rows="2"></textarea></div>
+      <div class="a-actions"><button class="a-btn" type="submit">Add</button></div>
+    </form>
+  </div>
+
+  <?php elseif ($active === 'hotels'): ?>
+  <p class="a-note" style="margin-bottom:14px">
+    The hotels shown on each package page. A package with none shows no hotel block at all.
+  </p>
+  <?php foreach ($hotelPackages as $package): ?>
+  <div class="a-card" style="margin:0 0 14px">
+    <h2><?= e($package['name']) ?></h2>
+    <?php if ($package['hotels']): ?>
+    <table class="a-table" style="margin-bottom:10px">
+      <thead><tr><th>City</th><th>Hotel</th><th>Stars</th><th>Where it is</th><th>Order</th><th></th></tr></thead>
+      <tbody>
+        <?php foreach ($package['hotels'] as $hotel): ?>
+        <tr>
+          <td data-label="City">
+            <input class="a-input" name="city" value="<?= e($hotel['city']) ?>" form="h-<?= (int)$hotel['id'] ?>">
+          </td>
+          <td data-label="Hotel">
+            <input class="a-input" name="name" value="<?= e($hotel['name']) ?>" form="h-<?= (int)$hotel['id'] ?>">
+          </td>
+          <td data-label="Stars">
+            <input class="a-input" style="width:64px" type="number" min="1" max="5" name="stars" value="<?= (int)$hotel['stars'] ?>" form="h-<?= (int)$hotel['id'] ?>">
+          </td>
+          <td data-label="Where it is">
+            <input class="a-input" name="distance_note" value="<?= e($hotel['distance_note']) ?>" placeholder="200 m from the Haram" form="h-<?= (int)$hotel['id'] ?>">
+          </td>
+          <td data-label="Order">
+            <input class="a-input" style="width:64px" type="number" name="sort_order" value="<?= (int)$hotel['sort_order'] ?>" form="h-<?= (int)$hotel['id'] ?>">
+          </td>
+          <td data-label="">
+            <form method="post" id="h-<?= (int)$hotel['id'] ?>" class="a-inline-form">
+              <?= csrf_field() ?>
+              <input type="hidden" name="section" value="hotels">
+              <input type="hidden" name="row_action" value="save">
+              <input type="hidden" name="id" value="<?= (int)$hotel['id'] ?>">
+              <button class="a-btn small" type="submit">Save</button>
+            </form>
+            <form method="post" class="a-inline-form" onsubmit="return confirm('Remove this hotel?')">
+              <?= csrf_field() ?>
+              <input type="hidden" name="section" value="hotels">
+              <input type="hidden" name="row_action" value="delete">
+              <input type="hidden" name="id" value="<?= (int)$hotel['id'] ?>">
+              <button class="a-btn danger small" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+        <?php endforeach ?>
+      </tbody>
+    </table>
+    <?php else: ?>
+    <p class="a-note">No hotels listed.</p>
+    <?php endif ?>
+    <form method="post" class="a-actions" style="align-items:flex-end">
+      <?= csrf_field() ?>
+      <input type="hidden" name="section" value="hotels">
+      <input type="hidden" name="row_action" value="create">
+      <input type="hidden" name="package_id" value="<?= (int)$package['id'] ?>">
+      <div class="a-field" style="margin:0"><label class="a-label">City</label>
+        <select class="a-select" name="city"><option>Makkah</option><option>Madinah</option></select></div>
+      <div class="a-field" style="margin:0"><label class="a-label">Hotel name</label>
+        <input class="a-input" name="name" required></div>
+      <div class="a-field" style="margin:0;max-width:80px"><label class="a-label">Stars</label>
+        <input class="a-input" type="number" min="1" max="5" name="stars" value="4"></div>
+      <div class="a-field" style="margin:0"><label class="a-label">Where it is</label>
+        <input class="a-input" name="distance_note" placeholder="200 m from the Haram"></div>
+      <button class="a-btn small" type="submit">Add hotel</button>
+    </form>
+  </div>
   <?php endforeach ?>
   <?php endif ?>
 </div>

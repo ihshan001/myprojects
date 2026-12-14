@@ -139,7 +139,7 @@ async function seed() {
     '$db->exec($sql);',
     '// One demo login, so the back office can be opened without the installer.',
     "q('INSERT INTO users (email, password_hash, name, role, is_active, created_at) VALUES (?,?,?,?,1,?)',",
-    "  ['" + DEMO_EMAIL + "', App\\Data\\Users::hash('" + DEMO_PASSWORD + "'), 'Office Administrator', 'admin', now()]);",
+    "  ['" + DEMO_EMAIL + "', App\\Data\\Users::hash('" + DEMO_PASSWORD + "'), 'Office Owner', 'owner', now()]);",
     "q('UPDATE settings SET value = ? WHERE \`key\` = ?', [" + JSON.stringify(DEMO_EMAIL) + ", 'contact_email']);",
     'echo "seeded";'
   ].join('\n')

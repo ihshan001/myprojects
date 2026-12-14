@@ -232,7 +232,10 @@ final class Install
         try {
             q(
                 'INSERT INTO users (email, password_hash, name, role, is_active, created_at) VALUES (?,?,?,?,1,?)',
-                [strtolower($email), Users::hash($adminPass), 'Administrator', 'admin', now()]
+                // The first account owns the site. Everything else is a role
+                // granted from Staff; 'owner' is the only one that can change
+                // settings, staff or prices.
+                [strtolower($email), Users::hash($adminPass), 'Owner', 'owner', now()]
             );
         } catch (\PDOException $e) {
             return ['ok' => false, 'errors' => ['Could not create the admin user: ' . $e->getMessage()]];
