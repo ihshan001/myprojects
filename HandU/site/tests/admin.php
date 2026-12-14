@@ -66,7 +66,7 @@ check('the diary lists every package\'s dates', str_contains($diary, 'Every date
 check('  and filters by what is coming up', str_contains($diary, 'Coming up'));
 
 ob_start(); $admin->handle('admin/enquiries'); $inbox = ob_get_clean();
-check('enquiries inbox renders', str_contains($inbox, 'Export CSV'));
+check('enquiries inbox renders', str_contains($inbox, 'Export'));
 
 foreach (['pages', 'faqs', 'benefits', 'reviews', 'policies'] as $section) {
     ob_start(); $admin->handle('admin/content/' . $section); $html = ob_get_clean();
@@ -75,9 +75,28 @@ foreach (['pages', 'faqs', 'benefits', 'reviews', 'policies'] as $section) {
 }
 
 ob_start(); $admin->handle('admin/settings'); $settings = ob_get_clean();
+// Settings is now one destination at a time, so these check the two things
+// that matter: every setting has a home, and each home renders its fields.
+$areas = App\Http\Admin::settingsAreas();
+$listed = [];
+foreach ($areas as $info) { foreach ($info['keys'] as $key) { $listed[$key] = true; } }
+$stored = [];
+foreach (App\Support\Settings::grouped() as $items) {
+    foreach ($items as $item) { $stored[] = $item['key']; }
+}
+$homeless = array_values(array_diff($stored, array_keys($listed)));
+check('every stored setting has a destination',
+    $homeless === [] ? true : implode(', ', $homeless));
+ob_start(); $admin->handle('admin/settings/pricing'); $settings = ob_get_clean();
 check('settings renders', str_contains($settings, 'rate_lkr'));
-check('  every setting has a field', substr_count($settings, 'name="set_') >= 50,
+check('  a destination shows only its own fields', substr_count($settings, 'name="set_'), 6,
     substr_count($settings, 'name="set_') . ' fields');
+$total = 0;
+foreach (array_keys($areas) as $area) {
+    ob_start(); $admin->handle('admin/settings/' . $area); $pageHtml = ob_get_clean();
+    $total += substr_count($pageHtml, 'name="set_');
+}
+check('  and between them they cover every setting', $total >= count($stored), true);
 
 ob_start(); $admin->handle('admin/media'); $media = ob_get_clean();
 check('media library renders', str_contains($media, 'Upload a photo'));

@@ -41,6 +41,8 @@ const local = new Set([
   // shapes the views build themselves: the desk-booking party, and the
   // package row with its hotels attached (Content::hotelsByPackage)
   'party', 'adults', 'children', 'infants', 'hotels',
+  // the launcher counts pending requests itself rather than reading a column
+  'pending',
 ])
 
 const files = []

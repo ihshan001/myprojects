@@ -19,26 +19,41 @@ $keep = static fn(array $extra): string => url('admin/enquiries?' . http_build_q
 )));
 ?>
 <div class="a-card">
-  <div class="a-head" style="margin-bottom:12px">
-    <a class="a-btn" href="<?= e(url('admin/booking/new')) ?>">+ Take a booking</a>
-    <form method="get" style="display:flex;gap:8px;flex-wrap:wrap">
+  <?php /* The filter row is the first thing anybody touches, so it is one
+           search box and one scrolling row of statuses rather than three
+           controls fighting for the same line on a phone. */ ?>
+  <div class="a-toolbar" style="margin-bottom:12px">
+    <a class="a-btn" href="<?= e(url('admin/booking/new')) ?>"><?= icon('Plus', 16) ?> Take a booking</a>
+    <form method="get" class="a-searchform">
       <?php if ($kind !== ''): ?><input type="hidden" name="kind" value="<?= e($kind) ?>"><?php endif ?>
-      <input class="a-input" style="width:220px" name="q" value="<?= e($search) ?>" placeholder="Name, phone, reference…">
-      <select class="a-select" style="width:150px" name="status">
-        <option value="">All statuses</option>
-        <?php foreach (['new', 'contacted', 'booked', 'lost', 'expired'] as $option): ?>
-        <option value="<?= $option ?>" <?= $status === $option ? 'selected' : '' ?>>
-          <?= e(status_label($option)) ?> (<?= (int)($counts[$option] ?? 0) ?>)</option>
-        <?php endforeach ?>
-      </select>
-      <button class="a-btn" type="submit">Filter</button>
-      <?php if ($status !== '' || $search !== ''): ?>
-      <a class="a-btn ghost" href="<?= e(url('admin/enquiries' . ($kind !== '' ? '?kind=' . $kind : ''))) ?>">Clear</a>
-      <?php endif ?>
+      <?php if ($status !== ''): ?><input type="hidden" name="status" value="<?= e($status) ?>"><?php endif ?>
+      <input class="a-input" name="q" value="<?= e($search) ?>" placeholder="Name, phone or booking number"
+             aria-label="Search bookings">
+      <button class="a-btn ghost" type="submit">Search</button>
     </form>
-    <form method="post"><?= csrf_field() ?>
+    <form method="post" class="a-inline"><?= csrf_field() ?>
       <input type="hidden" name="action" value="export">
-      <button class="a-btn ghost" type="submit">Export CSV</button></form>
+      <button class="a-btn ghost" type="submit">Export</button></form>
+  </div>
+
+  <?php /* Status as a segmented row with its own counts: "Pending (2)" tells the
+           office there is work before they read a single row. */ ?>
+  <div class="a-segwrap">
+    <nav class="a-seg" aria-label="Status">
+      <?php
+        $base = ['kind' => $kind, 'q' => $search];
+        $segments = ['' => 'Everything'];
+        foreach (['new', 'contacted', 'booked', 'lost'] as $option) {
+            $segments[$option] = status_label($option);
+        }
+      ?>
+      <?php foreach ($segments as $key => $label): ?>
+      <a href="<?= e(url('admin/enquiries?' . http_build_query(array_filter($base + ['status' => $key],
+              static fn($v) => $v !== '')))) ?>"
+         <?= $status === $key ? 'aria-current="page"' : '' ?>><?= e($label) ?><?php
+           if ($key !== '' && (int)($counts[$key] ?? 0) > 0): ?> <em class="a-segn"><?= (int)$counts[$key] ?></em><?php endif ?></a>
+      <?php endforeach ?>
+    </nav>
   </div>
 
   <table class="a-table">

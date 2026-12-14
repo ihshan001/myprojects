@@ -12,6 +12,15 @@ namespace App\Support;
 
 final class View
 {
+    /** Data every layout can read, without each controller repeating it. */
+    private static array $shared = [];
+
+    /** Share one value across the next renders (e.g. which screen is open). */
+    public static function share(string $key, mixed $value): void
+    {
+        self::$shared[$key] = $value;
+    }
+
     /** Render a template and return its HTML. */
     public static function render(string $template, array $data = []): string
     {
@@ -46,6 +55,9 @@ final class View
         // set, which silently broke every "is this me?" comparison in the views.
         $data['user'] = $data['user'] ?? (\App\Data\Users::current() ?? []);
         $data['flash'] = flash();
+        // Shared values lose to explicit ones: a controller that names its
+        // screen is always right.
+        $data += self::$shared;
         $data['content'] = self::render('admin/' . $template, $data);
         echo self::render('layout/admin', $data);
     }

@@ -70,6 +70,39 @@ $settings = file_get_contents('/site/views/admin/settings.php');
 check('settings show a plain sentence, not a database key', str_contains($settings, 'A new booking is texted'), true);
 check('  no raw key is printed', str_contains($settings, '<code>set_'), false);
 
+// --- The shell: can somebody find their way around? -----------------------
+// A fresh seed has no staff — the installer makes the first account — so the
+// checks that need to be signed in make their own owner and remove it at the end.
+$owner = App\Data\Users::create('screen-test@example.test', 'a-long-test-password', 'Screen Test', 'owner');
+check('a test owner can be made', $owner > 0, true);
+App\Data\Users::startSession($owner);
+$admin = new App\Http\Admin();
+ob_start(); $admin->handle('admin'); $dashboard = ob_get_clean();
+check('every screen has a command bar', str_contains($dashboard, 'class="a-top"'), true);
+check('  and a dock for the thumb', str_contains($dashboard, 'class="a-dock"'), true);
+// Assert on the element, not the string: the stylesheet also contains the
+// word, so a plain substring check would fail on correct markup.
+check('  home is not offered a back link', str_contains($dashboard, 'class="a-backbtn"'), false);
+
+ob_start(); $admin->handle('admin/enquiry/1'); $detail = ob_get_clean();
+check('a detail screen offers a way back', str_contains($detail, 'class="a-backbtn"'), true);
+check('  and it names the place it returns to', str_contains($detail, '> Back to') || str_contains($detail, 'Bookings'), true);
+
+ob_start(); $admin->handle('admin/menu'); $launcher = ob_get_clean();
+check('the launcher lists jobs, not tables', str_contains($launcher, 'Take a booking'), true);
+foreach (['Bookings', 'The diary', 'Journeys', 'Website words', 'Staff'] as $word) {
+    check('  it offers ' . $word, str_contains($launcher, $word), true);
+}
+
+// Settings is a handful of destinations, not one long page.
+$areas = App\Http\Admin::settingsAreas();
+check('settings are split into destinations', count($areas) >= 5, true);
+$admin = new App\Http\Admin();
+ob_start(); $admin->handle('admin/settings/contact'); $contact = ob_get_clean();
+check('  a destination explains itself', str_contains($contact, 'What a customer sees'), true);
+check('  and does not show another destination\'s fields',
+    str_contains($contact, 'set_rate_lkr'), false);
+
 // --- Finding one booking among many --------------------------------------
 // The inbox joins `packages`, which also has a `name` column. A bare `name` in
 // the search made every search a 500 — the box the office uses most. These
@@ -101,5 +134,8 @@ check('  searching by booking number works', $byRef['total'] > 0, true);
 q('DELETE FROM enquiries WHERE reference = ?', ['NAH-SEARCH1']);
 check('  the test row is cleaned up',
     (int)scalar('SELECT COUNT(*) FROM enquiries WHERE reference = ?', ['NAH-SEARCH1'], 0), 0);
+
+q('DELETE FROM sessions WHERE user_id = ?', [$owner]);
+q('DELETE FROM users WHERE id = ?', [$owner]);
 
 echo $failures === 0 ? "\nPASS — a manager can run this site\n" : "\nFAIL — $failures problem(s)\n";

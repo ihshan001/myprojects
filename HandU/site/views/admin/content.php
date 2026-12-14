@@ -13,13 +13,17 @@ $tabs = [
 ];
 $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
 ?>
-<div class="a-card">
-  <div class="a-actions" style="margin:0 0 16px">
+<?php /* One control, one row: nine loose buttons wrap into a wall of identical
+         shapes, which is exactly what makes a screen feel complicated. On a
+         phone the row scrolls sideways, like the tabs in an app. */ ?>
+<div class="a-segwrap">
+  <nav class="a-seg" aria-label="What to edit">
     <?php foreach ($tabs as $key => $label): ?>
-    <a class="a-btn <?= $active === $key ? '' : 'ghost' ?> small"
-       href="<?= e(url('admin/content/' . $key)) ?>"><?= $label ?></a>
+    <a href="<?= e(url('admin/content/' . $key)) ?>" <?= $active === $key ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
     <?php endforeach ?>
-  </div>
+  </nav>
+</div>
+<div class="a-card">
 
   <?php if ($active === 'pages'): ?>
   <p class="a-note" style="margin-bottom:14px">

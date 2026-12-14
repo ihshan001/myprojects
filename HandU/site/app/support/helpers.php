@@ -191,6 +191,42 @@ function rate_limit(string $bucket, int $max, int $seconds): bool
 
 /** Write an audit entry. Called from admin mutations. */
 /**
+ * The sub-heading a setting belongs under.
+ *
+ * Grouping happens by name because the settings were seeded by the design, not
+ * by a plan: the first word of the key is already the subject
+ * (`hero_title_1`, `gallery_intro`). Mapping those words to sentences is
+ * cheaper and more honest than renaming ninety database keys.
+ */
+function self_setting_heading(string $key): string
+{
+    $families = [
+        'screen' => 'What the page calls itself',
+        'hero' => 'The headline at the top',
+        'group_strip' => 'The strip under the headline',
+        'featured' => 'Featured journeys',
+        'group_cta' => 'The invitation to book',
+        'why' => 'Why choose us',
+        'experience' => 'The experience section',
+        'gallery' => 'The photo strip',
+        'finale' => 'The closing section',
+        'dock' => 'The bar at the bottom of a phone',
+        'cta' => 'The call to action',
+        'about' => 'The About page',
+        'stat' => 'The numbers we quote',
+        'splash' => 'The splash screen',
+        'question' => 'The quiz on WhatsApp',
+        'opening' => 'The first WhatsApp message',
+    ];
+    foreach ($families as $prefix => $heading) {
+        if ($key === $prefix || str_starts_with($key, $prefix . '_')) {
+            return $heading;
+        }
+    }
+    return '';
+}
+
+/**
  * "2 adults, 1 child" from a stored party.
  *
  * The quantity and the noun both change, and nothing reads more like a machine

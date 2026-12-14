@@ -16,16 +16,55 @@ $nav = [
   ['Dashboard', 'admin', 'House', 'dashboard.view'],
   ['Bookings', 'admin/enquiries?kind=booking', 'Mail', 'bookings.view'],
   ['Messages', 'admin/enquiries?kind=contact', 'CircleHelp', 'bookings.view'],
-  ['Packages', 'admin/packages', 'Store', 'packages.view'],
+  ['Journeys', 'admin/packages', 'Store', 'packages.view'],
   ['Departures', 'admin/departures', 'CalendarDays', 'packages.view'],
   ['Website words', 'admin/content', 'PencilLine', 'content.view'],
+  ['Menu', 'admin/menu', 'Menu', 'dashboard.view'],
   ['Photos', 'admin/media', 'Images', 'photos.edit'],
   ['Settings', 'admin/settings', 'Tag', 'settings.edit'],
   ['Staff', 'admin/users', 'Users', 'users.edit'],
   ['Activity', 'admin/audit', 'ClipboardList', 'users.edit'],
 ];
 $role = (string)($user['role'] ?? 'owner');
-$current = trim(App\Support\SiteRoutes::path(), '/');
+// The controller names the screen it just rendered. Falling back to the request
+// path keeps old callers working, but a rendered screen should not depend on
+// how the server was asked for it — that is what made the back link disappear
+// under a test harness and appear in a browser.
+$current = trim((string)($adminPath ?? App\Support\SiteRoutes::path()), '/');
+
+// Where "back" goes, worked out from the address rather than remembered between
+// pages: a server-side app cannot trust history, and a link that lies is worse
+// than no link. Each entry is the parent of the screens beneath it.
+$parents = [
+  'admin/enquiry/'      => ['Bookings', 'admin/enquiries?kind=booking'],
+  'admin/booking/new'   => ['Bookings', 'admin/enquiries?kind=booking'],
+  'admin/package/'      => ['Packages', 'admin/packages'],
+  'admin/departures/'   => ['Departures', 'admin/departures'],
+  'admin/departure/'    => ['Departures', 'admin/departures'],
+  'admin/content/'      => ['Website words', 'admin/content'],
+];
+$backTo = null;
+foreach ($parents as $prefix => [$backLabel, $backHref]) {
+    // A screen is only "below" a section if something comes after the prefix —
+    // otherwise the section's own list page would offer to go back to itself.
+    if (str_starts_with($current, $prefix) && strlen($current) > strlen($prefix) - 1) {
+        $backTo = [$backLabel, $backHref];
+        break;
+    }
+}
+// A top-level screen is not "back" material, but books/packages read better
+// when every screen below them can be left the same way.
+$isHome = $current === 'admin' || $current === '';
+// Five things fit a phone dock. Anything beyond that is still one tap away in
+// the launcher, so the strip stays legible instead of becoming a scroll rail.
+$dock = [
+  ['admin', 'Home', 'House', 'dashboard.view'],
+  ['admin/enquiries?kind=booking', 'Bookings', 'Mail', 'bookings.view'],
+  ['admin/enquiries?kind=contact', 'Messages', 'CircleHelp', 'bookings.view'],
+  ['admin/packages', 'Journeys', 'Store', 'packages.view'],
+  ['admin/menu', 'More', 'Menu', 'dashboard.view'],
+];
+$here = $pageTitle ?? 'Admin';
 ?>
 <!doctype html>
 <html lang="en">
@@ -39,22 +78,88 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
 <style>
   /* Admin chrome. Layout only — colours come from the theme tokens, so a
      rebrand restyles this screen too. */
-  body.admin { display: block; overflow: auto; background: var(--surface-2, #f7f4ee); min-height: 100vh; }
-  /* The sidebar is position: sticky, which takes it out of normal flow and lets
-     the shell shrink to its content. The width and height are stated explicitly
-     so the content column always takes the rest of the screen. */
-  .a-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); width: 100%; min-height: 100vh; align-items: start; }
-  .a-side { background: var(--surface-dark, #0f2620); color: #fff; padding: 20px 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-  .a-brand { display: flex; align-items: center; gap: 10px; padding: 0 20px 18px; font-weight: 650; font-size: 15px; }
-  .a-brand img { width: 30px; height: 30px; }
-  .a-nav a { display: flex; align-items: center; gap: 10px; padding: 11px 20px; color: rgba(255,255,255,.78);
+  /* ---------------------------------------------------------------- shell
+     The back office is built like a small operating system: a launcher for the
+     things you can open, a window for the one you are in, and a way back on
+     every screen. The reason is not decoration — a person running this alone
+     needs to know where they are and how to leave, in one glance, on a phone
+     held in one hand. */
+  body.admin { display: block; overflow: auto; min-height: 100vh;
+    background: var(--surface-2, #f4f1ea); color: var(--ink, #1c1917);
+    -webkit-tap-highlight-color: transparent; }
+  .a-shell { width: 100%; min-height: 100vh; }
+  .a-emblem-link { display: contents; }
+
+  /* The dock. Fixed to the bottom on a phone — where a thumb already is — and
+     gone on a desktop, where the sidebar does the same job without covering
+     anything. */
+  .a-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.94); backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(0,0,0,.1); box-shadow: 0 -4px 18px rgba(0,0,0,.06); }
+  .a-dock a { display: grid; justify-items: center; gap: 3px; padding: 7px 2px 6px; border-radius: 12px;
+    color: #6b7280; text-decoration: none; font-size: 10.5px; font-weight: 600; letter-spacing: .01em;
+    min-width: 0; }
+  .a-dock a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .a-dock a[aria-current="page"] { color: var(--accent-text, #92650f); background: var(--surface-tint, #fbf3e3); }
+  .a-dock a:active { transform: scale(.96); }
+  @media (min-width: 900px) { .a-dock { display: none; } }
+
+  /* The top bar: the same command strip on every screen. On a phone it is the
+     whole navigation; on a desktop it sits above the sidebar. */
+  .a-top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px;
+    padding: 10px clamp(12px, 2.4vw, 26px) 10px calc(clamp(12px, 2.4vw, 26px) + env(safe-area-inset-left));
+    background: var(--surface-dark, #10241e); color: #fff;
+    box-shadow: 0 2px 14px rgba(0,0,0,.14); }
+  .a-top .a-emblem { width: 30px; height: 30px; flex: 0 0 auto; }
+  .a-top .a-titlebar { min-width: 0; display: grid; line-height: 1.15; }
+  .a-top .a-appname { font-size: 14px; font-weight: 650; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a-top .a-appwhere { font-size: 11.5px; color: rgba(255,255,255,.62); text-transform: uppercase;
+    letter-spacing: .08em; }
+  .a-topright { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .a-iconbtn { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: #fff;
+    cursor: pointer; text-decoration: none; padding: 0; }
+  .a-iconbtn:hover { background: rgba(255,255,255,.15); }
+  .a-iconbtn:focus-visible { outline: 2px solid var(--accent, #bc841a); outline-offset: 2px; }
+
+  /* A back affordance that looks like one. Only drawn where there is a "back". */
+  .a-backbtn { display: none; align-items: center; gap: 5px; padding: 8px 12px 8px 9px; border-radius: 10px;
+    font: inherit; font-size: 13px; font-weight: 600; text-decoration: none;
+    color: #fff; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); cursor: pointer; }
+  .a-backbtn:hover { background: rgba(255,255,255,.15); }
+  body.has-back .a-backbtn { display: inline-flex; }
+
+  @media (min-width: 900px) {
+    .a-shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+    .a-top { grid-column: 1 / -1; }
+  }
+
+  /* The sidebar is the dock: what you can open. */
+  .a-side { background: var(--surface-dark, #10241e); color: #fff; padding: 6px 0 20px; display: none; }
+  @media (min-width: 900px) {
+    .a-side { display: block; position: sticky; top: 0; height: calc(100vh - 58px);
+      align-self: start; margin-top: 58px; grid-column: 1; grid-row: 2; overflow-y: auto; }
+  }
+  .a-brand { display: none; }
+  .a-nav a { display: flex; align-items: center; gap: 11px; padding: 11px 18px; color: rgba(255,255,255,.76);
              text-decoration: none; font-size: 14px; border-left: 3px solid transparent; }
-  .a-nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
-  .a-nav a[aria-current="page"] { background: rgba(255,255,255,.1); color: #fff; border-left-color: var(--accent, #bc841a); }
-  .a-nav .ui-icon { opacity: .8; }
-  .a-main { padding: 28px clamp(16px, 3vw, 40px) 60px; width: 100%; max-width: 1180px; min-width: 0; }
-  .a-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 22px; }
-  .a-head h1 { font-size: 24px; font-weight: 650; margin: 0; }
+  .a-nav a:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .a-nav a[aria-current="page"] { background: rgba(255,255,255,.11); color: #fff; border-left-color: var(--accent, #bc841a); }
+  .a-nav .ui-icon { opacity: .85; flex: 0 0 auto; }
+  .a-who-bar { padding: 12px 18px; border-top: 1px solid rgba(255,255,255,.1); margin-top: 10px; }
+
+  /* The main column sits beside the dock, never under it: the bottom padding
+     leaves room for the dock and the phone's own home indicator. */
+  .a-main { padding: 18px clamp(12px, 2.6vw, 34px) calc(104px + env(safe-area-inset-bottom));
+    width: 100%; max-width: 1180px; min-width: 0; }
+  @media (min-width: 900px) {
+    .a-main { grid-column: 2; grid-row: 2; padding-top: 26px; padding-bottom: 60px; }
+  }
+  .a-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .a-head h1 { font-size: clamp(21px, 3vw, 25px); font-weight: 650; margin: 0; letter-spacing: -.015em; }
   .a-flash { padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 14px;
              background: #e7f5ec; color: #14532d; border: 1px solid #b9e3c8; }
   .a-flash.is-error { background: #fdeaea; color: #7f1d1d; border-color: #f3c4c4; }
@@ -146,6 +251,58 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
     border: 1px solid rgba(0,0,0,.1); border-radius: 12px; background: #fff;
     box-shadow: 0 -6px 18px rgba(0,0,0,.06); }
   .a-savebar span { font-size: 12.5px; color: #6b7280; }
+  /* A sub-heading inside a long card: smaller than the card title, clearly a
+     divider, so a long form reads in parts. */
+  .a-subhead { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+    color: #6b7280; margin: 20px 0 10px; padding-top: 14px; border-top: 1px solid rgba(0,0,0,.07); }
+  .a-subhead:first-of-type { margin-top: 4px; padding-top: 0; border-top: 0; }
+  /* A segmented control: one row of choices, scrolling on a narrow screen
+     rather than wrapping into a block of buttons. */
+  .a-segwrap { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin: 0 0 12px; padding: 3px; background: #fff; border: 1px solid rgba(0,0,0,.08);
+    border-radius: 12px; }
+  .a-segwrap::-webkit-scrollbar { display: none; }
+  .a-seg { display: inline-flex; gap: 2px; min-width: 100%; }
+  .a-seg a { flex: 0 0 auto; padding: 9px 14px; border-radius: 9px; text-decoration: none;
+    font-size: 13px; font-weight: 600; color: #57534e; white-space: nowrap; }
+  .a-seg a:hover { background: #f5f3ef; color: #1c1917; }
+  .a-seg a[aria-current="page"] { background: var(--surface-dark, #10241e); color: #fff; }
+  .a-segn { font-style: normal; font-size: 11px; font-weight: 700; padding: 0 5px;
+    border-radius: 99px; background: #fef3c7; color: #92400e; margin-left: 2px; }
+  .a-seg a[aria-current="page"] .a-segn { background: rgba(255,255,255,.22); color: #fff; }
+  /* A search field that takes the space it needs and no more. */
+  .a-searchform { display: flex; gap: 8px; flex: 1 1 260px; min-width: 0; }
+  .a-searchform .a-input { min-width: 0; flex: 1 1 auto; }
+  @media (max-width: 560px) {
+    .a-toolbar .a-btn, .a-searchform .a-btn { flex: 1 1 auto; justify-content: center; }
+    .a-searchform { flex: 1 1 100%; }
+  }
+  /* The launcher: a grid of jobs, not a list of tables. */
+  .a-launchgroup { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+    color: #6b7280; margin: 26px 0 10px; }
+  .a-launchgroup:first-of-type { margin-top: 18px; }
+  .a-launchgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .a-launch { display: flex; align-items: center; gap: 13px; padding: 14px 15px; border-radius: 14px;
+    background: #fff; border: 1px solid rgba(0,0,0,.08); text-decoration: none; color: inherit;
+    box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+  .a-launch:hover { border-color: var(--accent, #bc841a); box-shadow: 0 4px 16px rgba(0,0,0,.07); }
+  .a-launch:active { transform: scale(.985); }
+  .a-launchicon { flex: 0 0 auto; display: grid; place-items: center; width: 42px; height: 42px;
+    border-radius: 12px; background: var(--surface-tint, #fbf3e3); color: var(--accent-text, #92650f); }
+  .a-launchtext { min-width: 0; display: grid; gap: 2px; }
+  .a-launchtext b { font-size: 14.5px; font-weight: 650; }
+  .a-launchtext small { font-size: 12.5px; color: #6b7280; line-height: 1.3; }
+  .a-launchbadge { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 7px;
+    border-radius: 99px; background: #fef3c7; color: #92400e; vertical-align: 1px; }
+  .a-callto { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px;
+    text-decoration: none; color: #fff; background: linear-gradient(135deg, #0d5f47, #127d5c);
+    box-shadow: 0 6px 22px rgba(13,95,71,.22); }
+  .a-callto-n { font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+  .a-callto-t { display: grid; gap: 2px; min-width: 0; }
+  .a-callto-t b { font-size: 14.5px; font-weight: 650; }
+  .a-callto-t small { font-size: 12.5px; color: rgba(255,255,255,.78); }
+  .a-callto .ui-icon { margin-left: auto; opacity: .8; }
+  @media (max-width: 560px) { .a-launchgrid { grid-template-columns: 1fr; } }
   .a-todo { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
   .a-todo a { display: grid; gap: 1px; padding: 10px 12px; border-radius: 10px; text-decoration: none;
               border: 1px solid rgba(0,0,0,.06); background: #fbfaf8; }
@@ -173,25 +330,6 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   .a-photoin-pic.is-empty { display: grid; place-items: center; font-size: 12.5px; color: #9ca3af; }
   .a-photoin-copy { flex: 1 1 220px; min-width: 0; }
   .a-inline { display: inline; }
-  @media (max-width: 900px) {
-    .a-shell { grid-template-columns: 1fr; }
-    /* The nav becomes a scrolling strip. `min-width: 0` on the grid item is what
-       keeps that strip inside the screen: without it the column grows to the
-       nav's full width and the whole page scrolls sideways instead. */
-    /* `overflow-x: clip` makes the sidebar itself the scroll container, so the
-       nav's own horizontal scrolling is never handed to the page. Without it a
-       long page could be scrolled sideways by the off-screen nav links. */
-    .a-side { position: static; height: auto; padding-bottom: 0; min-width: 0; overflow-x: clip; isolation: isolate; }
-    .a-shell > * { min-width: 0; }
-    .a-brand { padding-bottom: 12px; }
-    .a-nav { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-    .a-nav::-webkit-scrollbar { display: none; }
-    .a-nav a { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; padding: 11px 14px; }
-    .a-nav a[aria-current="page"] { border-bottom-color: var(--accent, #bc841a); }
-    .a-main { padding: 20px 16px 56px; }
-    .a-head h1 { font-size: 20px; }
-  }
-
   /* Tables become cards once they can no longer hold their columns.
      A horizontally scrolling table hides the last column off-screen — which is
      usually the buttons — so each row instead becomes its own block with its
@@ -229,8 +367,30 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   }
 </style>
 </head>
-<body class="admin">
+<body class="admin<?= $backTo ? ' has-back' : '' ?>">
 <div class="a-shell">
+
+  <?php /* The command strip. It never scrolls away: on a phone it carries the
+           back button and the launcher, which is the whole navigation. */ ?>
+  <header class="a-top">
+    <?php if ($backTo): ?>
+    <a class="a-backbtn" href="<?= e(url($backTo[1])) ?>"><?= icon('ChevronLeft', 17) ?> <?= e($backTo[0]) ?></a>
+    <a class="a-emblem-link" href="<?= e(url('admin')) ?>" aria-label="Home">
+      <img class="a-emblem" src="<?= e(url('emblem.svg')) ?>" alt="">
+    </a>
+    <?php else: ?>
+    <img class="a-emblem" src="<?= e(url('emblem.svg')) ?>" alt="">
+    <?php endif ?>
+    <div class="a-titlebar">
+      <span class="a-appname"><?= e($here) ?></span>
+      <span class="a-appwhere"><?= e(setting('company_name', 'Back office')) ?></span>
+    </div>
+    <div class="a-topright">
+      <a class="a-iconbtn" href="<?= e(url('home')) ?>" target="_blank" rel="noreferrer"
+         title="View the website"><?= icon('ArrowUpRight', 18) ?></a>
+    </div>
+  </header>
+
   <aside class="a-side">
     <div class="a-brand"><img src="<?= e(url('emblem.svg')) ?>" alt=""><?= e(setting('company_name', 'Admin')) ?></div>
     <nav class="a-nav" aria-label="Admin sections">
@@ -246,7 +406,7 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
       <button class="a-btn ghost small" type="submit" style="width:100%;justify-content:center">Sign out</button>
     </form>
     <?php endif ?>
-    <p style="padding:10px 20px;font-size:11.5px;color:rgba(255,255,255,.5)">
+    <p class="a-who-bar" style="font-size:11.5px;color:rgba(255,255,255,.5)">
       <?= e($user['name'] ?? '') ?><br><?= e($user['email'] ?? '') ?></p>
   </aside>
 
@@ -264,6 +424,17 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
 
     <?= $content ?>
   </main>
+
+  <?php /* The dock: five destinations, reachable with a thumb. It is the same
+           list the sidebar shows on a wide screen, shortened. */ ?>
+  <nav class="a-dock" aria-label="Main sections">
+    <?php foreach ($dock as [$href, $label, $glyph, $ability]): ?>
+    <?php if (!App\Data\Users::can($role, $ability)) { continue; } ?>
+    <?php $on = $href === 'admin/menu' ? false : ($current === rtrim($href, '/') || ($href === 'admin' && $isHome)); ?>
+    <a href="<?= e(url($href)) ?>" <?= $on ? 'aria-current="page"' : '' ?>>
+      <?= icon($glyph, 21) ?><span><?= e($label) ?></span></a>
+    <?php endforeach ?>
+  </nav>
 </div>
 </body>
 </html>

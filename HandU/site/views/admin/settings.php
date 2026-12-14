@@ -7,6 +7,9 @@
  * sentence underneath says what it does.
  *
  * @var array $grouped
+ * @var string $area
+ * @var array $areas
+ * @var array $orphans
  */
 $notes = [
     'notify_sms_to' => 'A new booking is texted to this number within seconds. Leave empty to turn text alerts off.',
@@ -21,6 +24,29 @@ $notes = [
     'cron_key' => 'A word only you know, used by the link that retries failed messages. Your web host can call /cron-alerts?key=this-word every few minutes.',
 ];
 ?>
+<?php /* The destinations, in the same segmented control the rest of the back
+         office uses. Ninety fields on one page is what made this screen feel
+         like a database console; five destinations feel like a settings app. */ ?>
+<div class="a-segwrap">
+  <nav class="a-seg" aria-label="Which settings">
+    <?php foreach ($areas as $key => $info): ?>
+    <a href="<?= e(url('admin/settings/' . $key)) ?>" <?= $area === $key ? 'aria-current="page"' : '' ?>>
+      <?= icon($info['icon'], 15) ?> <?= e($info['label']) ?></a>
+    <?php endforeach ?>
+  </nav>
+</div>
+
+<p class="a-note" style="margin:-2px 2px 14px">
+  <?= e($areas[$area]['why'] ?? '') ?>
+</p>
+
+<?php if ($orphans): ?>
+<div class="a-card">
+  <h2>Not on this screen yet</h2>
+  <p class="a-note" style="margin:0">These are stored but not placed: <?= e(implode(', ', $orphans)) ?>.</p>
+</div>
+<?php endif ?>
+
 <form method="post">
   <?= csrf_field() ?>
   <?php /* Groups sit side by side on a wide screen: 62 settings one card per
@@ -33,7 +59,20 @@ $notes = [
     <p class="a-note" style="margin:0 0 12px">A booking is saved on the site first, then a copy is sent to
       each channel below. If one fails, the booking is still there and the dashboard says what went wrong.</p>
     <?php endif ?>
+    <?php if ($group === 'pricing'): ?>
+    <p class="a-note" style="margin:0 0 12px">Prices are typed in riyals on each package. The site turns them
+      into rupees with the rate below, so a change here updates every price on the website at once.</p>
+    <?php endif ?>
     <?php foreach ($items as $item): ?>
+    <?php /* A small heading whenever the subject changes, so 26 fields read as
+             half a dozen short groups rather than one wall. */ ?>
+    <?php
+      $heading = self_setting_heading($item['key']);
+      if ($heading !== $lastHeading) { $lastHeading = $heading; }
+    ?>
+    <?php if ($heading !== '' && $heading !== ($printedHeading ?? null)): $printedHeading = $heading; ?>
+    <h3 class="a-subhead"><?= e($heading) ?></h3>
+    <?php endif ?>
     <?php /* A masked field for the provider key: it is a secret, and showing it
              on screen while somebody walks past is how secrets leak. */ ?>
     <?php $secret = in_array($item['key'], ['sms_api_key'], true); ?>

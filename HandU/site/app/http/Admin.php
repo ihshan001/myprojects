@@ -46,6 +46,14 @@ final class Admin
         }
         $route = $segments[0] ?? '';
 
+        // Tell the shell which screen it is drawing. The layout could read the
+        // request URI instead, but then a controller rendered outside a request
+        // (a test, a CLI job) would silently lose its back link.
+        // Handle() is called with the full path ('admin/enquiry/1'), so strip the
+        // prefix rather than adding it again.
+        $adminPath = $path === '' ? 'admin' : (str_starts_with($path, 'admin') ? $path : 'admin/' . $path);
+        \App\Support\View::share('adminPath', $adminPath);
+
         match ($route) {
             ''            => $this->dashboard($user),
             'packages'    => $this->packages($user),
@@ -58,12 +66,36 @@ final class Admin
                                                    ($segments[3] ?? '') === 'print'),
             'enquiry'     => $this->enquiry($user, (int)($segments[1] ?? 0)),
             'content'     => $this->content($user, $segments[1] ?? ''),
-            'settings'    => $this->settings($user),
+            // The launcher: jobs, not tables.
+            'menu'        => $this->menu($user),
+            'settings'    => $this->settings($user, (string)($segments[1] ?? '')),
             'media'       => $this->media($user),
             'users'       => $this->users($user),
             'audit'       => $this->audit($user),
             default       => $this->notFound(),
         };
+    }
+
+    /**
+     * The launcher — the home screen of the back office on a phone.
+     *
+     * Deliberately made of verbs. Somebody who runs this alone thinks "I need
+     * to take a booking", not "I need the enquiries table".
+     */
+    private function menu(array $user): void
+    {
+        Users::requireAbility($user, 'dashboard.view');
+        View::admin('menu', [
+            'pageTitle' => 'Menu',
+            'menuTitle' => 'Menu',
+            'user' => $user,
+            'role' => (string)$user['role'],
+            'counts' => [
+                'pending' => (int)scalar(
+                    "SELECT COUNT(*) FROM enquiries WHERE kind = 'booking' AND status = 'new'", [], 0
+                ),
+            ],
+        ]);
     }
 
     // ------------------------------------------------------------ dashboard
@@ -148,7 +180,7 @@ final class Admin
         }
 
         View::admin('packages', [
-            'pageTitle' => 'Packages',
+            'pageTitle' => 'Journeys',
             'user' => $user,
             'packages' => Packages::all(true),
         ]);
@@ -214,7 +246,7 @@ final class Admin
         }
 
         View::admin('package-form', [
-            'pageTitle' => $id > 0 ? 'Edit package' : 'New package',
+            'pageTitle' => $id > 0 ? 'Editing ' . ($package['name'] ?? 'a journey') : 'A new journey',
             'user' => $user,
             'package' => $package,
             'isNew' => $id === 0,
@@ -498,7 +530,7 @@ final class Admin
         }
 
         View::admin('enquiries', [
-            'pageTitle' => $kind === 'booking' ? 'Bookings' : 'Enquiries',
+            'pageTitle' => $kind === 'booking' ? 'Bookings' : ($kind === 'contact' ? 'Messages' : 'Everything'),
             'user' => $user,
             'result' => Enquiries::paginate($status, $search, $page, 25, $kind),
             'counts' => Enquiries::counts(),
@@ -554,7 +586,7 @@ final class Admin
         }
 
         View::admin('enquiry', [
-            'pageTitle' => 'Enquiry ' . $enquiry['reference'],
+            'pageTitle' => (string)($enquiry['name'] ?: $enquiry['reference']),
             'user' => $user,
             'enquiry' => $enquiry,
             'party' => json_decode($enquiry['party_json'] ?: '{}', true) ?: [],
@@ -608,7 +640,7 @@ final class Admin
         // Every open date with places, soonest first, so the second select can
         // be narrowed by the first one.
         View::admin('booking-new', [
-            'pageTitle' => $id > 0 ? 'Confirm ' . ($from['reference'] ?? 'booking') : 'New booking',
+            'pageTitle' => $id > 0 ? 'Confirming ' . ($from['name'] ?? $from['reference'] ?? 'a request') : 'Take a booking',
             'user' => $user,
             'packages' => Packages::all(),
             'tiers' => Packages::tiers(),
@@ -746,7 +778,7 @@ final class Admin
         }
 
         View::admin('content', [
-            'pageTitle' => 'Content',
+            'pageTitle' => 'Website words',
             'user' => $user,
             'section' => $section,
             'pages' => Content::pages(),
@@ -958,9 +990,21 @@ final class Admin
 
     // -------------------------------------------------------------- settings
 
-    private function settings(array $user): void
+    /**
+     * Settings, one destination at a time.
+     *
+     * Ninety settings on a single page is the single most intimidating screen in
+     * the back office. The records themselves are unchanged; what changed is
+     * that somebody opens "Contact details" or "Booking rules" instead of
+     * scrolling a wall of fields. A save on any destination still saves only
+     * the fields that destination put on screen.
+     */
+    private function settings(array $user, string $area = ''): void
     {
         Users::requireAbility($user, 'settings.edit');
+        $areas = self::settingsAreas();
+        $area = isset($areas[$area]) ? $area : 'contact';
+
         if (is_post()) {
             csrf_check();
             $saved = 0;
@@ -975,14 +1019,97 @@ final class Admin
             Settings::forget();
             audit('settings.update', 'settings', null, $saved . ' values');
             flash($saved . ' setting(s) saved.');
-            redirect('/admin/settings');
+            redirect('/admin/settings/' . $area);
+        }
+
+        // Keep only the settings that belong to the open destination, in the
+        // order the destination lists them.
+        $all = Settings::grouped();
+        $wanted = [];
+        foreach ($areas[$area]['keys'] as $key) {
+            $wanted[$key] = true;
+        }
+        $shown = [];
+        foreach ($all as $group => $items) {
+            foreach ($items as $item) {
+                if (isset($wanted[$item['key']])) {
+                    $shown[$group][] = $item;
+                    unset($wanted[$item['key']]);
+                }
+            }
         }
 
         View::admin('settings', [
-            'pageTitle' => 'Site settings',
+            'pageTitle' => $areas[$area]['label'],
             'user' => $user,
-            'grouped' => Settings::grouped(),
+            'grouped' => $shown,
+            'area' => $area,
+            'areas' => $areas,
+            // Settings whose key was never seeded would silently vanish from
+            // every destination. List them here rather than losing them.
+            'orphans' => array_keys($wanted),
         ]);
+    }
+
+    /**
+     * Where each setting lives.
+     *
+     * Written as data so the tab strip and the filter cannot disagree. A key
+     * that belongs nowhere is reported on screen instead of disappearing.
+     */
+    public static function settingsAreas(): array
+    {
+        return [
+            'contact' => [
+                'label' => 'Contact details',
+                'why' => 'What a customer sees when they want to ring, write or visit you.',
+                'icon' => 'MapPin',
+                'keys' => ['company_name', 'company_tagline', 'motto', 'phone', 'phone_e164', 'whatsapp',
+                           'email', 'office', 'address', 'makkah_office', 'hours', 'reply_time',
+                           'licence', 'since', 'map_url', 'contact_lead', 'footer_copy', 'gateways'],
+            ],
+            'alerts' => [
+                'label' => 'Booking alerts',
+                'why' => 'Where a new booking is announced, so you can ring the customer back.',
+                'icon' => 'PhoneCall',
+                'keys' => ['notify_sms_to', 'notify_whatsapp_to', 'notify_email',
+                           'sms_gateway', 'sms_api_key', 'sms_sender', 'cron_key'],
+            ],
+            'pricing' => [
+                'label' => 'Prices and rules',
+                'why' => 'The exchange rate, how long seats are held, how far ahead people may book.',
+                'icon' => 'BadgeDollarSign',
+                'keys' => ['rate_lkr', 'currency_label', 'lead_days', 'hold_hours', 'max_party', 'terms_url'],
+            ],
+            'home' => [
+                'label' => 'The home screen',
+                'why' => 'The big headline and the words beside each photograph.',
+                'icon' => 'House',
+                'keys' => ['screen_title', 'hero_title_1', 'hero_title_2', 'hero_sub_1', 'hero_sub_2',
+                           'hero_sub_3', 'hero_count', 'hero_count_label', 'group_strip_title',
+                           'group_strip_body', 'featured_title', 'featured_intro', 'group_cta_title',
+                           'group_cta_body', 'why_title', 'experience_title', 'experience_title_2',
+                           'experience_body', 'experience_cta', 'gallery_title', 'gallery_intro',
+                           'finale_title', 'finale_title_2', 'finale_body', 'dock_label', 'cta_label'],
+            ],
+            'pages' => [
+                'label' => 'Other pages',
+                'why' => 'The opening words on About, the gallery note, the splash screen.',
+                'icon' => 'PencilLine',
+                'keys' => ['about_lede', 'about_body_1', 'about_body_2', 'about_photo', 'about_photo_alt',
+                           'stat_groups', 'stat_groups_label', 'stat_pilgrims', 'stat_pilgrims_label',
+                           'stat_rating', 'stat_rating_label', 'gallery_note', 'title_1', 'title_2',
+                           'sub_1', 'sub_2', 'opening_message', 'question_stage',
+                           'question_stage_1', 'question_stage_2', 'question_stage_3',
+                           'question_group', 'question_group_1', 'question_group_2', 'question_group_3'],
+            ],
+            'look' => [
+                'label' => 'Search results',
+                'why' => 'The title and sentence Google shows when somebody finds you.',
+                'icon' => 'Globe',
+                'keys' => ['default_title', 'default_description'],
+            ],
+        ];
     }
 
     // ----------------------------------------------------------------- media
@@ -1174,7 +1301,7 @@ final class Admin
         }
 
         View::admin('users', [
-            'pageTitle' => 'Staff accounts',
+            'pageTitle' => 'Staff',
             'user' => $user,
             'users' => Users::all(),
         ]);
@@ -1185,7 +1312,7 @@ final class Admin
     private function audit(array $user): void
     {
         View::admin('audit', [
-            'pageTitle' => 'Activity log',
+            'pageTitle' => 'Activity',
             'user' => $user,
             'entries' => rows(
                 'SELECT a.*, u.email FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
