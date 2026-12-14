@@ -1,21 +1,21 @@
 <?php /** @var array $enquiry @var array $party @var array|null $date */ ?>
 <div class="a-card">
   <h2><?= e($enquiry['reference']) ?> · <span class="a-pill <?= e($enquiry['status']) ?>"><?= e(status_label((string)$enquiry['status'])) ?></span></h2>
-  <table class="a-table">
+  <table class="a-table a-facts">
     <tbody>
       <tr><th style="width:180px">Name</th><td><?= e($enquiry['name']) ?></td></tr>
       <tr><th>Phone</th><td><a href="tel:<?= e($enquiry['phone']) ?>"><?= e($enquiry['phone']) ?></a>
         <a class="a-btn ghost small" style="margin-left:8px" target="_blank" rel="noreferrer"
            href="https://wa.me/<?= e(preg_replace('/\D/', '', $enquiry['phone'])) ?>">WhatsApp</a></td></tr>
       <tr><th>Email</th><td><a href="mailto:<?= e($enquiry['email']) ?>"><?= e($enquiry['email']) ?></a></td></tr>
-      <tr><th>Type</th><td><?= e($enquiry['kind']) ?></td></tr>
+      <tr><th>What it is</th><td><?= e(['booking' => 'Booking request', 'contact' => 'Message', 'custom' => 'Custom trip'][$enquiry['kind']] ?? $enquiry['kind']) ?></td></tr>
       <?php if ($enquiry['package_name']): ?>
       <tr><th>Package</th><td><?= e($enquiry['package_name']) ?></td></tr>
-      <tr><th>Departure</th><td><?= e($enquiry['depart_date']) ?>
+      <tr><th>Departure</th><td><?= e($enquiry['depart_date'] ? date('D j M Y', strtotime($enquiry['depart_date'])) : '—') ?>
         <?php if ($date): ?><br><small style="color:#6b7280"><?= (int)$date['seats_left'] ?> seats left, <?= (int)$date['seats_held'] ?> held</small><?php endif ?></td></tr>
       <?php endif ?>
       <?php if ($party): ?>
-      <tr><th>Travellers</th><td><?= e(implode(' · ', array_map(fn($k, $v) => $v . ' ' . $k, array_keys($party), $party))) ?></td></tr>
+      <tr><th>Travellers</th><td><?= e(party_words($party)) ?></td></tr>
       <?php endif ?>
       <?php if ($enquiry['tier']): ?>
       <tr><th>Service</th><td><?= e($enquiry['tier']) ?> · <?= e($enquiry['room']) ?> · <?= e($enquiry['payment']) ?></td></tr>
@@ -24,8 +24,22 @@
       <tr><th>Total</th><td><b><?= e(App\Support\Money::format((int)$enquiry['total_lkr'])) ?></b>
         <small style="color:#6b7280"> at <?= e((string)(float)$enquiry['rate_used']) ?> LKR/SAR on the day of the request</small></td></tr>
       <?php endif ?>
-      <?php if ($enquiry['extras_json'] && $enquiry['extras_json'] !== '[]'): ?>
-      <tr><th>Trip details</th><td><code style="font-size:12px"><?= e($enquiry['extras_json']) ?></code></td></tr>
+      <?php
+        // Extras were stored as JSON while the form was being built. Anyone
+        // reading this screen wants sentences, so pair each stored key with the
+        // label the form shows for it, and drop anything unreadable.
+        $extras = json_decode((string)$enquiry['extras_json'], true);
+        $extras = is_array($extras) ? array_filter($extras, fn($v) => $v !== '' && $v !== null && $v !== []) : [];
+        $extraLabels = ['airport' => 'Airport pickup', 'wheelchair' => 'Wheelchair help',
+            'visa' => 'Visa help', 'vip' => 'VIP tent', 'notes' => 'Extra detail'];
+      ?>
+      <?php if ($extras): ?>
+      <tr><th>Trip details</th><td>
+        <?php foreach ($extras as $key => $value): ?>
+        <?= e($extraLabels[$key] ?? ucfirst(str_replace('_', ' ', (string)$key))) ?>:
+        <b><?= e(is_array($value) ? implode(', ', $value) : (string)$value) ?></b><br>
+        <?php endforeach ?>
+      </td></tr>
       <?php endif ?>
       <tr><th>Their message</th><td><?= $enquiry['notes'] !== '' ? paragraph($enquiry['notes']) : '—' ?></td></tr>
       <tr><th>Received</th><td><?= e(date('D j M Y, H:i', strtotime($enquiry['created_at'] . ' UTC'))) ?> UTC</td></tr>
@@ -63,21 +77,39 @@
 </div>
 <?php endif ?>
 
+<?php if (($enquiry['kind'] ?? '') === 'booking' && $enquiry['status'] === 'booked'): ?>
 <div class="a-card">
-  <h2>Change the status</h2>
-  <form method="post" class="a-actions">
-    <?= csrf_field() ?>
+  <h2>This booking is confirmed</h2>
+  <p class="a-note" style="margin-top:0">
+    Its seats are sold and will not go back on sale. If the customer drops out, release the
+    seats below so somebody else can book the date.
+  </p>
+  <form method="post" class="a-actions"><?= csrf_field() ?>
     <input type="hidden" name="action" value="status">
-    <select class="a-select" style="width:200px" name="status">
-      <?php foreach (['new', 'contacted', 'booked', 'lost', 'expired'] as $key): $label = status_label($key); ?>
-      <option value="<?= $key ?>" <?= $enquiry['status'] === $key ? 'selected' : '' ?>><?= $label ?></option>
-      <?php endforeach ?>
-    </select>
-    <button class="a-btn" type="submit">Save status</button>
+    <input type="hidden" name="status" value="lost">
+    <button class="a-btn ghost" type="submit">They cancelled — mark as not going</button>
   </form>
-  <p class="a-note">Marking a request <b>Booked</b> keeps its seats. Moving it to <b>Lost</b> does not by itself return
-    seats — use the release button below so availability stays honest.</p>
 </div>
+<?php else: ?>
+<?php /* One place to decide what happened to a request, in the office's words.
+         The old screen had a status dropdown saying "Booked" while every other
+         screen said "Confirmed", plus a second card doing the same job. */ ?>
+<div class="a-card">
+  <h2>What happened to this <?= ($enquiry['kind'] ?? '') === 'booking' ? 'request' : 'message' ?>?</h2>
+  <form method="post" class="a-actions"><?= csrf_field() ?>
+    <input type="hidden" name="action" value="status">
+    <?php foreach (['contacted' => 'We spoke to them', 'lost' => 'Not going ahead'] as $key => $label): ?>
+    <button class="a-btn ghost" name="status" value="<?= $key ?>" type="submit"><?= e($label) ?></button>
+    <?php endforeach ?>
+    <?php if (($enquiry['kind'] ?? '') !== 'booking'): ?>
+    <button class="a-btn ghost" name="status" value="expired" type="submit">Nothing needed</button>
+    <?php endif ?>
+  </form>
+  <p class="a-note">
+    To confirm a booking, use <b>Confirm this booking</b> above — that is what claims the seats.
+  </p>
+</div>
+<?php endif ?>
 
 <div class="a-card">
   <h2>Internal notes</h2>

@@ -103,41 +103,36 @@ $alertProblem = ($alertCounts['failed'] ?? 0) > 0 || (($alertCounts['queued'] ??
   <?php endif ?>
 </div>
 
+<?php if ($demoRemaining): ?>
 <div class="a-card">
   <div class="a-head" style="margin-bottom:12px">
-    <h2 style="margin:0">Latest requests</h2>
-    <a class="a-btn ghost small" href="<?= e(url('admin/enquiries')) ?>">All enquiries</a>
+    <h2 style="margin:0">Before you go live</h2>
+    <span class="a-pill new"><?= count($demoRemaining) ?> thing<?= count($demoRemaining) === 1 ? '' : 's' ?> to check</span>
   </div>
-  <?php if ($recent): ?>
-  <table class="a-table">
-    <thead><tr><th>Reference</th><th>Name</th><th>Type</th><th>Package</th><th>Total</th><th>Status</th><th>Received</th></tr></thead>
-    <tbody>
-      <?php foreach ($recent as $item): ?>
-      <tr>
-        <td data-label="Reference"><a href="<?= e(url('admin/enquiry/' . $item['id'])) ?>"><?= e($item['reference']) ?></a></td>
-        <td data-label="Name"><?= e($item['name']) ?></td>
-        <td data-label="Type"><?= e($item['kind']) ?></td>
-        <td data-label="Package"><?= e($item['package_name'] ?? '—') ?></td>
-        <td data-label="Total"><?= $item['total_lkr'] ? e(App\Support\Money::format((int)$item['total_lkr'])) : '—' ?></td>
-        <td data-label="Status"><span class="a-pill <?= e($item['status']) ?>"><?= e(status_label((string)$item['status'])) ?></span></td>
-        <td data-label="Received"><?= e(date('j M, H:i', strtotime($item['created_at'] . ' UTC'))) ?></td>
-      </tr>
-      <?php endforeach ?>
-    </tbody>
-  </table>
-  <?php else: ?>
-  <p class="a-note">No enquiries yet. They appear here the moment a form is submitted.</p>
-  <?php endif ?>
-  <div class="a-actions">
-    <a class="a-btn" href="<?= e(url('admin/enquiries')) ?>">Open the inbox</a>
-    <a class="a-btn ghost" href="<?= e(url('admin/packages')) ?>">Manage packages</a>
-  </div>
+  <p class="a-note" style="margin-top:0">
+    Everything below is still the sample content the site shipped with. None of it is broken —
+    it is simply not yours yet. Each line opens the screen that changes it.
+  </p>
+  <ul class="a-todo">
+    <?php foreach ($demoRemaining as [$what, $why, $link]): ?>
+    <li>
+      <a href="<?= e(url($link)) ?>"><b><?= e($what) ?></b><span><?= e($why) ?></span></a>
+    </li>
+    <?php endforeach ?>
+  </ul>
 </div>
+<?php else: ?>
+<div class="a-card">
+  <h2>Everything here is yours</h2>
+  <p class="a-note" style="margin:0">No sample content is left on the site. Every page, package,
+    FAQ and policy has been edited at least once.</p>
+</div>
+<?php endif ?>
 
 <div class="a-card">
   <div class="a-head" style="margin-bottom:12px">
     <h2 style="margin:0">Telling the office about bookings</h2>
-    <a class="a-btn ghost small" href="<?= e(url('admin/settings')) ?>">Alert settings</a>
+    <a class="a-btn ghost small" href="<?= e(url('admin/settings#alerts')) ?>">Alert settings</a>
   </div>
   <p class="a-note" style="margin-top:0">
     A website booking arrives here as <b>pending</b>. It is saved whether or not an alert leaves,
@@ -148,7 +143,7 @@ $alertProblem = ($alertCounts['failed'] ?? 0) > 0 || (($alertCounts['queued'] ??
       <span class="a-alertlabel">Text message (SMS)</span>
       <?php if (($alertTargets['sms'] ?? '') === ''): ?>
       <b class="a-alertbad">Not set up</b>
-      <p class="a-note">Add a mobile number in Settings → Alerts. Until then, bookings reach you by email only.</p>
+      <p class="a-note">Add a mobile number in Settings. Until then, bookings reach you by email only.</p>
       <?php else: ?>
       <b class="a-alertok"><?= e($alertTargets['sms']) ?></b>
       <p class="a-note"><?= (int)($alertCounts['sent'] ?? 0) ?> alert(s) sent so far.</p>
@@ -182,38 +177,4 @@ $alertProblem = ($alertCounts['failed'] ?? 0) > 0 || (($alertCounts['queued'] ??
     </tbody>
   </table>
   <?php endif ?>
-</div>
-
-<?php if ($demoRemaining): ?>
-<div class="a-card">
-  <div class="a-head" style="margin-bottom:12px">
-    <h2 style="margin:0">Before you go live</h2>
-    <span class="a-pill new"><?= count($demoRemaining) ?> thing<?= count($demoRemaining) === 1 ? '' : 's' ?> to check</span>
-  </div>
-  <p class="a-note" style="margin-top:0">
-    Everything below is still the sample content the site shipped with. None of it is broken —
-    it is simply not yours yet. Each line opens the screen that changes it.
-  </p>
-  <ul class="a-todo">
-    <?php foreach ($demoRemaining as [$what, $why, $link]): ?>
-    <li>
-      <a href="<?= e(url($link)) ?>"><b><?= e($what) ?></b><span><?= e($why) ?></span></a>
-    </li>
-    <?php endforeach ?>
-  </ul>
-</div>
-<?php else: ?>
-<div class="a-card">
-  <h2>Everything here is yours</h2>
-  <p class="a-note" style="margin:0">No sample content is left on the site. Every page, package,
-    FAQ and policy has been edited at least once.</p>
-</div>
-<?php endif ?>
-
-<div class="a-card">
-  <h2>What you can change without a developer</h2>
-  <p class="a-note">
-    Packages, prices, departure dates and seats · every heading and sentence on the site ·
-    FAQs · policies · gallery photos and their captions · the exchange rate · office hours and phone numbers.
-  </p>
 </div>

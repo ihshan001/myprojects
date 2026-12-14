@@ -190,6 +190,25 @@ function rate_limit(string $bucket, int $max, int $seconds): bool
 }
 
 /** Write an audit entry. Called from admin mutations. */
+/**
+ * "2 adults, 1 child" from a stored party.
+ *
+ * The quantity and the noun both change, and nothing reads more like a machine
+ * than "2 adult · 1 children". Used wherever a party is shown to a person.
+ */
+function party_words(array $party): string
+{
+    $words = [];
+    foreach (['adults' => 'adult', 'children' => 'child', 'infants' => 'infant'] as $key => $one) {
+        $n = (int)($party[$key] ?? 0);
+        if ($n < 1) {
+            continue;
+        }
+        $words[] = $n . ' ' . ($n === 1 ? $one : ($one === 'child' ? 'children' : $one . 's'));
+    }
+    return $words ? implode(', ', $words) : '—';
+}
+
 function audit(string $action, string $entity = '', ?int $entityId = null, string $detail = ''): void
 {
     try {

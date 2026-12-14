@@ -73,18 +73,12 @@ $company = setting('company_name', 'Nur Al-Haram');
   <tbody>
     <?php foreach ($rows as $row):
         $party = json_decode((string)($row['party_json'] ?: '{}'), true) ?: [];
-        $bits = [];
-        foreach (['adults' => 'adult', 'children' => 'child', 'infants' => 'infant'] as $key => $word) {
-            if (!empty($party[$key])) {
-                $bits[] = (int)$party[$key] . ' ' . $word . ((int)$party[$key] === 1 ? '' : 's');
-            }
-        }
     ?>
     <tr>
       <td class="booked"><?= e($row['reference']) ?></td>
       <td><?= e($row['name']) ?></td>
       <td><?= e($row['phone']) ?></td>
-      <td><?= e(implode(', ', $bits)) ?></td>
+      <td><?= e(party_words($party)) ?></td>
       <td><?= e($row['room']) ?></td>
       <td class="<?= $row['status'] === 'booked' ? '' : 'pending' ?>"><?= e(status_label((string)$row['status'])) ?></td>
       <td><?= e($row['notes']) ?><?= $row['admin_notes'] !== '' ? ' <i>(' . e($row['admin_notes']) . ')</i>' : '' ?></td>

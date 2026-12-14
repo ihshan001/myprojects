@@ -127,6 +127,25 @@ $current = trim(App\Support\SiteRoutes::path(), '/');
   .a-who ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   .a-who li { font-size: 12.5px; line-height: 1.4; }
   .a-who li small { display: block; color: #6b7280; }
+  /* Label-and-value rows (a request's details). These are not a data table —
+     they never need sideways scrolling, and on a phone they read best as the
+     label above its value rather than two squeezed columns. */
+  .a-facts th { width: 180px; font-weight: 600; color: #57534e; font-size: 12.5px;
+    text-transform: none; letter-spacing: 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+  .a-facts td { vertical-align: top; }
+  .a-facts tr:last-child th, .a-facts tr:last-child td { border-bottom: 0; }
+  @media (max-width: 560px) {
+    .a-facts, .a-facts tbody, .a-facts tr, .a-facts th, .a-facts td { display: block; width: auto; }
+    .a-facts tr { margin-bottom: 10px; border: 0; padding: 0; }
+    .a-facts th { padding-bottom: 1px; border-bottom: 0; }
+    .a-facts td { padding-top: 0; }
+  }
+  /* A save bar that stays in reach on a long settings page. */
+  .a-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center;
+    justify-content: space-between; gap: 14px; padding: 12px 16px; margin: 0 -4px 0;
+    border: 1px solid rgba(0,0,0,.1); border-radius: 12px; background: #fff;
+    box-shadow: 0 -6px 18px rgba(0,0,0,.06); }
+  .a-savebar span { font-size: 12.5px; color: #6b7280; }
   .a-todo { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
   .a-todo a { display: grid; gap: 1px; padding: 10px 12px; border-radius: 10px; text-decoration: none;
               border: 1px solid rgba(0,0,0,.06); background: #fbfaf8; }

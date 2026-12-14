@@ -257,6 +257,21 @@ final class Install
             ];
         }
 
+        // The seed lists photographs but cannot know how large they are on this
+        // host, so the sizes are measured from the real files. Without this the
+        // Photos screen shows "0 B" next to every picture, which reads like a
+        // bug to the person who has to manage them.
+        try {
+            foreach (rows('SELECT id, file_path FROM media', []) as $row) {
+                $file = nah_path('public/' . $row['file_path']);
+                if (is_file($file)) {
+                    q('UPDATE media SET bytes = ? WHERE id = ?', [(int)filesize($file), (int)$row['id']]);
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('media sizes: ' . $e->getMessage());
+        }
+
         // Lock the installer.
         $storage = nah_path('storage');
         if (!is_dir($storage)) {

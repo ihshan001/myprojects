@@ -677,6 +677,35 @@ final class Admin
         end_response();
     }
 
+    /**
+     * Every photo, with a size and pixel dimensions that are actually true.
+     *
+     * Older installs (and the demo seed, which cannot know how big a file is on
+     * this host) had no size recorded, so the screen showed "0 B" beside every
+     * picture. Measure from the file and store it the first time we look.
+     */
+    private function mediaWithSizes(): array
+    {
+        $rows = rows('SELECT * FROM media ORDER BY sort_order, id');
+        foreach ($rows as $i => $row) {
+            if ((int)$row['bytes'] > 0 && (int)$row['width'] > 0) {
+                continue;
+            }
+            $file = nah_path('public/' . $row['file_path']);
+            if (!is_file($file)) {
+                continue;
+            }
+            $size = (int)filesize($file);
+            [$width, $height] = \App\Support\Photo::dimensions($file);
+            q('UPDATE media SET bytes = ?, width = ?, height = ? WHERE id = ?',
+                [$size, (int)$width, (int)$height, (int)$row['id']]);
+            $rows[$i]['bytes'] = $size;
+            $rows[$i]['width'] = (int)$width;
+            $rows[$i]['height'] = (int)$height;
+        }
+        return $rows;
+    }
+
     private function exportCsv(): void
     {
         header('Content-Type: text/csv; charset=utf-8');
@@ -690,12 +719,6 @@ final class Admin
             'Total (LKR)', 'Total (SAR)', 'Their notes', 'Received (UTC)'], ',', '"', '\\');
         foreach (Enquiries::exportRows() as $row) {
             $party = json_decode((string)($row['party_json'] ?: '{}'), true) ?: [];
-            $travellers = [];
-            foreach (['adults' => 'adult', 'children' => 'child', 'infants' => 'infant'] as $key => $word) {
-                if (!empty($party[$key])) {
-                    $travellers[] = (int)$party[$key] . ' ' . $word . ((int)$party[$key] === 1 ? '' : 's');
-                }
-            }
             fputcsv($out, [
                 $row['reference'],
                 ['booking' => 'Booking', 'contact' => 'Message', 'custom' => 'Custom trip'][$row['kind']] ?? $row['kind'],
@@ -703,7 +726,7 @@ final class Admin
                 $row['name'], $row['phone'], $row['email'],
                 $row['package'],
                 $row['depart_date'] ? date('j M Y', strtotime($row['depart_date'])) : '',
-                implode(', ', $travellers),
+                $party ? party_words($party) : '',
                 $row['tier'], $row['room'], $row['payment'],
                 $row['total_lkr'], $row['total_sar'], $row['notes'], $row['created_at'],
             ], ',', '"', '\\');
@@ -989,6 +1012,12 @@ final class Admin
             }
             if ($action === 'delete') {
                 $row = row('SELECT * FROM media WHERE id = ?', [int_post('id')]);
+                $inUse = $row ? rows('SELECT name FROM packages WHERE cover_image = ?', [$row['slug']]) : [];
+                if ($inUse) {
+                    flash('That photo is still the cover of ' . implode(', ', array_column($inUse, 'name'))
+                        . '. Change that package first.', 'error');
+                    redirect('/admin/media');
+                }
                 if ($row && str_starts_with($row['file_path'], 'uploads/')) {
                     @unlink(nah_path('public/' . $row['file_path']));
                 }
@@ -1002,7 +1031,7 @@ final class Admin
         View::admin('media', [
             'pageTitle' => 'Photos',
             'user' => $user,
-            'media' => rows('SELECT * FROM media ORDER BY sort_order, id'),
+            'media' => $this->mediaWithSizes(),
             'categories' => Content::galleryCategories(),
             'uploadMax' => (string)ini_get('upload_max_filesize'),
         ]);
