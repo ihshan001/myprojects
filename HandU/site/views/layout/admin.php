@@ -430,8 +430,11 @@ $here = $pageTitle ?? 'Admin';
       <span class="a-appwhere"><?= e(setting('company_name', 'Back office')) ?></span>
     </div>
     <div class="a-topright">
-      <button class="a-iconbtn" type="button" id="a-search-open" title="Search (press /)"
-              aria-label="Search"><?= icon('Search', 18) ?></button>
+      <?php /* A real link, upgraded to a palette when the script runs. A button
+               that only works with JavaScript is a dead control for the person
+               whose connection dropped, which is exactly when they need it. */ ?>
+      <a class="a-iconbtn" href="<?= e(url('admin/menu')) ?>" id="a-search-open"
+         title="Search (press /)" aria-label="Search"><?= icon('Search', 18) ?></a>
       <a class="a-iconbtn" href="<?= e(url('home')) ?>" target="_blank" rel="noreferrer"
          title="See the website as a visitor does" aria-label="See the website"><?= icon('ArrowUpRight', 18) ?></a>
     </div>
@@ -542,7 +545,10 @@ $here = $pageTitle ?? 'Admin';
   function close() { panel.hidden = true; }
   var here = draw();
 
-  document.getElementById('a-search-open').addEventListener('click', open);
+  document.getElementById('a-search-open').addEventListener('click', function (e) {
+    e.preventDefault();
+    open();
+  });
   input.addEventListener('input', function () { at = 0; here = draw(); });
   panel.addEventListener('click', function (e) { if (e.target === panel) { close(); } });
 

@@ -23,14 +23,14 @@ $tiles = [
   ],
   [
     'What you sell', [
-      ['Journeys', 'Packages, prices and their photos', 'admin/packages', 'Store', 'packages.view', ''],
+      ['Journeys', 'What you sell, with prices and photos', 'admin/packages', 'Store', 'packages.view', ''],
       ['Photos', 'The picture library', 'admin/media', 'Images', 'photos.edit', ''],
     ],
   ],
   [
     'What the site says', [
       ['Website words', 'Headings, questions, promises, policies', 'admin/content', 'PencilLine', 'content.view', ''],
-      ['Contact and alerts', 'Phone numbers, prices, booking alerts', 'admin/settings', 'Tag', 'settings.edit', ''],
+      ['Settings', 'Contact details, prices, booking alerts', 'admin/settings', 'Tag', 'settings.edit', ''],
     ],
   ],
   [
