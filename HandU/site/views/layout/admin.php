@@ -72,6 +72,30 @@ foreach ($parents as $prefix => [$backLabel, $backHref]) {
 // A top-level screen is not "back" material, but books/packages read better
 // when every screen below them can be left the same way.
 $isHome = $current === 'admin' || $current === '';
+
+// The inbox tabs share one route, so comparing the full href to the current
+// path never works: the query string is not part of $current. Match its filter
+// explicitly, and treat the dashboard as an exact path so it is not marked as
+// current on every admin page just because all of them start with "admin".
+$inboxKind = (string)($inboxKind ?? '');
+$isNavCurrent = static function (string $href) use ($current, $inboxKind, $isHome): bool {
+    [$navPath, $query] = array_pad(explode('?', $href, 2), 2, '');
+    $params = [];
+    parse_str($query, $params);
+
+    if ($navPath === 'admin') {
+        return $isHome;
+    }
+    if ($navPath === 'admin/enquiries') {
+        return $current === $navPath
+            && ($params['kind'] ?? '') !== ''
+            && (string)$params['kind'] === $inboxKind;
+    }
+
+    $navPath = rtrim($navPath, '/');
+    return $current === $navPath || str_starts_with($current, $navPath . '/');
+};
+
 // Five things fit a phone dock. Anything beyond that is still one tap away in
 // the launcher, so the strip stays legible instead of becoming a scroll rail.
 $dock = [
@@ -607,7 +631,7 @@ $here = $pageTitle ?? 'Admin';
       ?>
       <p class="a-navhead"><?= e($groupLabel) ?></p>
       <?php foreach ($visible as [$label, $href, $glyph, $ability]): ?>
-      <a class="a-navlink" href="<?= e(url($href)) ?>" <?= str_starts_with($current, rtrim($href, '/')) || $current === $href ? 'aria-current="page"' : '' ?>>
+      <a class="a-navlink" href="<?= e(url($href)) ?>" <?= $isNavCurrent($href) ? 'aria-current="page"' : '' ?>>
         <?= icon($glyph, 17) ?><?= e($label) ?>
         <?php if ($href === 'admin/enquiries?kind=booking' && ($awaitingCount ?? 0) > 0): ?>
         <span class="a-count"><?= (int)$awaitingCount ?></span>

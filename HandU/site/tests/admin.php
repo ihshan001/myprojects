@@ -84,6 +84,25 @@ check('  and filters by what is coming up', str_contains($diary, 'Coming up'));
 ob_start(); $admin->handle('admin/enquiries'); $inbox = ob_get_clean();
 check('enquiries inbox renders', str_contains($inbox, 'Export'));
 
+// Bookings and Messages are two filters on the same route. The selected link
+// must follow the filter, and the dashboard must not look selected on every
+// page merely because its path is the "admin" prefix.
+$previousGet = $_GET;
+foreach (['booking' => 'Bookings', 'contact' => 'Messages'] as $kind => $label) {
+    $_GET = ['kind' => $kind];
+    ob_start(); $admin->handle('admin/enquiries'); $filteredInbox = ob_get_clean();
+    $currentHref = '/admin/enquiries?kind=' . $kind;
+    $otherKind = $kind === 'booking' ? 'contact' : 'booking';
+    $otherHref = '/admin/enquiries?kind=' . $otherKind;
+    check($label . ' nav highlights on its inbox',
+        str_contains($filteredInbox, 'class="a-navlink" href="' . $currentHref . '" aria-current="page"'));
+    check('  the other inbox nav is not highlighted',
+        !str_contains($filteredInbox, 'class="a-navlink" href="' . $otherHref . '" aria-current="page"'));
+    check('  Today is not highlighted on the inbox',
+        !str_contains($filteredInbox, 'class="a-navlink" href="/admin" aria-current="page"'));
+}
+$_GET = $previousGet;
+
 foreach (['pages', 'faqs', 'benefits', 'reviews', 'policies'] as $section) {
     ob_start(); $admin->handle('admin/content/' . $section); $html = ob_get_clean();
     check('content/' . $section . ' renders', str_contains($html, 'a-card'), strlen($html) . ' bytes');
