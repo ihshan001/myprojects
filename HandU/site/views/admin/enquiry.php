@@ -111,6 +111,25 @@
 </div>
 <?php endif ?>
 
+<?php /* Correcting a name or a phone number used to mean deleting the booking,
+         which also released its seats. This keeps both. */ ?>
+<details class="a-card a-fold">
+  <summary><b>Fix a misspelt name or a wrong number</b></summary>
+  <form method="post" style="margin-top:14px">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="details">
+    <div class="a-grid2">
+      <div class="a-field"><label class="a-label" for="e-name">Their name</label>
+        <input class="a-input" id="e-name" name="name" value="<?= e($enquiry['name']) ?>" required></div>
+      <div class="a-field"><label class="a-label" for="e-phone">Phone number</label>
+        <input class="a-input" id="e-phone" name="phone" type="tel" value="<?= e($enquiry['phone']) ?>"></div>
+    </div>
+    <div class="a-field"><label class="a-label" for="e-email">Email</label>
+      <input class="a-input" id="e-email" name="email" type="email" value="<?= e($enquiry['email']) ?>"></div>
+    <div class="a-actions"><button class="a-btn" type="submit">Save these details</button></div>
+  </form>
+</details>
+
 <div class="a-card">
   <h2>Internal notes</h2>
   <form method="post">
@@ -128,5 +147,7 @@
   <form method="post"><?= csrf_field() ?>
     <input type="hidden" name="action" value="delete">
     <button class="a-btn danger" type="submit" onclick="return confirm('Delete this enquiry permanently?')">Delete</button></form>
-  <a class="a-btn ghost" href="<?= e(url('admin/enquiries')) ?>">← Back to inbox</a>
+  <?php /* No back link here: the header already carries one, named after where
+           it goes. Two of them in different places is the sort of thing that
+           makes a tool feel bigger than it is. */ ?>
 </div>

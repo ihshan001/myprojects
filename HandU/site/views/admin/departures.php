@@ -287,4 +287,4 @@
   }
 </style>
 
-<div class="a-actions"><a class="a-btn ghost" href="<?= e(url('admin/packages')) ?>">← All packages</a></div>
+<div class="a-actions"><a class="a-btn ghost" href="<?= e(url('admin/departures')) ?>">Every departure date</a></div>

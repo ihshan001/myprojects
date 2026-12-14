@@ -53,6 +53,7 @@ final class Admin
         // prefix rather than adding it again.
         $adminPath = $path === '' ? 'admin' : (str_starts_with($path, 'admin') ? $path : 'admin/' . $path);
         \App\Support\View::share('adminPath', $adminPath);
+        \App\Support\View::share('searchIndex', $this->searchIndex());
 
         match ($route) {
             ''            => $this->dashboard($user),
@@ -74,6 +75,42 @@ final class Admin
             'audit'       => $this->audit($user),
             default       => $this->notFound(),
         };
+    }
+
+    /**
+     * Everything a person might want to jump to, as [label, hint, url].
+     *
+     * Built per request from the data that exists, never cached: a booking made
+     * a minute ago should be findable a minute later. Kept to a few hundred
+     * entries — this is a shortcut, not a search engine.
+     */
+    private function searchIndex(): array
+    {
+        $out = [
+            ['Take a booking', 'Phone a customer, enter it at the desk', url('admin/booking/new')],
+            ['Bookings', 'Pending first', url('admin/enquiries?kind=booking')],
+            ['Messages', 'From the contact form', url('admin/enquiries?kind=contact')],
+            ['Journeys', 'Packages and prices', url('admin/packages')],
+            ['Departure dates', 'The whole diary', url('admin/departures')],
+            ['Website words', 'Headings, FAQs, promises, policies', url('admin/content')],
+            ['Photos', 'The picture library', url('admin/media')],
+            ['Staff', 'Who can sign in', url('admin/users')],
+            ['Activity', 'What changed and when', url('admin/audit')],
+        ];
+        foreach (self::settingsAreas() as $key => $info) {
+            $out[] = [$info['label'], 'Settings', url('admin/settings/' . $key)];
+        }
+        foreach (rows('SELECT id, reference, name, phone, kind FROM enquiries ORDER BY id DESC LIMIT 150') as $row) {
+            $out[] = [
+                $row['reference'] . ' · ' . $row['name'],
+                ($row['kind'] === 'booking' ? 'Booking' : 'Message') . ' · ' . $row['phone'],
+                url('admin/enquiry/' . (int)$row['id']),
+            ];
+        }
+        foreach (rows('SELECT id, name FROM packages ORDER BY id') as $row) {
+            $out[] = [$row['name'], 'Journey', url('admin/package/' . (int)$row['id'])];
+        }
+        return $out;
     }
 
     /**
@@ -555,6 +592,22 @@ final class Admin
                 Enquiries::setStatus($id, post('status'));
                 audit('enquiry.status', 'enquiries', $id, post('status'));
                 flash('Status updated.');
+            }
+            if ($action === 'details') {
+                // A phone number typed by hand at the desk, or a name spelled
+                // wrong by the customer. Correcting it here keeps the booking
+                // and its seats intact, which deleting and re-entering would not.
+                $name = trim(post('name'));
+                $phone = trim(post('phone'));
+                $email = trim(post('email'));
+                if ($name !== '') {
+                    q('UPDATE enquiries SET name = ?, phone = ?, email = ? WHERE id = ?',
+                        [substr($name, 0, 80), substr($phone, 0, 30), substr($email, 0, 100), $id]);
+                    audit('enquiry.details', 'enquiries', $id);
+                    flash('Details updated.');
+                } else {
+                    flash('A booking needs a name.', 'error');
+                }
             }
             if ($action === 'notes') {
                 Enquiries::setAdminNotes($id, post('admin_notes'));

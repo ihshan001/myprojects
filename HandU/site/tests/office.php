@@ -103,6 +103,26 @@ check('  a destination explains itself', str_contains($contact, 'What a customer
 check('  and does not show another destination\'s fields',
     str_contains($contact, 'set_rate_lkr'), false);
 
+// --- Search and the fixes a desk needs ------------------------------------
+ob_start(); $admin->handle('admin'); $dash = ob_get_clean();
+check('there is a way to search everything', str_contains($dash, 'id="a-spot"'), true);
+check('  and it carries real bookings', str_contains($dash, 'NAH-DEMO0001'), true);
+// A customer's name sits inside a script block; one containing </script> must
+// not be able to end it.
+$row = row('SELECT name FROM enquiries WHERE id = 1', []);
+q('UPDATE enquiries SET name = ? WHERE id = 1', ['Amina </script><b>x']);
+ob_start(); $admin->handle('admin'); $evil = ob_get_clean();
+$json = '';
+if (preg_match('/var spots = (\[.*?\]);/s', $evil, $m)) { $json = $m[1]; }
+check('  a name cannot break out of the script block',
+    $json !== '' && !str_contains($json, '</script>'), true);
+check('  but it is still findable', str_contains($json, 'Amina'), true);
+q('UPDATE enquiries SET name = ? WHERE id = 1', [(string)($row['name'] ?? 'Amina Farook')]);
+ob_start(); $admin->handle('admin/enquiry/1'); $enq = ob_get_clean();
+check('a wrong name can be fixed without deleting the booking',
+    str_contains($enq, 'value="details"'), true);
+check('  and the correction form is filled in', str_contains($enq, 'name="phone"'), true);
+
 // --- Finding one booking among many --------------------------------------
 // The inbox joins `packages`, which also has a `name` column. A bare `name` in
 // the search made every search a 500 — the box the office uses most. These

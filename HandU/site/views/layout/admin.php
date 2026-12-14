@@ -84,7 +84,9 @@ $here = $pageTitle ?? 'Admin';
      every screen. The reason is not decoration — a person running this alone
      needs to know where they are and how to leave, in one glance, on a phone
      held in one hand. */
-  body.admin { display: block; overflow: auto; min-height: 100vh;
+  /* One number for the header's height, so nothing else has to guess it. The
+     sticky sidebar sits under it; the dock's shadow clears it. */
+  body.admin { --top-h: 58px; display: block; overflow: auto; min-height: 100vh;
     background: var(--surface-2, #f4f1ea); color: var(--ink, #1c1917);
     -webkit-tap-highlight-color: transparent; }
   .a-shell { width: 100%; min-height: 100vh; }
@@ -93,6 +95,16 @@ $here = $pageTitle ?? 'Admin';
   /* The dock. Fixed to the bottom on a phone — where a thumb already is — and
      gone on a desktop, where the sidebar does the same job without covering
      anything. */
+  @media (pointer: coarse) {
+    /* A finger is not a mouse. 44px is the smallest comfortable target, and the
+       small variants are the ones people actually press on a phone. */
+    .a-btn, .a-btn.small { min-height: 44px; }
+    .a-seg a { min-height: 44px; display: inline-flex; align-items: center; }
+    .a-input, .a-select, .a-textarea { min-height: 44px; font-size: 16px; }
+    .a-iconbtn { width: 44px; height: 44px; }
+    .a-backbtn { min-height: 44px; }
+    .a-nav a { min-height: 44px; }
+  }
   .a-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
@@ -109,6 +121,7 @@ $here = $pageTitle ?? 'Admin';
   /* The top bar: the same command strip on every screen. On a phone it is the
      whole navigation; on a desktop it sits above the sidebar. */
   .a-top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px;
+    min-height: var(--top-h); box-sizing: border-box;
     padding: 10px clamp(12px, 2.4vw, 26px) 10px calc(clamp(12px, 2.4vw, 26px) + env(safe-area-inset-left));
     background: var(--surface-dark, #10241e); color: #fff;
     box-shadow: 0 2px 14px rgba(0,0,0,.14); }
@@ -140,8 +153,11 @@ $here = $pageTitle ?? 'Admin';
   /* The sidebar is the dock: what you can open. */
   .a-side { background: var(--surface-dark, #10241e); color: #fff; padding: 6px 0 20px; display: none; }
   @media (min-width: 900px) {
-    .a-side { display: block; position: sticky; top: 0; height: calc(100vh - 58px);
-      align-self: start; margin-top: 58px; grid-column: 1; grid-row: 2; overflow-y: auto; }
+    /* The header is grid row 1, so the sidebar already begins below it: adding
+       a top margin here would push it a full header-height too low and make it
+       overflow the screen. It only needs to stick *under* the header. */
+    .a-side { display: block; position: sticky; top: var(--top-h); height: calc(100vh - var(--top-h));
+      align-self: start; grid-column: 1; grid-row: 2; overflow-y: auto; }
   }
   .a-brand { display: none; }
   .a-nav a { display: flex; align-items: center; gap: 11px; padding: 11px 18px; color: rgba(255,255,255,.76);
@@ -251,6 +267,25 @@ $here = $pageTitle ?? 'Admin';
     border: 1px solid rgba(0,0,0,.1); border-radius: 12px; background: #fff;
     box-shadow: 0 -6px 18px rgba(0,0,0,.06); }
   .a-savebar span { font-size: 12.5px; color: #6b7280; }
+  /* The command palette. */
+  .a-spot { position: fixed; inset: 0; z-index: 90; display: grid; place-items: start center;
+    padding: min(14vh, 120px) 16px 16px; background: rgba(12,20,17,.42); backdrop-filter: blur(2px); }
+  .a-spot[hidden] { display: none; }
+  .a-spot-box { width: min(560px, 100%); background: #fff; border-radius: 16px; padding: 12px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+  .a-spot-input { width: 100%; font: inherit; font-size: 16px; padding: 13px 15px; border-radius: 11px;
+    border: 1px solid rgba(0,0,0,.16); background: #fbfaf8; }
+  .a-spot-input:focus { outline: 2px solid var(--accent, #bc841a); outline-offset: -1px; }
+  .a-spot-list { display: grid; gap: 2px; margin-top: 8px; max-height: 48vh; overflow-y: auto; }
+  .a-spot-list a { display: grid; gap: 1px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: inherit; }
+  .a-spot-list a[aria-selected="true"], .a-spot-list a:hover { background: var(--surface-tint, #fbf3e3); }
+  .a-spot-list b { font-size: 14px; font-weight: 650; }
+  .a-spot-list small { font-size: 12px; color: #6b7280; }
+  @media (max-width: 560px) {
+    .a-spot { padding: 10px; align-items: start; }
+    .a-spot-box { border-radius: 14px; }
+    .a-spot-list { max-height: 64vh; }
+  }
   /* A sub-heading inside a long card: smaller than the card title, clearly a
      divider, so a long form reads in parts. */
   .a-subhead { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
@@ -318,6 +353,15 @@ $here = $pageTitle ?? 'Admin';
   .a-alertbox .a-note { margin-top: 4px; }
   .a-cardhead h2 { margin-bottom: 2px; }
   .a-check { display: flex; gap: 9px; align-items: center; font-size: 14px; margin: 10px 0; cursor: pointer; }
+  /* A card that opens to reveal a form: keeps a rarely-used fix out of the way
+     without hiding it behind another screen. */
+  .a-fold { padding: 0; }
+  .a-fold > summary { padding: 16px 20px; cursor: pointer; list-style: none; font-size: 14px; }
+  .a-fold > summary::-webkit-details-marker { display: none; }
+  .a-fold > summary::after { content: ' +'; color: #6b7280; }
+  .a-fold[open] > summary::after { content: ' \2212'; }
+  .a-fold[open] > summary { border-bottom: 1px solid rgba(0,0,0,.07); }
+  .a-fold > form { padding: 14px 20px 18px; }
   .a-more { border-top: 1px solid rgba(0,0,0,.07); margin-top: 14px; padding-top: 12px; }
   .a-more > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: #4b5563; list-style: none; }
   .a-more > summary::before { content: '+ '; }
@@ -386,8 +430,10 @@ $here = $pageTitle ?? 'Admin';
       <span class="a-appwhere"><?= e(setting('company_name', 'Back office')) ?></span>
     </div>
     <div class="a-topright">
+      <button class="a-iconbtn" type="button" id="a-search-open" title="Search (press /)"
+              aria-label="Search"><?= icon('Search', 18) ?></button>
       <a class="a-iconbtn" href="<?= e(url('home')) ?>" target="_blank" rel="noreferrer"
-         title="View the website"><?= icon('ArrowUpRight', 18) ?></a>
+         title="View the website" aria-label="View the website"><?= icon('ArrowUpRight', 18) ?></a>
     </div>
   </header>
 
@@ -436,5 +482,73 @@ $here = $pageTitle ?? 'Admin';
     <?php endforeach ?>
   </nav>
 </div>
+
+<?php /* Search, opened with / or the button. It searches bookings, journeys and
+         settings and gives you a jump link — the one thing a big screen is
+         genuinely better at. Progressive: without JS the button is a link. */ ?>
+<div class="a-spot" id="a-spot" hidden>
+  <div class="a-spot-box" role="dialog" aria-label="Search">
+    <input class="a-spot-input" id="a-spot-q" type="search" autocomplete="off"
+           placeholder="Find a booking, a journey, a setting…" aria-label="Search the back office">
+    <div class="a-spot-list" id="a-spot-list"></div>
+    <p class="a-note" style="margin:8px 2px 0">Esc closes. ↑ ↓ to move, Enter to open.</p>
+  </div>
+</div>
+
+<script>
+/* A command palette, kept deliberately small: it is a shortcut for people who
+   already know the site, and everything it finds is reachable without it. */
+(function () {
+  /* JSON_HEX_TAG matters: a customer's name is inside this script, and one
+     containing </script> would otherwise end the block and run whatever
+     followed. Escaping the tag rather than the slash keeps the URLs readable. */
+  var spots = <?= json_encode($searchIndex ?? [],
+      JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  var panel = document.getElementById('a-spot');
+  var input = document.getElementById('a-spot-q');
+  var list  = document.getElementById('a-spot-list');
+  if (!panel || !input || !list || !spots.length) { return; }
+  var at = 0;
+
+  function draw() {
+    var q = input.value.trim().toLowerCase();
+    var hits = spots.filter(function (s) {
+      return !q || (s[0] + ' ' + s[1]).toLowerCase().indexOf(q) > -1;
+    }).slice(0, 8);
+    at = Math.min(at, Math.max(0, hits.length - 1));
+    list.innerHTML = hits.map(function (s, i) {
+      return '<a href="' + s[2] + '"' + (i === at ? ' aria-selected="true"' : '') +
+             '><b>' + s[0] + '</b><small>' + s[1] + '</small></a>';
+    }).join('') || '<p class="a-note" style="padding:8px">Nothing found.</p>';
+    return hits;
+  }
+  function open() { panel.hidden = false; input.value = ''; at = 0; draw(); input.focus(); }
+  function close() { panel.hidden = true; }
+  var here = draw();
+
+  document.getElementById('a-search-open').addEventListener('click', open);
+  input.addEventListener('input', function () { at = 0; here = draw(); });
+  panel.addEventListener('click', function (e) { if (e.target === panel) { close(); } });
+
+  document.addEventListener('keydown', function (e) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (e.key === '/' && !typing && panel.hidden) { e.preventDefault(); open(); return; }
+    if (!panel.hidden) {
+      if (e.key === 'Escape') { close(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(at + 1, here.length - 1); draw(); }
+      if (e.key === 'ArrowUp')   { e.preventDefault(); at = Math.max(at - 1, 0); draw(); }
+      if (e.key === 'Enter' && here[at]) { window.location = here[at][2]; }
+    }
+  });
+  // "b" goes back, the way a browser does — cheap, and everybody already knows it.
+  document.addEventListener('keydown', function (e) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (e.key === 'b' && !typing && panel.hidden && !e.metaKey && !e.ctrlKey) {
+      var back = document.querySelector('.a-backbtn');
+      if (back) { window.location = back.href; }
+    }
+  });
+})();
+</script>
 </body>
 </html>
