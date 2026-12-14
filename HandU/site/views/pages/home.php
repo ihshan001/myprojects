@@ -45,7 +45,7 @@ $nextDeparture = $nextDeparture ?? $trip;
   </header>
 
   <section class="h-hero">
-    <?php if ($hero = App\Support\Media::find('makkah-hero')): ?>
+    <?php if ($hero = App\Support\Media::find(setting('hero_photo', 'makkah-hero'))): ?>
     <img src="<?= e(url($hero['file_path'])) ?>" alt="<?= e($hero['alt']) ?>" fetchpriority="high">
     <?php endif ?>
     <div class="h-hero-veil" aria-hidden="true"></div>
@@ -71,7 +71,14 @@ $nextDeparture = $nextDeparture ?? $trip;
     <?php if ($nextDeparture): ?>
     <section class="h-next" aria-label="Next departure">
       <div class="h-ribbon">
-        <p><?= icon('Plane', 13, true) ?><span>Next <?= e($nextDeparture['trip_type']) ?> departure</span></p>
+        <?php
+          // The line was assembling itself from the package's type, so an agency
+          // selling three kinds of journey could not say what this is. The label
+          // is now the office's own text, with {type} filled in if they use it.
+          $ribbonLabel = (string) setting('next_departure_label', 'Next departure');
+          $ribbonLabel = str_replace('{type}', (string) $nextDeparture['trip_type'], $ribbonLabel);
+        ?>
+        <p><?= icon('Plane', 13, true) ?><span><?= e($ribbonLabel) ?></span></p>
         <a href="<?= e(url('departures')) ?>">View all <?= icon('ArrowRight', 12) ?></a>
       </div>
       <div class="h-next-body">

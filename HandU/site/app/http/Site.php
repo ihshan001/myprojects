@@ -67,19 +67,25 @@ final class Site
             return $package;
         }, $list);
 
+        // Read once: the tabs, and how many packages sit behind each.
+        $journeyNames = \App\Data\Journeys::names(true) ?: ['Umrah'];
+        $tabCounts = ['All' => count(Packages::all())];
+        foreach ($journeyNames as $journeyName) {
+            $tabCounts[$journeyName] = count(Packages::byType($journeyName));
+        }
+
         View::page('pages/packages', [
-            'title' => $type === '' ? 'Umrah & Hajj Packages' : $type . ' Packages',
-            'description' => 'Compare group departures, prices and inclusions for ' . ($type === '' ? 'Umrah and Hajj' : $type) . ' journeys from Sri Lanka.',
+            'title' => $type === '' ? 'Our Packages' : $type . ' Packages',
+            'description' => 'Compare group departures, prices and inclusions for '
+                . ($type === '' ? 'every journey we sell' : $type) . ' from Sri Lanka.',
             'canonical' => url('packages' . ($type !== '' ? '?type=' . $type : '')),
             'packages' => $decorated,
             'type' => $type,
-            // Counts for the type tabs, so "Umrah (4)" is true rather than guessed.
-            'counts' => [
-                'All' => count(Packages::all()),
-                'Umrah' => count(Packages::byType('Umrah')),
-                'Hajj' => count(Packages::byType('Hajj')),
-            ],
-            'types' => ['All', 'Umrah', 'Hajj'],
+            // The tabs are whatever the agency sells, read from the journeys
+            // table — a third destination appears here by itself. Counts come
+            // from the packages, so "Umrah (4)" is a fact, not a guess.
+            'counts' => $tabCounts,
+            'types' => array_merge(['All'], $journeyNames),
         ]);
     }
 

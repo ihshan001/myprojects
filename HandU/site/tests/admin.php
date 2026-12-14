@@ -48,6 +48,17 @@ check('  the three decisions are shown',
 check('  it says what has been received', str_contains($dash, 'received'), true);
 check('  admin nav present', str_contains($dash, 'a-nav'));
 
+// A closing script tag inside a comment ends the block for real, and the rest
+// of the JavaScript is then printed down the page as text — which is exactly
+// what every screen did once, at the bottom, where nobody looked for a bug.
+foreach (['admin' => $dash] as $where => $html) {
+    $opens = substr_count($html, '<script');
+    $closes = substr_count($html, '</script>');
+    check('every script on ' . $where . ' is closed', $opens, $closes);
+}
+check('  and no JavaScript is left as visible text',
+    str_contains($dash, 'addEventListener(') && !str_contains(preg_replace('/<script.*?<\/script>/s', '', $dash), 'addEventListener('), true);
+
 ob_start(); $admin->handle('admin/packages'); $list = ob_get_clean();
 check('packages screen renders', substr_count($list, 'admin/package/') >= 7);
 check('  prices in LKR', str_contains($list, 'LKR 459,908'));

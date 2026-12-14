@@ -22,6 +22,8 @@ $notes = [
     'hold_hours' => 'How long an unanswered request keeps its seats before they go back on sale.',
     'lead_days' => 'How many days ahead a customer may book.',
     'cron_key' => 'A word only you know, used by the link that retries failed messages. Your web host can call /cron-alerts?key=this-word every few minutes.',
+    'hero_photo' => 'The photograph behind the headline on the home page. Choose from your photo library; upload a new one there first.',
+    'splash_photo' => 'The photograph behind the opening screen, seen for a moment while the site loads.',
 ];
 ?>
 <?php /* The destinations, in the same segmented control the rest of the back
@@ -81,7 +83,42 @@ $notes = [
     <?php $secret = in_array($item['key'], ['sms_api_key'], true); ?>
     <div class="a-field">
       <label class="a-label" for="set-<?= e($item['key']) ?>"><?= e($item['label'] !== '' ? $item['label'] : $item['key']) ?></label>
-      <?php if ($item['input_type'] === 'textarea'): ?>
+      <?php if ($item['input_type'] === 'photo'): ?>
+      <?php
+        /**
+         * A picture, chosen by looking at pictures.
+         *
+         * The value stored is the photo's identity, but asking somebody to type
+         * `makkah-hero` would be asking them to memorise the database. This is
+         * the library as a grid; the one in use is marked, and one click
+         * replaces it. Uploading first is a link away, not a second form here.
+         */
+        $chosen = App\Support\Media::find((string)$item['value']);
+        $library = App\Support\Media::all();
+      ?>
+      <div class="a-photopick">
+        <?php if ($chosen): ?>
+        <img class="a-photopick-img" src="<?= e(url($chosen['file_path'])) ?>" alt="">
+        <?php else: ?>
+        <div class="a-photopick-img is-empty">No photo chosen</div>
+        <?php endif ?>
+        <details class="a-photopick-choose">
+          <summary class="a-btn ghost small"><?= icon('Image', 14) ?> Choose a different photo</summary>
+          <div class="a-photogrid">
+            <?php foreach ($library as $photo): ?>
+            <label class="a-photogrid-item">
+              <input type="radio" name="set_<?= e($item['key']) ?>"
+                     value="<?= e($photo['slug']) ?>" <?= $photo['slug'] === $item['value'] ? 'checked' : '' ?>>
+              <img src="<?= e(url($photo['file_path'])) ?>" alt="<?= e($photo['alt']) ?>" loading="lazy">
+              <span><?= e($photo['slug']) ?></span>
+            </label>
+            <?php endforeach ?>
+          </div>
+          <p class="a-note">Not in this list? <a href="<?= e(url('admin/media')) ?>">Upload a photo</a> first,
+            then come back.</p>
+        </details>
+      </div>
+      <?php elseif ($item['input_type'] === 'textarea'): ?>
       <textarea class="a-textarea" id="set-<?= e($item['key']) ?>" name="set_<?= e($item['key']) ?>" rows="3"><?= e($item['value']) ?></textarea>
       <?php else: ?>
       <input class="a-input" id="set-<?= e($item['key']) ?>"

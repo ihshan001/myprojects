@@ -31,9 +31,9 @@ $soonest = $departures[0] ?? null;
     </div>
 
     <nav class="d-tabs" aria-label="Group type">
-      <?php foreach (['All' => 'All', 'Umrah' => 'Umrah', 'Hajj' => 'Hajj'] as $key => $label): ?>
+      <?php foreach (array_merge(['All'], App\Data\Journeys::names(true)) as $key): ?>
       <a href="<?= e(url($key === 'All' ? 'departures' : 'departures?type=' . urlencode($key))) ?>"
-         <?= ($key === 'All' ? $type === '' : $type === $key) ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+         <?= ($key === 'All' ? $type === '' : $type === $key) ? 'aria-current="page"' : '' ?>><?= e($key) ?></a>
       <?php endforeach ?>
     </nav>
   </div>

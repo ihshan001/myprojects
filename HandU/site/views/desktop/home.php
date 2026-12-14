@@ -32,8 +32,17 @@ $heroTrust = array_slice($credentials ?? [], 0, 4);
 
 $searchPanel = '<form class="d-search surface surface-2" method="get" action="' . e(url('packages')) . '">'
     . '<div class="d-search-tabs" role="tablist" aria-label="Journey type">'
-    . '<a role="tab" aria-selected="true" class="is-on" href="' . e(url('packages?type=Umrah')) . '">Umrah</a>'
-    . '<a role="tab" aria-selected="false" href="' . e(url('packages?type=Hajj')) . '">Hajj</a>'
+    . (static function (): string {
+        // The tabs are the journeys the agency sells, not two hardcoded words.
+        $out = '';
+        foreach (App\Data\Journeys::names(true) ?: ['Umrah', 'Hajj'] as $i => $journeyName) {
+            $out .= '<a role="tab" aria-selected="' . ($i === 0 ? 'true' : 'false') . '"'
+                . ($i === 0 ? ' class="is-on"' : '')
+                . ' href="' . e(url('packages?type=' . urlencode($journeyName))) . '">'
+                . e($journeyName) . '</a>';
+        }
+        return $out;
+    })()
     . '<a role="tab" aria-selected="false" href="' . e(url('departures')) . '">Group Journeys</a>'
     . '</div>'
     . '<div class="d-search-row">'
@@ -58,7 +67,7 @@ $searchPanel .= '</select></span></label>'
   <?= deskHeader(url('home')) ?>
 
   <section class="d-hero">
-    <?php if ($hero = App\Support\Media::find('makkah-hero')): ?>
+    <?php if ($hero = App\Support\Media::find(setting('hero_photo', 'makkah-hero'))): ?>
     <img src="<?= e(url($hero['file_path'])) ?>" alt="<?= e($hero['alt']) ?>" fetchpriority="high">
     <?php endif ?>
     <div class="d-hero-veil" aria-hidden="true"></div>
@@ -87,7 +96,13 @@ $searchPanel .= '</select></span></label>'
   <?php if ($trip): ?>
   <div class="d-next">
     <div class="d-next-title">
-      <span class="d-pill"><?= icon('Tag', 15, true) ?>Next <?= e($trip['trip_type']) ?> Departure</span>
+      <?php
+        // The office's own wording, so it can say "Next Hajj" or "Next group
+        // departure" without a developer — {type} is filled in if they use it.
+        $dRibbon = str_replace('{type}', (string) $trip['trip_type'],
+            (string) setting('next_departure_label', 'Next departure'));
+      ?>
+      <span class="d-pill"><?= icon('Tag', 15, true) ?><?= e($dRibbon) ?></span>
       <strong><?= e($trip['trip_type']) ?> – <?= e(monthLabel($trip['depart_date'])) ?></strong>
       <p><?= e($trip['name']) ?> · departs from <?= $trip['slug'] === 'madinah-first' ? 'Madinah' : 'Jeddah' ?> on <?= e(dateLabel($trip['depart_date'])) ?></p>
     </div>
@@ -107,7 +122,7 @@ $searchPanel .= '</select></span></label>'
   <section class="d-section" id="packages">
     <div class="d-section-head">
       <div><p class="d-eyebrow"><span></span>Featured Packages</p>
-        <h2>Umrah &amp; Hajj Packages</h2>
+        <h2><?= e(setting('featured_title', 'Popular Packages')) ?></h2>
         <p><?= e(setting('packages_lede', 'Choose from our carefully designed packages for a blessed journey.')) ?></p></div>
       <?= button('View All Packages', ['variant' => 6, 'href' => url('packages'), 'after' => 'ArrowRight']) ?>
     </div>

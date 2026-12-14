@@ -104,7 +104,7 @@ check('  and it names the place it returns to', str_contains($detail, '> Back to
 
 ob_start(); $admin->handle('admin/menu'); $launcher = ob_get_clean();
 check('the launcher lists jobs, not tables', str_contains($launcher, 'Take a booking'), true);
-foreach (['Bookings', 'The diary', 'Journeys', 'Website words', 'Staff'] as $word) {
+foreach (['Bookings', 'The diary', 'Packages', 'Journey types', 'Website words', 'Staff'] as $word) {
     check('  it offers ' . $word, str_contains($launcher, $word), true);
 }
 
@@ -168,6 +168,43 @@ check('  it does not claim money was received',
     str_contains($letter, 'not a payment'), true);
 check('  and shows nothing received', str_contains($letter, 'LKR 0'), true);
 q("UPDATE enquiries SET status = 'new' WHERE id = 1");
+
+// --- Selling more than Hajj and Umrah ------------------------------------
+// These were two words in the code: a dropdown with two options and a filter
+// that only recognised them. A site being upgraded has an empty journey table
+// and packages already typed, and both have to end up consistent.
+check('Hajj and Umrah exist as journeys', App\Data\Journeys::names(false), ['Umrah', 'Hajj']);
+// A checkbox that is not ticked posts nothing, so `is_published` has to be
+// passed explicitly for the journey to appear on the website.
+check('  a new journey can be added',
+    App\Data\Journeys::save(0, ['name' => 'Ziyarah', 'blurb' => 'A short visit.', 'is_published' => '1']), null);
+check('    and appears in the filter', in_array('Ziyarah', App\Data\Journeys::names(), true), true);
+check('  a duplicate name is refused',
+    App\Data\Journeys::save(0, ['name' => 'Ziyarah']) !== null, true);
+check('  a journey with no name is refused',
+    App\Data\Journeys::save(0, ['name' => '   ']) !== null, true);
+check('  unchecking it hides it from the website, not from the form', (static function (): bool {
+    $id = (int) scalar("SELECT id FROM journey_types WHERE name = 'Ziyarah'", [], 0);
+    // No checkbox posted is exactly how "hidden" arrives from the form.
+    App\Data\Journeys::save($id, ['name' => 'Ziyarah', 'blurb' => 'A short visit.', 'sort_order' => 3]);
+    return !in_array('Ziyarah', App\Data\Journeys::names(true), true)
+        && in_array('Ziyarah', App\Data\Journeys::names(false), true)
+        && App\Data\Journeys::blurbFor('Ziyarah') === 'A short visit.';
+})(), true);
+$ziyarah = (int) scalar("SELECT id FROM journey_types WHERE name = 'Ziyarah'", [], 0);
+check('  renaming moves the packages with it', (static function (): bool {
+    q("UPDATE packages SET trip_type = 'Ziyarah' WHERE id = (SELECT MIN(id) FROM packages)");
+    $id = (int) scalar("SELECT id FROM journey_types WHERE name = 'Ziyarah'", [], 1);
+    App\Data\Journeys::save($id, ['name' => 'Ziyarah Tours']);
+    return (int) scalar("SELECT COUNT(*) FROM packages WHERE trip_type = 'Ziyarah Tours'", [], 0) === 1;
+})(), true);
+check('  a journey in use cannot be removed',
+    App\Data\Journeys::delete($ziyarah) !== null, true);
+// Hajj has packages on it in the seed, so it cannot go either; an unused one can.
+q("INSERT INTO journey_types (name, blurb, sort_order) VALUES ('Family tour', '', 9)");
+$unused = (int) scalar("SELECT id FROM journey_types WHERE name = 'Family tour'", [], 0);
+check('  one nobody uses can be removed', App\Data\Journeys::delete($unused), null);
+check('    and is gone', (int) scalar('SELECT COUNT(*) FROM journey_types WHERE id = ?', [$unused], 0), 0);
 
 // --- Money received -------------------------------------------------------
 // "Has this person paid?" has no yes/no answer in this business: a deposit

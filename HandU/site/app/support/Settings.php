@@ -63,6 +63,12 @@ final class Settings
     }
 
     /** Grouped rows for the admin editor. */
+    /** text|textarea|number|tel|email|url|photo — how a setting should be edited. */
+    public static function inputType(string $key): string
+    {
+        return (string) scalar('SELECT input_type FROM settings WHERE `key` = ?', [$key], 'text');
+    }
+
     public static function grouped(): array
     {
         $rows = rows('SELECT * FROM settings ORDER BY `group`, sort_order, id');

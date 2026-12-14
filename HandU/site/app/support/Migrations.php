@@ -75,6 +75,73 @@ final class Migrations
                  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
             ],
         ],
+        [
+            4,
+            'Let the agency sell more than Hajj and Umrah',
+            [],
+            [
+                // The table of what the agency sells. Hajj and Umrah are rows
+                // here rather than words in the code, so a third destination is
+                // typed in the admin, not written by a developer.
+                "CREATE TABLE IF NOT EXISTS journey_types (
+                   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                   name VARCHAR(40) NOT NULL,
+                   blurb VARCHAR(160) NOT NULL DEFAULT '',
+                   is_published TINYINT NOT NULL DEFAULT 1,
+                   sort_order INT NOT NULL DEFAULT 0,
+                   PRIMARY KEY (id)
+                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+                // A longer name needs a longer column: 'Ramadan in Jerusalem'.
+                // SQLite has no ALTER … MODIFY (and no real column lengths), so
+                // the MySQL install gets the widening and SQLite is already
+                // elastic. Done through a placeholder the loader resolves.
+                '{widen}',
+            ],
+            // A site that already has packages still needs the two kinds it uses.
+            // `SELECT ... WHERE NOT EXISTS` without a FROM is invalid in SQLite,
+            // so the guard is a dummy row: one row, always, unless it exists.
+            "INSERT INTO journey_types (name, blurb, sort_order)
+               SELECT 'Umrah', 'A shorter journey to Makkah and Madinah, any time of year.', 1
+                FROM (SELECT 1) AS once
+                WHERE NOT EXISTS (SELECT 1 FROM journey_types WHERE name = 'Umrah')",
+            "INSERT INTO journey_types (name, blurb, sort_order)
+               SELECT 'Hajj', 'The pilgrimage in the days of Dhul Hijjah, with a group leader.', 2
+                FROM (SELECT 1) AS once
+                WHERE NOT EXISTS (SELECT 1 FROM journey_types WHERE name = 'Hajj')",
+            // A site that has its own types keeps them; these are only added when
+            // the table is empty, which is the upgrading-a-live-site case.
+            "INSERT INTO journey_types (name, blurb, sort_order)
+               SELECT DISTINCT trip_type, '', 10 FROM packages
+                WHERE trip_type <> ''
+                  AND NOT EXISTS (SELECT 1 FROM journey_types jt WHERE jt.name = packages.trip_type)",
+        ],
+        [
+            5,
+            'Let the office choose the photographs the site opens with',
+            [],
+            [
+                // The hero and the loading screen were fixed slugs in the
+                // templates: `makkah-hero` and `splash-night`. The office could
+                // upload a photograph but had no way to say "use this one here".
+                "INSERT INTO settings (`group`, `key`, value, label, input_type, sort_order)
+                 SELECT 'home', 'hero_photo', 'makkah-hero',
+                        'The big photograph at the top of the home page', 'photo', 58
+                  WHERE NOT EXISTS (SELECT 1 FROM settings WHERE `key` = 'hero_photo')",
+                "INSERT INTO settings (`group`, `key`, value, label, input_type, sort_order)
+                 SELECT 'home', 'next_departure_label', 'Next departure',
+                        'Wording above the next departure on the home page', 'text', 57
+                  WHERE NOT EXISTS (SELECT 1 FROM settings WHERE `key` = 'next_departure_label')",
+                "INSERT INTO settings (`group`, `key`, value, label, input_type, sort_order)
+                 SELECT 'home', 'packages_lede',
+                        'Choose from our carefully designed packages for a blessed journey.',
+                        'What the packages page says under its heading', 'textarea', 59
+                  WHERE NOT EXISTS (SELECT 1 FROM settings WHERE `key` = 'packages_lede')",
+                "INSERT INTO settings (`group`, `key`, value, label, input_type, sort_order)
+                 SELECT 'splash', 'splash_photo', 'splash-night',
+                        'The photograph behind the opening screen', 'photo', 94
+                  WHERE NOT EXISTS (SELECT 1 FROM settings WHERE `key` = 'splash_photo')",
+            ],
+        ],
     ];
 
     /**
@@ -105,6 +172,12 @@ final class Migrations
                     }
                 }
                 foreach ($statements ?? [] as $statement) {
+                    if ($statement === '{widen}') {
+                        if (db()->getAttribute(\PDO::ATTR_DRIVER_NAME) !== 'sqlite') {
+                            q('ALTER TABLE packages MODIFY trip_type VARCHAR(40) NOT NULL');
+                        }
+                        continue;
+                    }
                     q(self::dialect($statement));
                 }
                 q('INSERT INTO schema_version (version, note, applied_at) VALUES (?,?,?)',

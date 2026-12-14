@@ -47,6 +47,32 @@ foreach ($nextDepartures as $d) {
     }
 }
 ?>
+<?php
+/**
+ * A greeting and the day, before any numbers.
+ *
+ * Jira and Zendesk open with "here is where you are and what needs you" rather
+ * than a wall of metrics. One sentence, the date, and the three things the
+ * office most often starts the morning with.
+ */
+$hour = (int) date('G');
+$dayPart = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+$firstName = trim((string) explode(' ', (string) ($user['name'] ?? 'there'))[0]);
+if ($firstName === '') { $firstName = 'there'; }
+?>
+<div class="a-greet">
+  <div>
+    <h2><?= e($dayPart) ?>, <?= e($firstName) ?>.<?php if ($pending > 0): ?>
+      <?= (int) $pending ?> <?= $pending === 1 ? 'booking is' : 'bookings are' ?> waiting for you.<?php endif ?></h2>
+    <p><?= e(date('l j F Y')) ?><?php if ($collected > 0 || $revenue > 0): ?> ·
+      <?= e(App\Support\Money::format($collected)) ?> received of <?= e(App\Support\Money::format($revenue)) ?> booked<?php endif ?>.</p>
+  </div>
+  <div class="a-quick">
+    <a class="a-btn" href="<?= e(url('admin/booking/new')) ?>"><?= icon('Plus', 16) ?> Take a booking</a>
+    <a class="a-btn ghost" href="<?= e(url('admin/enquiries?status=owing')) ?>"><?= icon('Wallet', 16) ?> Still owed</a>
+  </div>
+</div>
+
 <div class="a-today">
   <a class="a-tile <?= $pending > 0 ? 'needs-you' : '' ?>" href="<?= e(url('admin/enquiries?kind=booking&status=new')) ?>">
     <span class="a-tile-label">Waiting for a call back</span>

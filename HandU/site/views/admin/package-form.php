@@ -21,11 +21,25 @@
 
     <div class="a-grid2">
       <div class="a-field">
-        <label class="a-label" for="f-type">Hajj or Umrah?</label>
+        <label class="a-label" for="f-type">Which journey is this?</label>
+        <?php
+          // Whatever the agency sells, not two words in this file. An existing
+          // package whose type was removed is still selectable, so saving the
+          // form cannot silently move it to a different journey.
+          $journeyNames = App\Data\Journeys::names(false);
+          if ($package['trip_type'] !== '' && !in_array($package['trip_type'], $journeyNames, true)) {
+              $journeyNames[] = $package['trip_type'];
+          }
+          if (!$journeyNames) { $journeyNames = ['Umrah']; }
+        ?>
         <select class="a-select" id="f-type" name="trip_type">
-          <option value="Umrah" <?= $package['trip_type'] === 'Umrah' ? 'selected' : '' ?>>Umrah</option>
-          <option value="Hajj" <?= $package['trip_type'] === 'Hajj' ? 'selected' : '' ?>>Hajj</option>
+          <?php foreach ($journeyNames as $journeyName): ?>
+          <option value="<?= e($journeyName) ?>" <?= $package['trip_type'] === $journeyName ? 'selected' : '' ?>><?= e($journeyName) ?></option>
+          <?php endforeach ?>
         </select>
+        <p class="a-note" style="margin:6px 0 0">
+          Not here? <a href="<?= e(url('admin/journeys')) ?>">Add a journey</a>.
+        </p>
       </div>
       <div class="a-field">
         <label class="a-label" for="f-price">Price per traveller (SAR)</label>

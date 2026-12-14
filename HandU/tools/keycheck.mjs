@@ -49,6 +49,8 @@ const local = new Set([
   // Enquiries::paginate() computes these: what a booking has received is a
   // SUM over the payments ledger, and 'owing' is a filter rather than a status
   'paid_lkr', 'owing',
+  // Journeys screen: how many packages use each type, counted per row
+  'used_by',
 ])
 
 const files = []

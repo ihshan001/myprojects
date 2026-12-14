@@ -9,22 +9,39 @@
  * @var string $pageTitle
  * @var array|null $flash
  */
-// [label, href, icon, ability]. A person only sees the sections their role
-// allows, and the controller refuses the action anyway if they type the URL —
-// hiding a link is courtesy, not security.
-$nav = [
-  ['Today', 'admin', 'House', 'dashboard.view'],
-  ['Bookings', 'admin/enquiries?kind=booking', 'Mail', 'bookings.view'],
-  ['Messages', 'admin/enquiries?kind=contact', 'CircleHelp', 'bookings.view'],
-  ['Journeys', 'admin/packages', 'Store', 'packages.view'],
-  ['Departures', 'admin/departures', 'CalendarDays', 'packages.view'],
-  ['Website words', 'admin/content', 'PencilLine', 'content.view'],
-  ['Menu', 'admin/menu', 'Menu', 'dashboard.view'],
-  ['Photos', 'admin/media', 'Images', 'photos.edit'],
-  ['Settings', 'admin/settings', 'Tag', 'settings.edit'],
-  ['Staff', 'admin/users', 'Users', 'users.edit'],
-  ['Activity', 'admin/audit', 'ClipboardList', 'users.edit'],
+// The sidebar is grouped the way somebody thinks about the work, not the way
+// the tables happen to be laid out. An ungrouped list of eleven links is a
+// database with icons; "Answer people / The work / What the site says" reads
+// like a tool. Each entry is [label, href, icon, ability] — a person only sees
+// the sections their role allows, and the controller refuses the action anyway
+// if they type the URL, so hiding a link is courtesy, not security.
+$navGroups = [
+  'Answer people' => [
+    ['Today', 'admin', 'House', 'dashboard.view'],
+    ['Bookings', 'admin/enquiries?kind=booking', 'Mail', 'bookings.view'],
+    ['Messages', 'admin/enquiries?kind=contact', 'CircleHelp', 'bookings.view'],
+  ],
+  'The work' => [
+    ['Packages', 'admin/packages', 'Store', 'packages.view'],
+    ['Departures', 'admin/departures', 'CalendarDays', 'packages.view'],
+    ['Journey types', 'admin/journeys', 'Compass', 'packages.view'],
+  ],
+  'What the site says' => [
+    ['Website words', 'admin/content', 'PencilLine', 'content.view'],
+    ['Photos', 'admin/media', 'Images', 'content.view'],
+    ['Menu', 'admin/menu', 'Menu', 'dashboard.view'],
+  ],
+  'The office' => [
+    ['Settings', 'admin/settings', 'Settings', 'settings.edit'],
+    ['Staff', 'admin/users', 'Users', 'users.edit'],
+    ['Activity', 'admin/audit', 'ClipboardList', 'users.edit'],
+  ],
 ];
+// The flat list the dock and the command palette still want.
+$nav = [];
+foreach ($navGroups as $groupItems) {
+    foreach ($groupItems as $entry) { $nav[] = $entry; }
+}
 $role = (string)($user['role'] ?? 'owner');
 // The controller names the screen it just rendered. Falling back to the request
 // path keeps old callers working, but a rendered screen should not depend on
@@ -61,7 +78,7 @@ $dock = [
   ['admin', 'Home', 'House', 'dashboard.view'],
   ['admin/enquiries?kind=booking', 'Bookings', 'Mail', 'bookings.view'],
   ['admin/enquiries?kind=contact', 'Messages', 'CircleHelp', 'bookings.view'],
-  ['admin/packages', 'Journeys', 'Store', 'packages.view'],
+  ['admin/packages', 'Packages', 'Store', 'packages.view'],
   ['admin/menu', 'More', 'Menu', 'dashboard.view'],
 ];
 $here = $pageTitle ?? 'Admin';
@@ -233,7 +250,7 @@ $here = $pageTitle ?? 'Admin';
   .a-pill.new { background: #fef3c7; color: #92400e; }
   .a-pill.booked { background: #d1fae5; color: #065f46; }
   .a-pill.contacted { background: #dbeafe; color: #1e40af; }
-  .a-pill.lost, .a-pill.expired { background: #f3f4f6; color: #6b7280; }
+  .a-pill.lost, .a-pill.expired, .a-pill.draft { background: #f3f4f6; color: #6b7280; }
   /* A toolbar of filters: wraps rather than squeezing the fields to nothing. */
   .a-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
   .a-toolbar .a-field { margin: 0; flex: 1 1 180px; min-width: 0; }
@@ -414,6 +431,49 @@ $here = $pageTitle ?? 'Admin';
   /* Money: the figure the office is asked about on the phone, then the
      receipts, then the smallest possible form to add one. */
   .a-money { border-left: 3px solid #0f766e; }
+  /* The dashboard's first line: who you are, what day it is, what needs you —
+     and the two actions that start most mornings. */
+  .a-greet { display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+    justify-content: space-between; margin-bottom: 18px; }
+  .a-greet h2 { font-size: clamp(19px, 2.2vw, 24px); margin: 0; letter-spacing: -.01em; }
+  .a-greet p { margin: 4px 0 0; font-size: 13.5px; color: #6b7280; }
+  .a-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Grouped sidebar: a quiet uppercase heading over each set of links, so the
+     eleven screens read as four jobs rather than a wall of destinations. */
+  .a-navhead { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    color: rgba(255,255,255,.42); margin: 18px 20px 6px; }
+  .a-navhead:first-child { margin-top: 8px; }
+  .a-navlink { display: flex; align-items: center; gap: 10px; }
+  .a-navlink .a-count { margin-left: auto; }
+  /* Choosing a photograph by looking at photographs. A slug field would be a
+     memory test; this is the library, with the one in use marked. */
+  .a-photopick { display: grid; gap: 10px; }
+  .a-photopick-img { width: 100%; max-width: 320px; aspect-ratio: 16 / 9; object-fit: cover;
+    border-radius: 12px; border: 1px solid rgba(0,0,0,.12); display: grid; place-items: center;
+    background: #f3f4f6; color: #6b7280; font-size: 13px; }
+  .a-photopick-choose > summary { cursor: pointer; list-style: none; display: inline-flex;
+    width: fit-content; }
+  .a-photopick-choose > summary::-webkit-details-marker { display: none; }
+  .a-photogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px; margin: 12px 0; max-height: 320px; overflow-y: auto; padding: 2px; }
+  .a-photogrid-item { position: relative; display: grid; gap: 4px; cursor: pointer; }
+  .a-photogrid-item input { position: absolute; opacity: 0; pointer-events: none; }
+  .a-photogrid-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 9px;
+    border: 2px solid transparent; }
+  .a-photogrid-item span { font-size: 11px; color: #6b7280; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; }
+  .a-photogrid-item input:checked + img { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
+  .a-photogrid-item:hover img { border-color: rgba(15,118,110,.4); }
+  /* A row you can open in place. Editing four fields should not cost a page
+     load and a back button, so the row itself is the form. */
+  .a-journey > summary { display: flex; gap: 12px; align-items: flex-start;
+    justify-content: space-between; cursor: pointer; list-style: none; }
+  .a-journey > summary::-webkit-details-marker { display: none; }
+  .a-journey > summary .a-btn { flex: 0 0 auto; }
+  .a-journey[open] > summary { margin-bottom: 14px; }
+  .a-journeyform { border-top: 1px solid rgba(0,0,0,.08); padding-top: 14px; }
+  .a-check span em { font-style: normal; color: #9ca3af; }
+  .a-field span em, .a-label em { font-style: normal; font-weight: 400; color: #9ca3af; }
   /* A balance is a fact, not an alarm: said quietly on the row, in the same
      place each time, so it can be found without reading. */
   .a-item-money { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
@@ -537,13 +597,22 @@ $here = $pageTitle ?? 'Admin';
   <aside class="a-side">
     <div class="a-brand"><img src="<?= e(url('emblem.svg')) ?>" alt=""><?= e(setting('company_name', 'Admin')) ?></div>
     <nav class="a-nav" aria-label="Admin sections">
-      <?php foreach ($nav as [$label, $href, $glyph, $ability]): ?>
-      <?php if (!App\Data\Users::can($role, $ability)) { continue; } ?>
-      <a href="<?= e(url($href)) ?>" <?= str_starts_with($current, rtrim($href, '/')) || $current === $href ? 'aria-current="page"' : '' ?>>
+      <?php foreach ($navGroups as $groupLabel => $groupItems): ?>
+      <?php
+        // Skip a whole heading if this role cannot open anything under it: a
+        // heading with no links under it is a promise the screen does not keep.
+        $visible = array_filter($groupItems, static fn(array $item): bool =>
+            App\Data\Users::can($role, $item[3]));
+        if (!$visible) { continue; }
+      ?>
+      <p class="a-navhead"><?= e($groupLabel) ?></p>
+      <?php foreach ($visible as [$label, $href, $glyph, $ability]): ?>
+      <a class="a-navlink" href="<?= e(url($href)) ?>" <?= str_starts_with($current, rtrim($href, '/')) || $current === $href ? 'aria-current="page"' : '' ?>>
         <?= icon($glyph, 17) ?><?= e($label) ?>
         <?php if ($href === 'admin/enquiries?kind=booking' && ($awaitingCount ?? 0) > 0): ?>
         <span class="a-count"><?= (int)$awaitingCount ?></span>
         <?php endif ?></a>
+      <?php endforeach ?>
       <?php endforeach ?>
     </nav>
     <?php if (\App\Data\Users::gated()): ?>
@@ -621,9 +690,11 @@ $here = $pageTitle ?? 'Admin';
 /* A command palette, kept deliberately small: it is a shortcut for people who
    already know the site, and everything it finds is reachable without it. */
 (function () {
-  /* JSON_HEX_TAG matters: a customer's name is inside this script, and one
-     containing </script> would otherwise end the block and run whatever
-     followed. Escaping the tag rather than the slash keeps the URLs readable. */
+  /* JSON_HEX_TAG matters: a customer's name is inside this script, and a name
+     or a note containing a closing script tag would otherwise end this block
+     and print the rest of the JavaScript down the page as text. That is exactly
+     what this comment did once — writing the tag out in a comment is enough to
+     close the block, which is why it is described here and not quoted. */
   var spots = <?= json_encode($searchIndex ?? [],
       JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
   var panel = document.getElementById('a-spot');

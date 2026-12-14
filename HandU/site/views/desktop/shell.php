@@ -17,14 +17,17 @@
 /** The primary navigation: the menu screen's own list, minus the phone-only entries. */
 function deskNav(): array
 {
-    return [
-        ['Home', url('home')],
-        ['Umrah', url('packages?type=Umrah')],
-        ['Hajj', url('packages?type=Hajj')],
+    $nav = [['Home', url('home')]];
+    // One tab per journey the agency sells. Hajj and Umrah used to be written
+    // here; a third kind of trip gets its own tab without touching this file.
+    foreach (App\Data\Journeys::names(true) ?: ['Umrah', 'Hajj'] as $journeyName) {
+        $nav[] = [$journeyName, url('packages?type=' . urlencode($journeyName))];
+    }
+    return array_merge($nav, [
         ['About Us', url('about')],
         ['Why Choose Us', url('why-us')],
         ['Contact', url('contact')],
-    ];
+    ]);
 }
 
 /**
@@ -68,14 +71,19 @@ function deskHeader(string $active = ''): string
 function deskFooter(): string
 {
     $links = [
-        'Quick Links' => [
-            ['Home', url('home')],
-            ['Umrah Packages', url('packages?type=Umrah')],
-            ['Hajj Packages', url('packages?type=Hajj')],
-            ['About Us', url('about')],
-            ['Why Choose Us', url('why-us')],
-            ['Contact Us', url('contact')],
-        ],
+        'Quick Links' => array_merge(
+            [['Home', url('home')]],
+            array_map(
+                static fn(string $journeyName): array =>
+                    [$journeyName . ' Packages', url('packages?type=' . urlencode($journeyName))],
+                App\Data\Journeys::names(true) ?: ['Umrah', 'Hajj']
+            ),
+            [
+                ['About Us', url('about')],
+                ['Why Choose Us', url('why-us')],
+                ['Contact Us', url('contact')],
+            ]
+        ),
         'Help & Information' => [
             ['FAQs', url('faqs')],
             ['Terms & Conditions', url('terms')],

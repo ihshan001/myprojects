@@ -8,12 +8,30 @@
 
 SET NAMES utf8mb4;
 
+-- ------------------------------------------------------------ journey types
+-- What kind of trip this agency sells.
+--
+-- It shipped with Hajj and Umrah written into the code — a dropdown with two
+-- options, and a filter that only knew those two words. An agency that adds
+-- Ziyarah tours or a Ramadan programme in Jerusalem should be able to type the
+-- name and have it appear in the form, the filter and the website, without a
+-- developer. The two it ships with are rows here, not constants.
+CREATE TABLE journey_types (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name        VARCHAR(40)  NOT NULL,             -- 'Umrah', 'Hajj', 'Ziyarah'
+  blurb       VARCHAR(160) NOT NULL DEFAULT '',  -- one line under the heading
+  is_published TINYINT NOT NULL DEFAULT 1,       -- shown as a filter on the site
+  sort_order  INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_journey_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ---------------------------------------------------------------- packages
 
 CREATE TABLE packages (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
   slug          VARCHAR(80)  NOT NULL,
-  trip_type     VARCHAR(16)  NOT NULL,           -- 'Umrah' | 'Hajj'
+  trip_type     VARCHAR(40)  NOT NULL,           -- matches journey_types.name
   name          VARCHAR(120) NOT NULL,
   cover_image   VARCHAR(80)  NOT NULL,           -- media slug, resolved by inc/media
   price_sar     INT UNSIGNED NOT NULL,           -- the supplier price, in riyals

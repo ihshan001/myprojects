@@ -1,5 +1,12 @@
 <section class="splash">
-  <img class="splash-image" src="<?= e(App\Support\Media::url('splash-night')) ?>" alt="Pilgrims at the Kaaba in Makkah at twilight" fetchpriority="high">
+  <?php
+    // The office chooses this picture. The alt text comes from the photo's own
+    // record, so replacing the image cannot leave a stale description behind.
+    $splashPhoto = App\Support\Media::find(setting('splash_photo', 'splash-night'));
+  ?>
+  <?php if ($splashPhoto): ?>
+  <img class="splash-image" src="<?= e(url($splashPhoto['file_path'])) ?>" alt="<?= e($splashPhoto['alt']) ?>" fetchpriority="high">
+  <?php endif ?>
   <div class="splash-glow" aria-hidden="true"></div>
   <?= logo('night') ?>
   <div class="splash-copy">

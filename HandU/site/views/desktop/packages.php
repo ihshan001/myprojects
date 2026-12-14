@@ -19,8 +19,12 @@ require_once __DIR__ . '/shell.php';
 
 // The phone template normalises an empty type to 'All' before this runs.
 $type = ($type ?? '') === 'All' ? '' : ($type ?? '');
-$headline = $type === '' ? 'Hajj & Umrah Packages' : $type . ' Packages';
-$blurb = 'Carefully designed journeys for a blessed visit to the two holy cities.';
+$headline = $type === '' ? 'Our Packages' : $type . ' Packages';
+$blurb = $type === ''
+    ? 'Carefully designed journeys for a blessed visit to the two holy cities.'
+    : App\Data\Journeys::blurbFor($type);
+// The tabs are whatever the agency sells, the same list the phone tree uses.
+$typeTabs = $types ?? array_merge(['All'], App\Data\Journeys::names(true) ?: ['Umrah', 'Hajj']);
 
 /** The next open departure of a row, or null. */
 $nextOf = static fn(array $package) => $package['next_date'] ?? null;
@@ -42,9 +46,9 @@ $nextOf = static fn(array $package) => $package['next_date'] ?? null;
 
     <?php /* The type tabs. Nav links, so the current type is in the URL. */ ?>
     <nav class="d-tabs" aria-label="Package type">
-      <?php foreach (['All' => 'All', 'Umrah' => 'Umrah', 'Hajj' => 'Hajj'] as $key => $label): ?>
-      <a href="<?= e(url($key === 'All' ? 'packages' : 'packages?type=' . urlencode($key))) ?>"
-         <?= ($key === 'All' ? $type === '' : $type === $key) ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+      <?php foreach ($typeTabs as $tab): ?>
+      <a href="<?= e(url($tab === 'All' ? 'packages' : 'packages?type=' . urlencode($tab))) ?>"
+         <?= ($tab === 'All' ? $type === '' : $type === $tab) ? 'aria-current="page"' : '' ?>><?= e($tab) ?></a>
       <?php endforeach ?>
     </nav>
   </div>

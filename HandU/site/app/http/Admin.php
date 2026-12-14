@@ -25,6 +25,7 @@ namespace App\Http;
 
 use App\Data\Content;
 use App\Data\Enquiries;
+use App\Data\Journeys;
 use App\Data\Packages;
 use App\Data\Payments;
 use App\Data\Users;
@@ -65,6 +66,8 @@ final class Admin
         match ($route) {
             ''            => $this->dashboard($user),
             'packages'    => $this->packages($user),
+            // What the agency sells: Hajj, Umrah, and whatever it adds next.
+            'journeys'    => $this->journeys($user),
             'package'     => $this->packageForm($user, (int)($segments[1] ?? 0)),
             'departures'  => $this->departures($user, (int)($segments[1] ?? 0)),
             'enquiries'   => $this->enquiries($user),
@@ -330,6 +333,11 @@ final class Admin
         $days = int_post('days');
         $stars = int_post('stars');
         $type = post('trip_type', 'Umrah');
+        // What this package was called before the edit, so that renaming a
+        // journey does not turn a routine save into a validation error.
+        $oldType = $id > 0
+            ? (string) scalar('SELECT trip_type FROM packages WHERE id = ?', [$id], '')
+            : $type;
 
         if ($name === '') {
             $errors[] = 'The package needs a name.';
@@ -340,8 +348,11 @@ final class Admin
         if ($days < 1) {
             $errors[] = 'Enter the number of days.';
         }
-        if (!in_array($type, ['Umrah', 'Hajj'], true)) {
-            $errors[] = 'Choose Umrah or Hajj.';
+        // Validated against the journeys the agency actually sells. A package
+        // saved before its type was renamed is allowed to keep its own name so
+        // an unrelated edit does not move it.
+        if ($type === '' || ($type !== $oldType && !in_array($type, Journeys::names(false), true))) {
+            $errors[] = 'Choose which journey this package belongs to, or add that journey first.';
         }
         if ($slug === '') {
             $slug = $this->slugify($name);
@@ -400,6 +411,53 @@ final class Admin
     }
 
     // ----------------------------------------------------------- departures
+
+    /**
+     * The kinds of journey on offer.
+     *
+     * This screen exists because the site used to know exactly two words, Hajj
+     * and Umrah, in a dropdown and in a filter. An agency that starts selling a
+     * Ziyarah tour or a Ramadan programme should not need a developer to type a
+     * name, so the two are rows here like any other.
+     */
+    private function journeys(array $user): void
+    {
+        Users::requireAbility($user, 'packages.edit');
+
+        if (is_post()) {
+            csrf_check();
+            $action = post('action');
+
+            if ($action === 'delete') {
+                $problem = Journeys::delete(int_post('id'));
+                flash($problem ?? 'Journey removed.', $problem ? 'error' : 'ok');
+                redirect('/admin/journeys');
+            }
+
+            // Save is used for both adding and renaming: the form is the same,
+            // and a separate "new" screen for four fields is a step too many.
+            $problem = Journeys::save(int_post('id'), $_POST);
+            if ($problem !== null) {
+                flash($problem, 'error');
+            } else {
+                audit('journey.save', 'journey_types', int_post('id'), post('name'));
+                flash('Saved. It appears in the trip form and on the website straight away.');
+            }
+            redirect('/admin/journeys');
+        }
+
+        $types = Journeys::all();
+        foreach ($types as &$type) {
+            $type['used_by'] = Journeys::packageCount((string) $type['name']);
+        }
+        unset($type);
+
+        View::admin('journeys', [
+            'pageTitle' => 'Journeys',
+            'user' => $user,
+            'types' => $types,
+        ]);
+    }
 
     private function departures(array $user, int $packageId): void
     {
@@ -1190,6 +1248,12 @@ final class Admin
                     continue;
                 }
                 $settingKey = substr($key, 4);
+                // A photo is chosen by its identity, never typed in: an unknown
+                // one would leave the page with a broken image and no way back.
+                if (Settings::inputType($settingKey) === 'photo'
+                    && !Media::find($value)) {
+                    continue;
+                }
                 q('UPDATE settings SET value = ? WHERE `key` = ?', [$value, $settingKey]);
                 $saved++;
             }
@@ -1262,7 +1326,7 @@ final class Admin
                 'label' => 'The home screen',
                 'why' => 'The big headline and the words beside each photograph.',
                 'icon' => 'House',
-                'keys' => ['screen_title', 'hero_title_1', 'hero_title_2', 'hero_sub_1', 'hero_sub_2',
+                'keys' => ['hero_photo', 'next_departure_label', 'packages_lede', 'screen_title', 'hero_title_1', 'hero_title_2', 'hero_sub_1', 'hero_sub_2',
                            'hero_sub_3', 'hero_count', 'hero_count_label', 'group_strip_title',
                            'group_strip_body', 'featured_title', 'featured_intro', 'group_cta_title',
                            'group_cta_body', 'why_title', 'experience_title', 'experience_title_2',
@@ -1275,7 +1339,7 @@ final class Admin
                 'icon' => 'PencilLine',
                 'keys' => ['about_lede', 'about_body_1', 'about_body_2', 'about_photo', 'about_photo_alt',
                            'stat_groups', 'stat_groups_label', 'stat_pilgrims', 'stat_pilgrims_label',
-                           'stat_rating', 'stat_rating_label', 'gallery_note', 'title_1', 'title_2',
+                           'stat_rating', 'stat_rating_label', 'gallery_note', 'splash_photo', 'title_1', 'title_2',
                            'sub_1', 'sub_2', 'opening_message', 'question_stage',
                            'question_stage_1', 'question_stage_2', 'question_stage_3',
                            'question_group', 'question_group_1', 'question_group_2', 'question_group_3'],

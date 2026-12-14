@@ -71,12 +71,12 @@ echo "\nWhat landed in the database\n";
 // SQLite adds `sqlite_sequence` to any database that uses AUTOINCREMENT; it is
 // the engine's own bookkeeping, not one of our tables.
 $tableCount = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'";
-check('schema has 26 tables', (int)scalar($tableCount, [], 0) === 26,
+check('schema has 27 tables', (int)scalar($tableCount, [], 0) === 27,
     (string)scalar($tableCount, [], 0));
 
 $expected = [
     'packages' => 7, 'package_dates' => 18, 'package_includes' => 28,
-    'tiers' => 3, 'settings' => 84, 'pages' => 9, 'media' => 16,
+    'tiers' => 3, 'settings' => 88, 'pages' => 9, 'media' => 16,
     'faqs' => 8, 'benefits' => 5, 'reviews' => 4, 'policy_sections' => 12,
     'package_hotels' => 14, 'users' => 1,
 ];

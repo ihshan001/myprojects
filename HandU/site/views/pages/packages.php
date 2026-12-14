@@ -13,14 +13,16 @@
  * @var array  $counts
  */
 $type = ($type ?? '') === '' ? 'All' : $type;
+// The tabs come from the journeys the agency sells; the two defaults only
+// matter before the database has been read.
 $types = $types ?? ['All', 'Umrah', 'Hajj'];
 $counts = $counts ?? [];
-$headline = $type === 'All' ? 'Our Hajj & Umrah Packages' : ($type . ' Packages');
+$headline = $type === 'All' ? 'Our Packages' : ($type . ' Packages');
+// The one-line description is the agency's own, written on the Journeys screen,
+// so a new destination explains itself instead of falling back to Umrah's words.
 $blurb = $type === 'All'
-    ? 'Choose from our carefully designed packages for a blessed journey.'
-    : ($type === 'Hajj'
-        ? 'The days of Hajj with a group leader who knows every rite.'
-        : 'Umrah with a guide in Makkah and unhurried days in Madinah.');
+    ? (string)setting('packages_lede', 'Choose from our carefully designed packages for a blessed journey.')
+    : App\Data\Journeys::blurbFor($type);
 ?>
 <?php /* Wide screens get the catalogue tree: a filter rail and a three-up grid.
          Below 960px only the phone tree is shown. */ ?>

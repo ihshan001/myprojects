@@ -23,7 +23,8 @@ $tiles = [
   ],
   [
     'What you sell', [
-      ['Journeys', 'What you sell, with prices and photos', 'admin/packages', 'Store', 'packages.view', ''],
+      ['Packages', 'What you sell, with prices and photos', 'admin/packages', 'Store', 'packages.view', ''],
+      ['Journey types', 'Hajj, Umrah, and anything else you sell', 'admin/journeys', 'Compass', 'packages.view', ''],
       ['Photos', 'The picture library', 'admin/media', 'Images', 'photos.edit', ''],
     ],
   ],

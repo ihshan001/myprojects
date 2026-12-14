@@ -59,9 +59,12 @@ INSERT INTO settings (`group`, `key`, value, label, input_type, sort_order) VALU
 ('whatsapp', 'question_group_3', 'Family or group',             'Answer 3', 'text', 48),
 
 ('gallery', 'gallery_note', 'Images illustrate our destinations and the group travel experience.', 'Line under the gallery grid', 'text', 120),
+('home', 'next_departure_label','Next departure',              'Wording above the next departure on the home page', 'text', 57),
+('home', 'hero_photo',           'makkah-hero',                 'The big photograph at the top of the home page', 'photo', 58),
 ('home', 'screen_title',         'Hajj & Umrah journeys',       'Page title for screen readers (announces the site)', 'text', 59),
 ('home', 'hero_title_1',         'A Journey',                   'Hero headline, line 1', 'text', 60),
 ('home', 'hero_title_2',         'Closer to Allah',             'Hero headline, line 2', 'text', 61),
+('home', 'packages_lede',        'Choose from our carefully designed packages for a blessed journey.', 'What the first line of the packages page says', 'textarea', 59),
 ('home', 'hero_sub_1',           'Trusted Umrah & Hajj packages','Hero sub-headline, line 1', 'text', 62),
 ('home', 'hero_sub_2',           'for a peaceful and meaningful','Hero sub-headline, line 2', 'text', 63),
 ('home', 'hero_sub_3',           'experience.',                 'Hero sub-headline, line 3', 'text', 64),
@@ -98,6 +101,7 @@ INSERT INTO settings (`group`, `key`, value, label, input_type, sort_order) VALU
 ('home', 'finale_body',          'Speak with our travel experts and find the perfect package for you.', 'Closing sentence', 'textarea', 92),
 ('home', 'dock_label',           'Next departure from',         'Sticky bar label', 'text', 93),
 
+('splash', 'splash_photo',        'splash-night',                'The photograph behind the opening screen', 'photo', 94),
 ('splash', 'title_1',            'Your Journey.',               'Splash headline, line 1', 'text', 95),
 ('splash', 'title_2',            'Our Responsibility.',         'Splash headline, line 2', 'text', 96),
 ('splash', 'sub_1',              'Trusted Hajj & Umrah services','Splash sub-headline, line 1', 'text', 97),
@@ -124,6 +128,11 @@ INSERT INTO pages (slug, title, intro, meta_title, meta_description, is_publishe
 
 -- ---------------------------------------------------------------- packages
 -- ids are fixed so package_dates below can reference them.
+
+-- What the agency sells. Two to start; the office adds its own from the admin.
+INSERT INTO journey_types (name, blurb, is_published, sort_order) VALUES
+('Umrah', 'A shorter journey to Makkah and Madinah, any time of year.', 1, 1),
+('Hajj',  'The pilgrimage in the days of Dhul Hijjah, with a group leader.', 1, 2);
 
 INSERT INTO packages (id, slug, trip_type, name, cover_image, price_sar, days, stars, description, route, group_size, is_published, is_featured, featured_label, sort_order, created_at, updated_at) VALUES
 (1, 'classic-umrah', 'Umrah', 'Classic Umrah', 'kaaba-detail', 4999, 12, 3,
