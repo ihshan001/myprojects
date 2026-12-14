@@ -68,12 +68,12 @@ check('  lock file written', is_file(nah_path('storage/installed.lock')));
 
 echo "\nWhat landed in the database\n";
 
-check('schema has 24 tables', (int)scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], 0) === 24,
+check('schema has 25 tables', (int)scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], 0) === 25,
     (string)scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], 0));
 
 $expected = [
     'packages' => 7, 'package_dates' => 18, 'package_includes' => 28,
-    'tiers' => 3, 'settings' => 77, 'pages' => 9, 'media' => 16,
+    'tiers' => 3, 'settings' => 84, 'pages' => 9, 'media' => 16,
     'faqs' => 8, 'benefits' => 5, 'reviews' => 4, 'policy_sections' => 12,
     'package_hotels' => 14, 'users' => 1,
 ];

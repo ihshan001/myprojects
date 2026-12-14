@@ -13,14 +13,18 @@
  * @var int   $departureCount
  * @var int   $released
  * @var int   $revenue
+ * @var array $alertCounts
+ * @var array $alertFailures
+ * @var array $alertTargets
  */
+$alertProblem = ($alertCounts['failed'] ?? 0) > 0 || (($alertCounts['queued'] ?? 0) > 0 && ($alertTargets['sms'] ?? '') === '');
 ?>
 <?php if ($released > 0): ?>
 <div class="a-flash"><?= $released ?> expired hold(s) released — those seats are back on sale.</div>
 <?php endif ?>
 
 <div class="a-stats">
-  <div class="a-stat"><b><?= (int)($counts['new'] ?? 0) ?></b><span>New enquiries</span></div>
+  <div class="a-stat"><b><?= (int)($counts['new'] ?? 0) ?></b><span>Pending — get back to them</span></div>
   <div class="a-stat"><b><?= (int)($counts['contacted'] ?? 0) ?></b><span>Awaiting reply</span></div>
   <div class="a-stat"><b><?= (int)($counts['booked'] ?? 0) ?></b><span>Confirmed bookings</span></div>
   <div class="a-stat"><b><?= e(App\Support\Money::format($revenue)) ?></b><span>Value of confirmed bookings</span></div>
@@ -78,7 +82,7 @@
         <td data-label="Type"><?= e($item['kind']) ?></td>
         <td data-label="Package"><?= e($item['package_name'] ?? '—') ?></td>
         <td data-label="Total"><?= $item['total_lkr'] ? e(App\Support\Money::format((int)$item['total_lkr'])) : '—' ?></td>
-        <td data-label="Status"><span class="a-pill <?= e($item['status']) ?>"><?= e($item['status']) ?></span></td>
+        <td data-label="Status"><span class="a-pill <?= e($item['status']) ?>"><?= e(status_label((string)$item['status'])) ?></span></td>
         <td data-label="Received"><?= e(date('j M, H:i', strtotime($item['created_at'] . ' UTC'))) ?></td>
       </tr>
       <?php endforeach ?>
@@ -91,6 +95,56 @@
     <a class="a-btn" href="<?= e(url('admin/enquiries')) ?>">Open the inbox</a>
     <a class="a-btn ghost" href="<?= e(url('admin/packages')) ?>">Manage packages</a>
   </div>
+</div>
+
+<div class="a-card">
+  <div class="a-head" style="margin-bottom:12px">
+    <h2 style="margin:0">Telling the office about bookings</h2>
+    <a class="a-btn ghost small" href="<?= e(url('admin/settings')) ?>">Alert settings</a>
+  </div>
+  <p class="a-note" style="margin-top:0">
+    A website booking arrives here as <b>pending</b>. It is saved whether or not an alert leaves,
+    so nothing is ever lost — but an alert that failed is worth fixing.
+  </p>
+  <div class="a-alertgrid">
+    <div class="a-alertbox">
+      <span class="a-alertlabel">Text message (SMS)</span>
+      <?php if (($alertTargets['sms'] ?? '') === ''): ?>
+      <b class="a-alertbad">Not set up</b>
+      <p class="a-note">Add a mobile number in Settings → Alerts. Until then, bookings reach you by email only.</p>
+      <?php else: ?>
+      <b class="a-alertok"><?= e($alertTargets['sms']) ?></b>
+      <p class="a-note"><?= (int)($alertCounts['sent'] ?? 0) ?> alert(s) sent so far.</p>
+      <?php endif ?>
+    </div>
+    <div class="a-alertbox">
+      <span class="a-alertlabel">WhatsApp</span>
+      <?php if (($alertTargets['whatsapp'] ?? '') === ''): ?>
+      <b class="a-alertbad">Not set up</b>
+      <?php else: ?>
+      <b class="a-alertok"><?= e($alertTargets['whatsapp']) ?></b>
+      <?php endif ?>
+    </div>
+    <div class="a-alertbox">
+      <span class="a-alertlabel">Email</span>
+      <b class="<?= ($alertTargets['email'] ?? '') === '' ? 'a-alertbad' : 'a-alertok' ?>"><?= e($alertTargets['email'] ?: 'Not set up') ?></b>
+    </div>
+  </div>
+  <?php if ($alertFailures): ?>
+  <table class="a-table" style="margin-top:14px">
+    <thead><tr><th>When</th><th>Booking</th><th>Channel</th><th>What happened</th></tr></thead>
+    <tbody>
+      <?php foreach ($alertFailures as $alert): ?>
+      <tr>
+        <td data-label="When"><?= e(date('j M, H:i', strtotime($alert['created_at'] . ' UTC'))) ?></td>
+        <td data-label="Booking"><?= e($alert['reference'] ?? '—') ?></td>
+        <td data-label="Channel"><?= e($alert['channel']) ?></td>
+        <td data-label="What happened"><?= e($alert['error'] !== '' ? $alert['error'] : 'Waiting to be sent') ?></td>
+      </tr>
+      <?php endforeach ?>
+    </tbody>
+  </table>
+  <?php endif ?>
 </div>
 
 <div class="a-card">

@@ -36,6 +36,8 @@ const local = new Set([
   'description', 'extra', 'class', 'href', 'text', 'id', 'tabs', 'fields', 'options',
   'meta', 'quote', 'rows', 'group', 'q', 'title', 'subtitle', 'heading', 'message',
   'code', 'name', 'type', 'slug', 'url', 'date', 'label_plural',
+  // Alerts::summary() and the per-channel destination map (dashboard)
+  'queued', 'failed', 'sent', 'sms', 'whatsapp',
 ])
 
 const files = []

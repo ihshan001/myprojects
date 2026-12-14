@@ -40,7 +40,7 @@ check('session resolves to a user', $user !== null);
 
 ob_start(); $admin->handle('admin'); $dash = ob_get_clean();
 check('dashboard renders', str_contains($dash, 'Dashboard'));
-check('  counts shown', str_contains($dash, 'New enquiries'));
+check('  counts shown', str_contains($dash, 'Pending — get back to them'));
 check('  admin nav present', str_contains($dash, 'a-nav'));
 
 ob_start(); $admin->handle('admin/packages'); $list = ob_get_clean();

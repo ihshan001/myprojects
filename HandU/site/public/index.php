@@ -94,6 +94,14 @@ function nah_dispatch(): void
             return;
         }
 
+        // Retry the alert queue. Point cron at this path with the key from
+        // Settings → How bookings reach you. It is a route rather than a loose
+        // script so it behaves the same under Apache, nginx and the wasm host.
+        if ($path === 'cron-alerts') {
+            $site->cronAlerts();
+            return;
+        }
+
         // Package detail needs one path segment.
         if (preg_match('#^package/([a-z0-9\-]+)$#', $path, $m)) {
             $site->package($m[1]);

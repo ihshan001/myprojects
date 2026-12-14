@@ -4,13 +4,12 @@
   <form method="post" enctype="multipart/form-data" class="a-grid2">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="upload">
-    <div class="a-field"><label class="a-label" for="m-file">Image file</label>
-      <input class="a-input" id="m-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
-      <p class="a-note">JPEG, PNG or WebP. Server limit: <?= e($uploadMax) ?>. Large photos are resized automatically.</p></div>
-    <div class="a-field"><label class="a-label" for="m-slug">Short name (used in code)</label>
-      <input class="a-input" id="m-slug" name="slug" placeholder="new-makkah-photo"></div>
-    <div class="a-field"><label class="a-label" for="m-alt">Alt text (describes the photo for screen readers)</label>
-      <input class="a-input" id="m-alt" name="alt"></div>
+    <div class="a-field"><label class="a-label" for="m-file">Photo</label>
+      <input class="a-input" id="m-file" type="file" name="photo" accept="image/*" required>
+      <p class="a-note">Any picture — JPEG, PNG, GIF or WebP, straight from a phone is fine. It is shrunk and saved as WebP automatically. Limit: <?= e($uploadMax) ?>.</p></div>
+    <div class="a-field"><label class="a-label" for="m-alt">What is in the photo?</label>
+      <input class="a-input" id="m-alt" name="alt" placeholder="The Haram at night">
+      <p class="a-note">A few words. Helps people who cannot see the picture.</p></div>
     <div class="a-field"><label class="a-label" for="m-cat">Category</label>
       <select class="a-select" id="m-cat" name="category">
         <?php foreach (array_unique(array_merge($categories, ['Makkah', 'Madinah', 'Our Groups'])) as $category): ?>
@@ -31,12 +30,13 @@
     <div class="a-media">
       <img src="<?= e(App\Support\Media::url($item['slug'], true)) ?>" alt="<?= e($item['alt']) ?>" loading="lazy">
       <div>
-        <code><?= e($item['slug']) ?></code>
+        <b class="a-media-name"><?= e($item['alt'] !== '' ? $item['alt'] : $item['slug']) ?></b>
+        <span class="a-note" style="display:block;margin:1px 0 0"><?= e(App\Support\Photo::human((int)$item['bytes'])) ?><?= str_ends_with($item['file_path'], '.webp') ? ' · WebP' : '' ?></span>
         <form method="post" style="margin-top:6px">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="save">
           <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
-          <input class="a-input" name="alt" value="<?= e($item['alt']) ?>" placeholder="Alt text" style="font-size:12px;padding:5px 7px">
+          <input class="a-input" name="alt" value="<?= e($item['alt']) ?>" placeholder="What is in the photo?" style="font-size:12px;padding:5px 7px">
           <input class="a-input" name="caption" value="<?= e($item['caption']) ?>" placeholder="Caption" style="font-size:12px;padding:5px 7px;margin-top:4px">
           <input class="a-input" name="category" value="<?= e($item['category']) ?>" placeholder="Category" style="font-size:12px;padding:5px 7px;margin-top:4px">
           <input class="a-input" name="thumb_path" value="<?= e($item['thumb_path']) ?>" placeholder="Thumb path" style="font-size:12px;padding:5px 7px;margin-top:4px">

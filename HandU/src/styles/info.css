@@ -94,6 +94,39 @@ a.contact-row:hover .contact-go { color: var(--accent-text); }
 .success p:not(.caption) { font-size: clamp(15px, 4.15cqw, 18px); margin: 19px 11px; line-height: 1.65; color: var(--slate-8); }
 .reference-line { margin: 17px auto 10px; font-size: 15px; }
 .reference-line strong { margin-left: 7px; }
+
+/* The booking number is the thing the customer must keep. It gets its own
+   card, in the receipt's own voice, with a copy button that never needs a
+   keyboard and a line about screenshotting the page. */
+.reference-card {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px;
+  margin: 20px 0 12px; padding: 16px 18px; text-align: left;
+  border: 1px dashed var(--accent); border-radius: var(--radius-panel);
+  background: var(--surface-cream);
+}
+.reference-card-label {
+  grid-column: 1 / -1; font-size: 11.5px; font-weight: 650; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--accent-text);
+}
+.reference-card-number {
+  font-family: var(--font-mono); font-size: clamp(19px, 5.2cqw, 23px); font-weight: 700;
+  letter-spacing: .04em; color: var(--ink); -webkit-user-select: all; user-select: all;
+}
+.reference-card-copy {
+  border: 1px solid var(--accent); color: var(--ink); background: var(--on-dark);
+  border-radius: var(--radius-pill); padding: 8px 14px; font-size: 12.5px; font-weight: 650;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.reference-card-copy:hover { background: var(--accent); color: var(--on-dark); }
+.reference-card-done { font-size: 12px; font-weight: 650; color: var(--pine); }
+.reference-advice {
+  display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start;
+  text-align: left; margin: 0 0 8px; padding: 13px 15px;
+  border-radius: var(--radius-control); background: var(--surface-mist);
+}
+.reference-advice svg { color: var(--accent-text); margin-top: 1px; }
+.reference-advice p { font-size: 13px; line-height: 1.55; color: var(--slate-8); margin: 0; }
+.reference-advice strong { color: var(--ink); }
 .madinah { position: relative; height: 100%; }
 .madinah .icon-btn, .thank-you .icon-btn { position: absolute; top: calc(var(--safe-top) + 3cqh); left: 4cqw; }
 .madinah .brand { position: absolute; top: max(calc(var(--safe-top) + 8px), 6cqh); left: 50%; transform: translateX(-50%); --mark: min(20cqw, 10cqh); font-size: min(6cqw, 3cqh); }

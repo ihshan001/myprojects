@@ -17,6 +17,8 @@ const fs = require('node:fs')
 const ROOT = path.resolve(__dirname, '..', 'site')
 const { PhpNode } = require(path.join(__dirname, '..', 'node_modules', 'php-wasm', 'PhpNode'))
 const sqlite = require(path.join(__dirname, '..', 'node_modules', 'php-wasm-sqlite'))
+const zlib = require(path.join(__dirname, '..', 'node_modules', 'php-wasm-zlib'))
+const gd = require(path.join(__dirname, '..', 'node_modules', 'php-wasm-gd'))
 
 const args = process.argv.slice(2)
 const script = args.find(a => !a.startsWith('--'))
@@ -31,7 +33,7 @@ if (!script) {
 }
 
 ;(async () => {
-  const php = new PhpNode({ version: '8.4', sharedLibs: [sqlite] })
+  const php = new PhpNode({ version: '8.4', sharedLibs: [sqlite, zlib, gd] })
   await php.isReady
 
   let failed = false

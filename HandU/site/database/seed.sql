@@ -38,6 +38,16 @@ INSERT INTO settings (`group`, `key`, value, label, input_type, sort_order) VALU
 ('booking', 'max_party',         '100',                         'Maximum travellers per request', 'number', 31),
 ('booking', 'terms_url',         '/terms',                      'Terms link', 'text', 32),
 
+-- How a new booking reaches the person who handles bookings. The site always
+-- stores the booking first; these decide who gets told, and how.
+('alerts', 'notify_email',      'info@nuralharam.com',        'Email that new bookings go to', 'email', 50),
+('alerts', 'notify_sms_to',     '',                           'Mobile number for text alerts', 'tel', 51),
+('alerts', 'notify_whatsapp_to','',                           'WhatsApp number for alerts', 'tel', 52),
+('alerts', 'sms_gateway',       'none',                       'SMS provider (dialog, twilio or none)', 'text', 53),
+('alerts', 'sms_api_key',       '',                           'SMS provider key', 'text', 54),
+('alerts', 'sms_sender',        'NurAlHaram',                 'Name shown as the SMS sender', 'text', 55),
+('alerts', 'cron_key',          'change-this-key',            'Key for the alert retry link', 'text', 56),
+
 ('whatsapp', 'opening_message',  'Assalamu alaikum. I would like to ask about your Umrah and Hajj packages.', 'Opening WhatsApp message', 'textarea', 40),
 ('whatsapp', 'question_stage',   'Where are you in your planning?', 'WhatsApp question 1 label', 'text', 41),
 ('whatsapp', 'question_stage_1', 'Just exploring options',      'Answer 1', 'text', 42),

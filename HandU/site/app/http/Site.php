@@ -286,6 +286,33 @@ final class Site
         ]);
     }
 
+    /**
+     * Retry the alerts the site still owes somebody.
+     *
+     * Safe to call as often as you like: only rows still queued or failed are
+     * tried, and a booking exists in the database whether or not this ever runs.
+     */
+    public function cronAlerts(): void
+    {
+        $secret = (string)setting('cron_key', '');
+        header('Content-Type: text/plain; charset=utf-8');
+        if ($secret !== '' && !hash_equals($secret, (string)get('key'))) {
+            http_response_code(403);
+            echo "Forbidden\n";
+            return;
+        }
+
+        $sent = \App\Http\Alerts::retryQueued(20);
+        $summary = \App\Http\Alerts::summary();
+        printf(
+            "alerts: %d sent now · %d still queued · %d failed · %d sent all time\n",
+            $sent,
+            $summary['queued'],
+            $summary['failed'],
+            $summary['sent']
+        );
+    }
+
     public function thanks(): void
     {
         $reference = preg_replace('/[^A-Z0-9\-]/', '', strtoupper(get('ref')));

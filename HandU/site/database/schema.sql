@@ -296,6 +296,30 @@ CREATE TABLE sessions (
 
 -- Money and availability changes need an audit trail; a disputed seat has to
 -- have an answer. Cheap to write, and the admin shows it.
+-- Every alert the site owes somebody, one row per channel.
+--
+-- A booking is written to the bookings table first and to this queue second, in
+-- the same request. The queue is what actually goes out — to the office phone by
+-- SMS, to the office WhatsApp group, by email — and each row records whether it
+-- went, so a dead gateway never loses the booking itself and the office can see
+-- on the dashboard that an alert did not leave.
+CREATE TABLE alerts (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  enquiry_id    INT UNSIGNED DEFAULT NULL,
+  channel       VARCHAR(20)  NOT NULL,           -- 'sms' | 'whatsapp' | 'email' | 'push'
+  target        VARCHAR(120) NOT NULL DEFAULT '', -- the number the alert goes to
+  body          VARCHAR(1000) NOT NULL DEFAULT '',
+  status        VARCHAR(12)  NOT NULL DEFAULT 'queued', -- 'queued' | 'sent' | 'failed' | 'skipped'
+  attempts      INT UNSIGNED NOT NULL DEFAULT 0,
+  error         VARCHAR(300) NOT NULL DEFAULT '',
+  created_at    DATETIME NOT NULL,
+  sent_at       DATETIME DEFAULT NULL,
+  PRIMARY KEY (id),
+  KEY idx_alert_status (status, created_at),
+  KEY idx_alert_enquiry (enquiry_id),
+  CONSTRAINT fk_alert_enquiry FOREIGN KEY (enquiry_id) REFERENCES enquiries (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE audit_log (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id       INT UNSIGNED DEFAULT NULL,

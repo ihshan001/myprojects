@@ -175,7 +175,7 @@ $value = fn(string $key): string => (string)($old[$key] ?? '');
         <span>I agree to the <a href="<?= e(url('terms')) ?>">Terms</a> and <a href="<?= e(url('privacy')) ?>">Privacy Policy</a>.</span>
       </label>
 
-      <p class="caption">A request is not a confirmed reservation. Our team will contact you to confirm availability and the final price. No payment is taken now.</p>
+      <p class="caption">This sends a request, not a confirmed booking. It arrives as <b>pending</b> and we will get back to you to confirm availability and the final price. No payment is taken now, and you will get a booking number to keep.</p>
     </div>
 
     <div class="screen-actions">

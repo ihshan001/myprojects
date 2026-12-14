@@ -154,6 +154,10 @@
   --type-display: 'Playfair Display', Georgia, serif;
   --font-sans: var(--type-sans);
   --font-display: var(--type-display);
+  /* The booking number reads best in figures that cannot be confused: I, 1 and
+     l all look different. Declared here so it is an app token, not a value
+     borrowed from the utility layer. */
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   --type-heading-weight: 600;
   --type-heading-track: -.025em;
   --type-eyebrow-track: .17em;

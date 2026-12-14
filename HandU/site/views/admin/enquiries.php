@@ -27,7 +27,7 @@ $keep = static fn(array $extra): string => url('admin/enquiries?' . http_build_q
         <option value="">All statuses</option>
         <?php foreach (['new', 'contacted', 'booked', 'lost', 'expired'] as $option): ?>
         <option value="<?= $option ?>" <?= $status === $option ? 'selected' : '' ?>>
-          <?= ucfirst($option) ?> (<?= (int)($counts[$option] ?? 0) ?>)</option>
+          <?= e(status_label($option)) ?> (<?= (int)($counts[$option] ?? 0) ?>)</option>
         <?php endforeach ?>
       </select>
       <button class="a-btn" type="submit">Filter</button>
@@ -51,7 +51,7 @@ $keep = static fn(array $extra): string => url('admin/enquiries?' . http_build_q
         <td data-label="Type"><?= e($item['kind']) ?></td>
         <td data-label="Package"><?= e($item['package_name'] ?? '—') ?><?= $item['depart_date'] ? '<br><small style="color:#6b7280">' . e($item['depart_date']) . '</small>' : '' ?></td>
         <td data-label="Total"><?= $item['total_lkr'] ? e(App\Support\Money::format((int)$item['total_lkr'])) : '—' ?></td>
-        <td data-label="Status"><span class="a-pill <?= e($item['status']) ?>"><?= e($item['status']) ?></span></td>
+        <td data-label="Status"><span class="a-pill <?= e($item['status']) ?>"><?= e(status_label((string)$item['status'])) ?></span></td>
         <td data-label="Received"><?= e(date('j M, H:i', strtotime($item['created_at'] . ' UTC'))) ?></td>
       </tr>
       <?php endforeach ?>

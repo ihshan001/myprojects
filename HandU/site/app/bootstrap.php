@@ -234,6 +234,7 @@ require_once __DIR__ . '/support/Media.php';
 require_once __DIR__ . '/support/Money.php';
 require_once __DIR__ . '/support/View.php';
 require_once __DIR__ . '/support/ui.php';
+require_once __DIR__ . '/support/Photo.php';
 
 // The requires above are idempotent; this return stops a second include from
 // redeclaring the helper functions further up.

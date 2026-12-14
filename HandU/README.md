@@ -119,8 +119,50 @@ The phone screenshots are unchanged by any of it: every rule is inside the wide
 query. When adding a screen, build it for the stage first; only add wide rules
 where a full-width phone layout reads badly across 1120 px.
 
-Every route as it renders at 1440×900 is in `docs/desktop/` — one JPEG per
+Every route as it renders at 1440×900 is in `docs/desktop/` — one WebP per
 screen, taken from the PHP templates with the built stylesheet.
+
+## Photographs
+
+Every image the office adds, and every image already in this repository, is
+WebP. The admin converts anything it is given — JPEG, PNG, GIF, BMP, a phone
+photo with the rotation flag set — into two WebP files: one full width (1600 px,
+quality 82) and one small one (600 px) for cards and thumbnails. A 4 MB phone
+photo lands at roughly 200 kB. The conversion lives in
+`site/app/support/Photo.php` and needs PHP's `gd` extension with WebP support;
+on a host without it the upload still succeeds and the original is kept, with a
+plain note on screen saying so.
+
+## Where a booking goes
+
+A web request is never a confirmed booking. The server validates the party,
+the date and the options, re-prices it, writes one row to `enquiries` with
+status `new` — which the office sees as **Pending**, "we'll get back to you" —
+and only then tries to tell somebody. The customer is shown their reference with
+a copy button and told to screenshot the page.
+
+Telling the office is a queue, not a single mail call. On every booking the site
+writes one row per channel to the `alerts` table and attempts each in turn:
+
+| Channel | What it does | Set up in |
+|---|---|---|
+| `sms` | Texts the number within seconds. Works on any phone, no app. | Settings → How bookings reach you |
+| `whatsapp` | Left queued for a worker with the Meta token. | same |
+| `email` | `mail()` to the office address — the backstop that always works. | same |
+
+A failed channel stays in the queue with the reason, and the dashboard shows it,
+so a dead gateway can never cost the office a booking. Point a cron job at
+`/cron-alerts?key=<cron_key>` every five minutes and the queue retries each row by
+its own channel. `site/tests/alerts.php` covers the whole path.
+
+**Which channel to buy first.** For an office of a few people, a text message is
+the right first choice: it needs no app, no smartphone, and no staff member
+watching a screen. Dialog and Mobitel both sell a simple HTTPS send API to Sri
+Lankan businesses at a few rupees a message; Twilio works too, and is already
+supported by name. WhatsApp is the better *second* channel if staff already live
+in WhatsApp, but the Cloud API needs a Meta business account and a verified
+number, which is a fortnight of paperwork. The email backstop means bookings
+reach the office from day one, before either is wired up.
 
 ## Running the PHP product
 

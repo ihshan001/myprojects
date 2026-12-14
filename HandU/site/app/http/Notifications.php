@@ -13,7 +13,21 @@ namespace App\Http;
 
 final class Notifications
 {
+    /**
+     * Kept as the name the controllers call. Everything now goes through
+     * Alerts: the enquiry is stored first, then queued per channel so a failed
+     * gateway cannot take a booking down with it.
+     */
     public static function newEnquiry(int $enquiryId): void
+    {
+        if (class_exists(\App\Http\Alerts::class)) {
+            \App\Http\Alerts::newEnquiry($enquiryId);
+            return;
+        }
+        self::legacyEmail($enquiryId);
+    }
+
+    private static function legacyEmail(int $enquiryId): void
     {
         $enquiry = \App\Data\Enquiries::find($enquiryId);
         if (!$enquiry) {
@@ -24,8 +38,12 @@ final class Notifications
             return;
         }
 
-        $subject = sprintf('[%s] New %s — %s', setting('company_name', 'Site'), $enquiry['kind'], $enquiry['reference']);
+        $isBooking = ($enquiry['kind'] ?? '') === 'booking';
+        $subject = $isBooking
+            ? sprintf('[%s] PENDING booking request — %s', setting('company_name', 'Site'), $enquiry['reference'])
+            : sprintf('[%s] New message — %s', setting('company_name', 'Site'), $enquiry['reference']);
         $body = implode("\n", [
+            'Status: PENDING — not confirmed. The customer has been told the office will get back to them.',
             'Reference: ' . $enquiry['reference'],
             'Type: ' . $enquiry['kind'],
             'Name: ' . $enquiry['name'],

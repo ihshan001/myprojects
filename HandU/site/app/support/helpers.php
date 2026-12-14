@@ -201,3 +201,36 @@ function audit(string $action, string $entity = '', ?int $entityId = null, strin
         error_log('audit failed: ' . $e->getMessage());
     }
 }
+
+/**
+ * What the office calls a booking status.
+ *
+ * The database stores `new`; a person reading the screen should see "Pending",
+ * because that is the word the customer was given and the word that says what
+ * to do next. One function, so the list, the detail page and the dashboard
+ * cannot drift apart.
+ */
+function status_label(string $status): string
+{
+    return match ($status) {
+        'new' => 'Pending',
+        'contacted' => 'Replied',
+        'booked' => 'Confirmed',
+        'lost' => 'Not going',
+        'expired' => 'Hold expired',
+        default => ucfirst($status),
+    };
+}
+
+/** The longer sentence under a status, where there is room for one. */
+function status_note(string $status): string
+{
+    return match ($status) {
+        'new' => 'Waiting for the office to call or email. We promised to get back to them.',
+        'contacted' => 'The office has made contact; the booking is not confirmed yet.',
+        'booked' => 'Confirmed and paid — a real booking.',
+        'lost' => 'The customer did not go ahead. The seats were released.',
+        'expired' => 'The hold ran out before anyone replied. Seats went back on sale.',
+        default => '',
+    };
+}

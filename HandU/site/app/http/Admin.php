@@ -27,7 +27,9 @@ use App\Data\Content;
 use App\Data\Enquiries;
 use App\Data\Packages;
 use App\Data\Users;
+use App\Http\Alerts;
 use App\Support\Media;
+use App\Support\Photo;
 use App\Support\Settings;
 use App\Support\View;
 
@@ -83,6 +85,19 @@ final class Admin
             // The next six departures, with how full each is — the first thing
             // the office asks at the start of a day.
             'nextDepartures' => array_slice(Packages::departuresForAdmin('upcoming'), 0, 6),
+            // Did the alerts actually leave? A failed one is visible here rather
+            // than being discovered a week later.
+            'alertCounts' => Alerts::summary(),
+            'alertFailures' => rows(
+                'SELECT a.*, e.reference FROM alerts a LEFT JOIN enquiries e ON e.id = a.enquiry_id
+                 WHERE a.status IN (?, ?) ORDER BY a.id DESC LIMIT 5',
+                ['failed', 'queued']
+            ),
+            'alertTargets' => [
+                'sms' => setting('notify_sms_to', ''),
+                'whatsapp' => setting('notify_whatsapp_to', ''),
+                'email' => setting('notify_email', ''),
+            ],
         ]);
     }
 
@@ -146,11 +161,28 @@ final class Admin
     private function packageForm(array $user, int $id): void
     {
         $errors = [];
+        $photoNote = '';
+
         if (is_post()) {
             csrf_check();
-            $errors = $this->savePackage($id);
+        }
+
+        // A photo can arrive with the package, so adding one is a single screen
+        // instead of "save, then go to Photos, then come back".
+        if (is_post() && !empty($_FILES['photo']['name'])) {
+            $upload = $this->handleUpload();
+            if ($upload['ok']) {
+                $photoNote = ' Photo added: ' . ($upload['note'] ?? '');
+                $_POST['cover_image'] = $upload['slug'];
+            } else {
+                $errors[] = $upload['error'];
+            }
+        }
+
+        if (is_post()) {
+            $errors = array_merge($errors, $this->savePackage($id));
             if (!$errors) {
-                flash('Package saved.');
+                flash('Package saved.' . $photoNote);
                 redirect('/admin/packages');
             }
         }
@@ -212,7 +244,7 @@ final class Admin
         }
         $clash = scalar('SELECT COUNT(*) FROM packages WHERE slug = ? AND id <> ?', [$slug, $id], 0);
         if ($clash > 0) {
-            $errors[] = 'That URL slug is already used.';
+            $errors[] = 'Another package already has that web address. Add a word to the name.';
         }
         if ($errors) {
             return $errors;
@@ -676,7 +708,7 @@ final class Admin
             if ($action === 'upload') {
                 $result = $this->handleUpload();
                 if ($result['ok']) {
-                    flash('Photo uploaded.');
+                    flash('Photo uploaded. ' . ($result['note'] ?? ''));
                     audit('media.upload', 'media', $result['id'], $result['slug']);
                 } else {
                     flash($result['error'], 'error');
@@ -710,28 +742,36 @@ final class Admin
         ]);
     }
 
-    /** @return array{ok:bool, id?:int, slug?:string, error?:string} */
+    /**
+     * Take an uploaded photograph and turn it into WebP.
+     *
+     * Everything the office has — a phone photo, a scan, a PNG off a designer —
+     * goes through App\Support\Photo and comes out as two WebP files. Returns
+     * what happened so the screen can say so, including how much smaller it got.
+     *
+     * @return array{ok:bool, id?:int, slug?:string, bytes?:int, saved?:string, error?:string, note?:string}
+     */
     private function handleUpload(): array
     {
         if (empty($_FILES['photo']) || ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return ['ok' => false, 'error' => 'No file arrived. Check the upload limit (' . ini_get('upload_max_filesize') . ').'];
+            $why = match ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'That file is larger than the server accepts (' . ini_get('upload_max_filesize') . ').',
+                UPLOAD_ERR_NO_FILE => 'No file arrived.',
+                default => 'The upload did not complete. Try again.',
+            };
+            return ['ok' => false, 'error' => $why];
         }
 
         $file = $_FILES['photo'];
-        $max = (int)(config('upload_max_bytes') ?: 4194304);
+        $max = (int)(config('upload_max_bytes') ?: 16777216);
         if ($file['size'] > $max) {
-            return ['ok' => false, 'error' => 'That image is larger than ' . round($max / 1048576) . ' MB.'];
+            return ['ok' => false, 'error' => 'That image is larger than ' . Photo::human($max) . '.'];
         }
 
         // Validate by CONTENT, never by the filename or the client's MIME type.
         $info = @getimagesize($file['tmp_name']);
         if ($info === false) {
-            return ['ok' => false, 'error' => 'That file is not a readable image.'];
-        }
-        [$width, $height] = $info;
-        $allowed = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
-        if (!isset($allowed[$info[2]])) {
-            return ['ok' => false, 'error' => 'Use a JPEG, PNG or WebP image.'];
+            return ['ok' => false, 'error' => 'That file is not an image. Use a JPEG, PNG, GIF, WebP or HEIC photo.'];
         }
 
         $slug = $this->slugify(post('slug') !== '' ? post('slug') : pathinfo($file['name'], PATHINFO_FILENAME));
@@ -745,83 +785,68 @@ final class Admin
         if (!is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }
-        $filename = $slug . '.' . $allowed[$info[2]];
-        $target = $dir . '/' . $filename;
 
-        // move_uploaded_file() is the right call: it refuses a path that did not
-        // arrive in this request's POST body, which is a real defence on a web
-        // server. An embedded SAPI (the showroom's dev server) fills $_FILES
-        // itself, so the function refuses a legitimate file there; in that case
-        // copy it. The is_uploaded_file() guard means the fallback can only ever
-        // run where the function above already refused a valid upload.
-        $moved = move_uploaded_file($file['tmp_name'], $target);
-        if (!$moved && !is_uploaded_file($file['tmp_name']) && is_file($file['tmp_name'])) {
-            $moved = @copy($file['tmp_name'], $target);
-        }
-        if (!$moved) {
-            return ['ok' => false, 'error' => 'Could not save the file. Check that uploads/ is writable.'];
-        }
+        // Preferred path: convert straight to WebP and never keep the original.
+        $note = '';
+        $result = Photo::toWebp($file['tmp_name'], $dir, $slug);
 
-        // Downscale large photos when GD is available. Never fatal.
-        $thumbPath = '';
-        if (function_exists('imagecreatetruecolor')) {
-            [$width, $height] = $this->resize($target, $info[2], 1600);
-            $thumbName = $slug . '-sm.' . $allowed[$info[2]];
-            if ($this->resize($target, $info[2], 600, nah_path('public/uploads/' . $thumbName))) {
-                $thumbPath = 'uploads/' . $thumbName;
+        if ($result['ok']) {
+            $filePath = 'uploads/' . $result['file'];
+            $thumbPath = $result['thumb'] !== '' ? 'uploads/' . $result['thumb'] : '';
+            $width = $result['width'];
+            $height = $result['height'];
+            $bytes = $result['bytes'];
+            $saved = $result['original_bytes'] - $result['bytes'];
+            if ($saved > 0) {
+                $note = 'Converted to WebP: ' . Photo::human($result['original_bytes']) . ' → '
+                      . Photo::human($result['bytes']) . ' (' . round(100 * $saved / max(1, $result['original_bytes'])) . '% smaller).';
+            } else {
+                $note = 'Converted to WebP (' . Photo::human($result['bytes']) . ').';
             }
+        } else {
+            // The host has no GD, or the file defeated it. Keep the original so
+            // the office still gets its photograph, and say so plainly.
+            $ext = match ($info[2]) {
+                IMAGETYPE_JPEG => 'jpg',
+                IMAGETYPE_PNG => 'png',
+                IMAGETYPE_WEBP => 'webp',
+                IMAGETYPE_GIF => 'gif',
+                default => null,
+            };
+            if ($ext === null) {
+                return ['ok' => false, 'error' => 'Use a JPEG, PNG, GIF or WebP image.'];
+            }
+            $filename = $slug . '.' . $ext;
+            $target = $dir . '/' . $filename;
+            $moved = move_uploaded_file($file['tmp_name'], $target);
+            if (!$moved && !is_uploaded_file($file['tmp_name']) && is_file($file['tmp_name'])) {
+                $moved = @copy($file['tmp_name'], $target);
+            }
+            if (!$moved) {
+                return ['ok' => false, 'error' => 'Could not save the file. Check that uploads/ is writable.'];
+            }
+            $filePath = 'uploads/' . $filename;
+            $thumbPath = '';
+            $width = (int)$info[0];
+            $height = (int)$info[1];
+            $bytes = (int)$file['size'];
+            $note = $result['error'];
         }
 
         q(
             'INSERT INTO media (slug, file_path, thumb_path, alt, category, caption, width, height, bytes, sort_order, created_at)
              VALUES (?,?,?,?,?,?,?,?,?,?,?)',
             [
-                $slug, 'uploads/' . $filename, $thumbPath,
+                $slug, $filePath, $thumbPath,
                 post('alt'), post('category', 'Makkah'), post('caption'),
-                $width, $height, (int)$file['size'],
+                $width, $height, $bytes,
                 (int)scalar('SELECT COALESCE(MAX(sort_order),0) + 1 FROM media', [], 1),
                 now(),
             ]
         );
         Media::forget();
 
-        return ['ok' => true, 'id' => (int)db()->lastInsertId(), 'slug' => $slug];
-    }
-
-    /** Resize a file in place (or to $to). Returns [w,h]. */
-    private function resize(string $path, int $type, int $maxEdge, ?string $to = null): array|false
-    {
-        $image = match ($type) {
-            IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
-            IMAGETYPE_PNG  => @imagecreatefrompng($path),
-            IMAGETYPE_WEBP => @imagecreatefromwebp($path),
-            default        => false,
-        };
-        if (!$image) {
-            return false;
-        }
-        $width = imagesx($image);
-        $height = imagesy($image);
-        if ($width <= $maxEdge) {
-            imagedestroy($image);
-            return [$width, $height];
-        }
-        $ratio = $maxEdge / $width;
-        $newW = $maxEdge;
-        $newH = (int)round($height * $ratio);
-        $canvas = imagecreatetruecolor($newW, $newH);
-        imagecopyresampled($canvas, $image, 0, 0, 0, 0, $newW, $newH, $width, $height);
-
-        $target = $to ?? $path;
-        match ($type) {
-            IMAGETYPE_JPEG => imagejpeg($canvas, $target, 86),
-            IMAGETYPE_PNG  => imagepng($canvas, $target, 7),
-            IMAGETYPE_WEBP => imagewebp($canvas, $target, 86),
-            default        => null,
-        };
-        imagedestroy($image);
-        imagedestroy($canvas);
-        return [$newW, $newH];
+        return ['ok' => true, 'id' => (int)db()->lastInsertId(), 'slug' => $slug, 'bytes' => $bytes, 'note' => $note];
     }
 
     // ----------------------------------------------------------------- users

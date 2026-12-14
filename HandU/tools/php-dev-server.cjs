@@ -32,6 +32,11 @@ const MAX_BODY = 12 * 1024 * 1024
 
 const { PhpNode } = require(path.join(ROOT, 'node_modules', 'php-wasm', 'PhpNode'))
 const sqlite = require(path.join(ROOT, 'node_modules', 'php-wasm-sqlite'))
+// GD supplies imagewebp(): the product converts every upload to WebP, and the
+// demo server has to be able to do it too or the feature only works on a host.
+// GD needs zlib for libz.so; without it the extension fails to load.
+const zlib = require(path.join(ROOT, 'node_modules', 'php-wasm-zlib'))
+const gd = require(path.join(ROOT, 'node_modules', 'php-wasm-gd'))
 
 const MIME = {
   '.css': 'text/css; charset=utf-8',
@@ -462,7 +467,7 @@ async function persistUploads() {
 async function main() {
   php = new PhpNode({
     version: '8.4',
-    sharedLibs: [sqlite],
+    sharedLibs: [sqlite, zlib, gd],
     ini: [
       'session.save_path=/storage/sessions',
       'session.use_strict_mode=0',

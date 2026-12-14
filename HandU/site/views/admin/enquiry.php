@@ -1,6 +1,6 @@
 <?php /** @var array $enquiry @var array $party @var array|null $date */ ?>
 <div class="a-card">
-  <h2><?= e($enquiry['reference']) ?> · <span class="a-pill <?= e($enquiry['status']) ?>"><?= e($enquiry['status']) ?></span></h2>
+  <h2><?= e($enquiry['reference']) ?> · <span class="a-pill <?= e($enquiry['status']) ?>"><?= e(status_label((string)$enquiry['status'])) ?></span></h2>
   <table class="a-table">
     <tbody>
       <tr><th style="width:180px">Name</th><td><?= e($enquiry['name']) ?></td></tr>
@@ -39,7 +39,7 @@
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="status">
     <select class="a-select" style="width:200px" name="status">
-      <?php foreach (['new' => 'New', 'contacted' => 'Contacted', 'booked' => 'Booked', 'lost' => 'Lost', 'expired' => 'Expired'] as $key => $label): ?>
+      <?php foreach (['new', 'contacted', 'booked', 'lost', 'expired'] as $key): $label = status_label($key); ?>
       <option value="<?= $key ?>" <?= $enquiry['status'] === $key ? 'selected' : '' ?>><?= $label ?></option>
       <?php endforeach ?>
     </select>
