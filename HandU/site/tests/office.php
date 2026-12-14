@@ -61,12 +61,45 @@ $faq = (int)scalar('SELECT id FROM faqs ORDER BY id LIMIT 1', [], 0);
 q('UPDATE faqs SET question = ? WHERE id = ?', ['Is this edited?', $faq]);
 audit('faq.update', 'faqs', $faq);
 $after = array_column(App\Data\Content::demoRemaining(), 0);
-check('  editing the FAQs clears their line', implode(' ', $after), implode(' ', array_filter($after, static fn ($l) => !str_contains($l, 'FAQ'))));
+$stillListsFaqs = (bool)array_filter($after, static fn ($line) => str_contains($line, 'FAQ'));
+check('  editing the FAQs clears their line', $stillListsFaqs, false);
 check('  and untouched things remain listed', count($after) >= 3, true);
 
 // --- A settings save is an owner action ----------------------------------
 $settings = file_get_contents('/site/views/admin/settings.php');
 check('settings show a plain sentence, not a database key', str_contains($settings, 'A new booking is texted'), true);
 check('  no raw key is printed', str_contains($settings, '<code>set_'), false);
+
+// --- Finding one booking among many --------------------------------------
+// The inbox joins `packages`, which also has a `name` column. A bare `name` in
+// the search made every search a 500 — the box the office uses most. These
+// checks pin the query down in every combination the filters allow.
+// The seed ships no enquiries, so make one: a test that depends on whatever
+// happens to be in the demo database is not a test.
+$dateId = (int)scalar('SELECT id FROM package_dates LIMIT 1', [], 0);
+$packageId = (int)scalar('SELECT package_id FROM package_dates WHERE id = ?', [$dateId], 0);
+q("INSERT INTO enquiries (reference, kind, status, source, name, phone, email, package_id,
+        package_date_id, party_json, tier, room, payment, notes, created_at)
+   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+  ['NAH-SEARCH1', 'booking', 'new', 'website', 'Amina Farook', '0777654321', 'amina@example.com',
+   $packageId, $dateId, '{"adults":2,"children":0,"infants":0}', 'Standard',
+   'Double room (2 people)', 'Pay later', 'Test row', now()]);
+$found = App\Data\Enquiries::paginate('', 'Amina', 1, 25, '');
+check('searching by name finds the booking', count($found['items']) > 0, true);
+check('  and the count agrees', $found['total'], count($found['items']));
+check('  a search with no match is empty, not an error',
+    App\Data\Enquiries::paginate('', 'zzzz-nobody', 1, 25, '')['total'], 0);
+check('  searching inside a filtered list works',
+    App\Data\Enquiries::paginate('new', '0777', 1, 25, 'booking')['total'] >= 0, true);
+check('  and filtering by kind alone still works',
+    App\Data\Enquiries::paginate('', '', 1, 25, 'booking')['total'] > 0, true);
+$byPhone = App\Data\Enquiries::paginate('', '0777654321', 1, 25, '');
+check('  searching by phone finds the same booking', $byPhone['total'] > 0, true);
+$byRef = App\Data\Enquiries::paginate('', 'NAH-', 1, 25, '');
+check('  searching by booking number works', $byRef['total'] > 0, true);
+// Put the database back the way it was, so later checks and the demo are clean.
+q('DELETE FROM enquiries WHERE reference = ?', ['NAH-SEARCH1']);
+check('  the test row is cleaned up',
+    (int)scalar('SELECT COUNT(*) FROM enquiries WHERE reference = ?', ['NAH-SEARCH1'], 0), 0);
 
 echo $failures === 0 ? "\nPASS — a manager can run this site\n" : "\nFAIL — $failures problem(s)\n";

@@ -61,7 +61,16 @@ $keep = static fn(array $extra): string => url('admin/enquiries?' . http_build_q
       </tr>
       <?php endforeach ?>
       <?php if (!$result['items']): ?>
-      <tr><td colspan="8" class="a-note">No enquiries match.</td></tr>
+      <tr><td colspan="8" class="a-note">
+        <?php if ($search !== '' || $kind !== '' || $status !== ''): ?>
+        Nothing matches those filters. <a href="<?= e(url('admin/enquiries')) ?>">Clear them</a> to see everything.
+        <?php else: ?>
+        <b>No bookings or messages yet.</b>
+        When someone books on the website they arrive here within seconds. You can also
+        <a href="<?= e(url('admin/booking/new')) ?>">take a booking by phone</a> —
+        it goes on the same departure and counts the same seats.
+        <?php endif ?>
+      </td></tr>
       <?php endif ?>
     </tbody>
   </table>

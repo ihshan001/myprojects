@@ -291,24 +291,29 @@ final class Enquiries
     {
         $where = [];
         $params = [];
+        // Every column is qualified: the list query joins `packages`, which also
+        // has a `name`, so a bare `name` is ambiguous — which is how the search
+        // box came to crash for anybody who typed in it.
         if ($kind !== '') {
-            $where[] = 'kind = :kind';
+            $where[] = 'e.kind = :kind';
             $params['kind'] = $kind;
         }
         if ($status !== '') {
-            $where[] = 'status = :status';
+            $where[] = 'e.status = :status';
             $params['status'] = $status;
         }
         if ($search !== '') {
-            $where[] = '(name LIKE :search OR phone LIKE :search2 OR email LIKE :search3 OR reference LIKE :search4)';
+            $where[] = '(e.name LIKE :search OR e.phone LIKE :search2 OR e.email LIKE :search3 OR e.reference LIKE :search4)';
             $like = '%' . $search . '%';
             $params['search'] = $like;
             $params['search2'] = $like;
             $params['search3'] = $like;
             $params['search4'] = $like;
         }
+        // The count runs on `enquiries` alone, so the `e.` prefix has to come off.
+        $plain = $where ? ' WHERE ' . str_replace('e.', '', implode(' AND ', $where)) : '';
+        $total = (int)scalar('SELECT COUNT(*) FROM enquiries' . $plain, $params, 0);
         $clause = $where ? ' WHERE ' . implode(' AND ', $where) : '';
-        $total = (int)scalar('SELECT COUNT(*) FROM enquiries' . $clause, $params, 0);
         $offset = max(0, ($page - 1) * $perPage);
 
         $items = rows(
