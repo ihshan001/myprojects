@@ -46,6 +46,8 @@ $keep = static fn(array $extra): string => url('admin/enquiries?' . http_build_q
         foreach (['new', 'contacted', 'booked', 'lost'] as $option) {
             $segments[$option] = status_label($option);
         }
+        // A different question from "who is waiting": who still owes money.
+        $segments['owing'] = 'Still owed';
       ?>
       <?php foreach ($segments as $key => $label): ?>
       <a href="<?= e(url('admin/enquiries?' . http_build_query(array_filter($base + ['status' => $key],
@@ -95,6 +97,21 @@ $keep = static fn(array $extra): string => url('admin/enquiries?' . http_build_q
           <?php endif ?>
           <?php if ($item['total_lkr']): ?> · <b><?= e(App\Support\Money::format((int)$item['total_lkr'])) ?></b><?php endif ?>
         </p>
+        <?php
+          // Only where it is worth saying: a booking whose money arrived in
+          // full needs no line, and a request with no price cannot be paid.
+          $owed = (int)($item['total_lkr'] ?? 0) - (int)($item['paid_lkr'] ?? 0);
+          if ((int)($item['paid_lkr'] ?? 0) > 0 || ($owed > 0 && in_array($item['status'], ['booked', 'contacted'], true))):
+        ?>
+        <p class="a-item-money">
+          <?php if ((int)($item['paid_lkr'] ?? 0) > 0): ?>
+          <span class="a-paid"><?= e(App\Support\Money::format((int)$item['paid_lkr'])) ?> received</span>
+          <?php endif ?>
+          <?php if ($owed > 0 && in_array($item['status'], ['booked', 'contacted'], true)): ?>
+          <span class="a-owed"><?= e(App\Support\Money::format($owed)) ?> still owed</span>
+          <?php endif ?>
+        </p>
+        <?php endif ?>
         <p class="a-item-meta">
           <?= e($item['reference']) ?> · <?= e(date('j M, H:i', strtotime($item['created_at'] . ' UTC'))) ?> UTC
           <?php if ($item['notes'] !== ''): ?>

@@ -414,6 +414,13 @@ $here = $pageTitle ?? 'Admin';
   /* Money: the figure the office is asked about on the phone, then the
      receipts, then the smallest possible form to add one. */
   .a-money { border-left: 3px solid #0f766e; }
+  /* A balance is a fact, not an alarm: said quietly on the row, in the same
+     place each time, so it can be found without reading. */
+  .a-item-money { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
+  .a-item-money span { font-size: 12.5px; font-weight: 600; padding: 2px 8px;
+    border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .a-item-money .a-paid { background: #ecfdf5; color: #065f46; }
+  .a-item-money .a-owed { background: #fff7ed; color: #9a3412; }
   .a-moneyhead { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start;
     justify-content: space-between; margin-bottom: 16px; }
   .a-moneyfigure { text-align: right; line-height: 1.2; }

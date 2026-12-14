@@ -296,6 +296,14 @@ final class Enquiries
     {
         $where = [];
         $params = [];
+        // Money still owed is a filter of its own, because "who do I have to
+        // chase?" is a different question from "who is waiting for a reply?"
+        // and mixing the two is how a balance quietly goes uncollected.
+        if ($status === 'owing') {
+            $status = '';
+            $where[] = "e.status IN ('booked','contacted')";
+            $where[] = '(e.total_lkr - COALESCE((SELECT SUM(p.amount_lkr) FROM payments p WHERE p.enquiry_id = e.id), 0)) > 0';
+        }
         // Every column is qualified: the list query joins `packages`, which also
         // has a `name`, so a bare `name` is ambiguous — which is how the search
         // box came to crash for anybody who typed in it.
@@ -321,8 +329,11 @@ final class Enquiries
         $clause = $where ? ' WHERE ' . implode(' AND ', $where) : '';
         $offset = max(0, ($page - 1) * $perPage);
 
+        // Each row carries what has been received, so the list can show a
+        // balance without one query per row.
         $items = rows(
-            'SELECT e.*, p.name AS package_name
+            'SELECT e.*, p.name AS package_name,
+                    COALESCE((SELECT SUM(pay.amount_lkr) FROM payments pay WHERE pay.enquiry_id = e.id), 0) AS paid_lkr
                FROM enquiries e LEFT JOIN packages p ON p.id = e.package_id'
             . $clause . ' ORDER BY e.created_at DESC, e.id DESC LIMIT ' . $perPage . ' OFFSET ' . $offset,
             $params
@@ -352,6 +363,24 @@ final class Enquiries
     public static function setAdminNotes(int $id, string $notes): void
     {
         q('UPDATE enquiries SET admin_notes = ? WHERE id = ?', [substr($notes, 0, 2000), $id]);
+    }
+
+    /**
+     * How many bookings still owe money, for the "Still owed" chip.
+     *
+     * Counted the same way `paginate('owing')` filters, because a chip whose
+     * number disagrees with the list it opens is worse than no chip.
+     */
+    public static function owingCounts(): array
+    {
+        return ['owing' => (int) scalar(
+            "SELECT COUNT(*) FROM enquiries e
+              WHERE e.status IN ('booked','contacted')
+                AND (e.total_lkr - COALESCE((SELECT SUM(p.amount_lkr) FROM payments p
+                      WHERE p.enquiry_id = e.id), 0)) > 0",
+            [],
+            0
+        )];
     }
 
     public static function counts(): array

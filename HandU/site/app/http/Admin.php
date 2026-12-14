@@ -565,6 +565,8 @@ final class Admin
     private function enquiries(array $user): void
     {
         $status = get('status');
+        // `owing` is a filter, not a stored status: the row is booked, it just
+        // has not been paid for yet.
         $search = get('q');
         // `kind=booking` is the Bookings screen: the same list, narrowed to the
         // requests that are actual bookings rather than messages.
@@ -589,7 +591,7 @@ final class Admin
             'pageTitle' => $kind === 'booking' ? 'Bookings' : ($kind === 'contact' ? 'Messages' : 'Everything'),
             'user' => $user,
             'result' => Enquiries::paginate($status, $search, $page, 25, $kind),
-            'counts' => Enquiries::counts(),
+            'counts' => Enquiries::counts() + Enquiries::owingCounts(),
             'status' => $status,
             'search' => $search,
             'kind' => $kind,

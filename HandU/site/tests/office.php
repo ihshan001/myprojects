@@ -192,6 +192,22 @@ check('  removing a mistaken receipt corrects the total', App\Data\Payments::tot
 check('  one booking cannot lose another\'s receipt',
     App\Data\Payments::find((int)$receipt['id'], 999) === null, true);
 
+// Who still owes money is a list the office needs every morning, and it has to
+// agree with the ledger: only bookings with a balance left appear in it.
+// A pending request has a price too, but nobody owes anything until the office
+// has confirmed it — so the list starts from confirmed or replied bookings.
+q("UPDATE enquiries SET status = 'booked' WHERE id = 1");
+check('the "still owed" list holds the booking', count(App\Data\Enquiries::paginate('owing')['items']), 1);
+check('  and its chip agrees with the list', App\Data\Enquiries::owingCounts()['owing'],
+    count(App\Data\Enquiries::paginate('owing')['items']));
+App\Data\Payments::record(1, ['amount' => (string)$total], 1);
+check('  a booking paid in full leaves the list', count(App\Data\Enquiries::paginate('owing')['items']), 0);
+foreach (App\Data\Payments::forEnquiry(1) as $paidRow) {
+    App\Data\Payments::delete((int)$paidRow['id'], 1);
+}
+App\Data\Payments::record(1, ['amount' => '150000', 'method' => 'bank'], 1);
+App\Data\Payments::record(1, ['amount' => '25000', 'method' => 'cash'], 1);
+
 // The letter the customer keeps must show the same figure the office recorded.
 q("UPDATE enquiries SET status = 'booked' WHERE id = 1");
 ob_start();

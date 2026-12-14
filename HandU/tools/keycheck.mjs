@@ -46,6 +46,9 @@ const local = new Set([
   // the confirmation letter assembles the office's own details, which come from
   // settings, not from a row
   'address', 'licence',
+  // Enquiries::paginate() computes these: what a booking has received is a
+  // SUM over the payments ledger, and 'owing' is a filter rather than a status
+  'paid_lkr', 'owing',
 ])
 
 const files = []
