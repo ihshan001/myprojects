@@ -26,15 +26,23 @@ run "PHP · a manager can run it"     node tools/php-run.cjs site/tests/office.p
 run "PHP · clean install"           node tools/php-run.cjs site/tests/install.php --sqlite
 
 printf '\n\033[1mPHP · view guards\033[0m\n'
-node tools/classcheck.mjs || fail=1
-node tools/keycheck.mjs || fail=1
-node tools/copycheck.mjs || fail=1
+# Each guard says what it found; a bare `|| fail=1` swallowed which one was red.
+guard() {
+  local name="$1"; shift
+  if ! "$@"; then
+    fail=1
+    printf '  \033[31m%s FAILED\033[0m\n' "$name"
+  fi
+}
+guard classcheck node tools/classcheck.mjs
+guard keycheck   node tools/keycheck.mjs
+guard copycheck  node tools/copycheck.mjs
 
 printf '\n\033[1mJS · design tokens\033[0m\n'
-node preview/tokencheck.mjs 2>&1 | tail -2 || fail=1
+guard tokencheck bash -c 'node preview/tokencheck.mjs 2>&1 | tail -2'
 
 printf '\n\033[1mJS · app tests\033[0m\n'
-npm test 2>&1 | tail -3 || fail=1
+guard 'app tests' bash -c 'npm test 2>&1 | tail -3'
 
 if [ $fail -eq 0 ]; then printf '\n\033[32mAll suites passed\033[0m\n'; else printf '\n\033[31mSomething failed\033[0m\n'; fi
 exit $fail

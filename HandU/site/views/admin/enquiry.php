@@ -1,6 +1,14 @@
 <?php /** @var array $enquiry @var array $party @var array|null $date */ ?>
 <div class="a-card">
-  <h2><?= e($enquiry['reference']) ?> · <span class="a-pill <?= e($enquiry['status']) ?>"><?= e(status_label((string)$enquiry['status'])) ?></span></h2>
+  <div class="a-head" style="margin-bottom:12px">
+    <h2 style="margin:0"><?= e($enquiry['reference']) ?> ·
+      <span class="a-pill <?= e($enquiry['status']) ?>"><?= e(status_label((string)$enquiry['status'])) ?></span></h2>
+    <?php if (($enquiry['status'] ?? '') === 'booked'): ?>
+    <a class="a-btn small" target="_blank" rel="noreferrer"
+       href="<?= e(url('admin/confirmation/' . (int)$enquiry['id'])) ?>">
+      <?= icon('ClipboardList', 15) ?> Confirmation letter</a>
+    <?php endif ?>
+  </div>
   <table class="a-table a-facts">
     <tbody>
       <tr><th style="width:180px">Name</th><td><?= e($enquiry['name']) ?></td></tr>

@@ -150,6 +150,22 @@ ob_start(); $admin->handle('admin/enquiry/1'); $open = ob_get_clean();
 check('  unlocked, the correction form appears', str_contains($open, 'value="details"'), true);
 check('  and it is filled in with what we hold', str_contains($open, 'name="phone"'), true);
 
+// --- The piece of paper that ends the call --------------------------------
+q("UPDATE enquiries SET status = 'booked' WHERE id = 1");
+// The document ends its own response, so catch the same signal the dispatcher does.
+ob_start();
+try { $admin->handle('admin/confirmation/1'); } catch (App\Support\ResponseEnd $e) { /* done */ }
+$letter = ob_get_clean();
+check('a confirmed booking has a confirmation letter', str_contains($letter, 'Booking confirmation'), true);
+foreach (['NAH-DEMO0001', 'Amina Farook', 'Classic Umrah', 'Still to pay'] as $word) {
+    check('  it states ' . $word, str_contains($letter, $word), true);
+}
+check('  it is a document, not a screen', str_contains($letter, 'a-nav'), false);
+check('  and it prints', str_contains($letter, '@media print'), true);
+check('  it does not claim money was received',
+    str_contains($letter, 'confirms a booking, not a payment'), true);
+q("UPDATE enquiries SET status = 'new' WHERE id = 1");
+
 // --- Finding one booking among many --------------------------------------
 // The inbox joins `packages`, which also has a `name` column. A bare `name` in
 // the search made every search a 500 — the box the office uses most. These

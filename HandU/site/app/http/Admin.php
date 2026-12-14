@@ -71,6 +71,8 @@ final class Admin
             // A departure sheet, printed or saved as PDF for the guide.
             'departure'   => $this->departurePrint($user, (int)($segments[1] ?? 0), (int)($segments[2] ?? 0),
                                                    ($segments[3] ?? '') === 'print'),
+            // The sheet that ends the phone call: what the customer takes away.
+            'confirmation' => $this->confirmation($user, (int)($segments[1] ?? 0)),
             'enquiry'     => $this->enquiry($user, (int)($segments[1] ?? 0)),
             'content'     => $this->content($user, $segments[1] ?? ''),
             // The launcher: jobs, not tables.
@@ -842,6 +844,40 @@ final class Admin
             $rows[$i]['height'] = (int)$height;
         }
         return $rows;
+    }
+
+    /**
+     * A letter of confirmation for one booking.
+     *
+     * Outside the admin shell on purpose: it is the customer's document, and it
+     * has to print on one sheet and survive being saved as a PDF.
+     */
+    private function confirmation(array $user, int $id): void
+    {
+        Users::requireAbility($user, 'bookings.view');
+        $enquiry = Enquiries::find($id);
+        if (!$enquiry) {
+            $this->notFound();
+            return;
+        }
+        $package = $enquiry['package_id'] ? Packages::find((int)$enquiry['package_id']) : null;
+        $date = $enquiry['package_date_id'] ? Packages::date((int)$enquiry['package_date_id']) : null;
+
+        header('Content-Type: text/html; charset=utf-8');
+        echo View::render('admin/enquiry-confirmation', [
+            'enquiry' => $enquiry,
+            'package' => $package ?: [],
+            'date' => $date ?: [],
+            'party' => json_decode((string)($enquiry['party_json'] ?: '{}'), true) ?: [],
+            'company' => (string)setting('company_name', 'Nur Al-Haram'),
+            'offices' => [
+                'address' => (string)setting('address', ''),
+                'phone' => (string)setting('phone', ''),
+                'email' => (string)setting('email', ''),
+                'licence' => (string)setting('licence', ''),
+            ],
+        ]);
+        end_response();
     }
 
     private function exportCsv(): void

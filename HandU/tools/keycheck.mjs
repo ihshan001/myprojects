@@ -43,6 +43,9 @@ const local = new Set([
   'party', 'adults', 'children', 'infants', 'hotels',
   // the launcher counts pending requests itself rather than reading a column
   'pending',
+  // the confirmation letter assembles the office's own details, which come from
+  // settings, not from a row
+  'address', 'licence',
 ])
 
 const files = []
