@@ -5,8 +5,14 @@ fail=0
 run() {
   local name="$1"; shift
   printf '\n\033[1m%s\033[0m\n' "$name"
-  if "$@" 2>&1 | grep -aE "PASS|FAIL|error|Error" | head -20; then :; fi
-  if ! "$@" >/dev/null 2>&1; then fail=1; printf '  \033[31mSUITE FAILED\033[0m\n'; fi
+  # Run once and keep the output. Running it twice — once to show, once for the
+  # exit code — meant every suite executed against state the first run had
+  # already changed, so a failure could show and then disappear.
+  local out status
+  out=$("$@" 2>&1)
+  status=$?
+  printf '%s\n' "$out" | grep -aE "PASS|FAIL|error|Error|SUITE" | head -20
+  if [ $status -ne 0 ]; then fail=1; printf '  \033[31mSUITE FAILED\033[0m\n'; fi
 }
 
 run "PHP · pricing and seat claims" node tools/php-run.cjs site/tests/pricing.php --seed

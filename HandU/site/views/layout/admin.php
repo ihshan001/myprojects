@@ -359,6 +359,32 @@ $here = $pageTitle ?? 'Admin';
   .a-alertbox .a-note { margin-top: 4px; }
   .a-cardhead h2 { margin-bottom: 2px; }
   .a-check { display: flex; gap: 9px; align-items: center; font-size: 14px; margin: 10px 0; cursor: pointer; }
+  /* The inbox: one row per person. Reads like a list of people, not a grid of
+     columns, and each row carries the two things the office does about it. */
+  .a-list { display: grid; gap: 8px; }
+  .a-item { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    padding: 13px 15px; border-radius: 13px; border: 1px solid rgba(0,0,0,.08); background: #fff; }
+  .a-item.is-pending { border-left: 3px solid var(--accent, #bc841a); }
+  .a-item.is-urgent { border-left-color: #b91c1c; background: #fffafa; }
+  .a-item-main { min-width: 0; flex: 1 1 240px; display: grid; gap: 3px; }
+  .a-item-who { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .a-item-name { font-size: 15px; font-weight: 650; text-decoration: none; color: inherit; }
+  .a-item-name:hover { text-decoration: underline; }
+  .a-item-clock { font-size: 11.5px; font-weight: 600; color: #6b7280; }
+  .a-item-clock.is-urgent { color: #b91c1c; }
+  .a-item-what { margin: 0; font-size: 13px; color: #44403c; }
+  .a-item-meta { margin: 0; font-size: 11.5px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+  .a-item-note { display: block; color: #78716c; font-style: italic; margin-top: 2px; }
+  .a-item-do { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+  .a-iconbtn-dark { border-color: rgba(0,0,0,.14); background: #f7f5f1; color: #292524; width: 38px; height: 38px; }
+  .a-iconbtn-dark:hover { background: #eeeae4; }
+  .a-empty { padding: 26px 20px; text-align: center; border: 1px dashed rgba(0,0,0,.16); border-radius: 13px; }
+  .a-empty b { font-size: 15px; }
+  .a-empty .a-note { max-width: 46ch; margin: 6px auto 0; }
+  @media (max-width: 560px) {
+    .a-item-do { width: 100%; justify-content: flex-end; }
+    .a-item-do .a-btn { flex: 1 1 auto; justify-content: center; }
+  }
   /* Three tiles instead of six numbers: each one is a decision, and the one
      that needs a person is the only one that raises its voice. */
   .a-today { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }

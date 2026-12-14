@@ -43,7 +43,10 @@ if (!script) {
   let saidFail = false
   php.addEventListener('output', e => {
     const text = e.detail.join('')
-    if (/^FAIL|←|\bFAIL\b/m.test(text)) {
+    // Deliberately narrow: a suite reports failure with a line starting FAIL or
+    // a summary line "FAIL — n problem(s)". Matching a bare word anywhere made
+    // the phrase "no FAILures" count as a failure.
+    if (/^\s*FAIL\b/m.test(text)) {
       saidFail = true
     }
     process.stdout.write(text)

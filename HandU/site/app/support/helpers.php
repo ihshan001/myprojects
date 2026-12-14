@@ -355,6 +355,10 @@ function hold_span(string $createdAt, int $holdHours): string
         $minutes = max(1, (int)floor($left / 60));
         return $minutes . ' minute' . ($minutes === 1 ? '' : 's');
     }
-    $hours = (int)floor($left / 3600);
+    // Rounded up, not down: a booking made ten seconds ago has 23:59 left, and
+    // telling the office "23 hours" when they were promised 24 reads like a bug
+    // in the hold clock. Rounding up never overstates by more than an hour, and
+    // it never understates.
+    $hours = (int)ceil($left / 3600);
     return $hours . ' hour' . ($hours === 1 ? '' : 's');
 }

@@ -56,39 +56,79 @@ $keep = static fn(array $extra): string => url('admin/enquiries?' . http_build_q
     </nav>
   </div>
 
-  <table class="a-table">
-    <thead><tr><th>Reference</th><th>Name</th><th>Contact</th><th>Type</th><th>Package</th><th>Total</th><th>Status</th><th>Received</th></tr></thead>
-    <tbody>
-      <?php foreach ($result['items'] as $item): ?>
-      <tr>
-        <td data-label="Reference"><a href="<?= e(url('admin/enquiry/' . $item['id'])) ?>"><?= e($item['reference']) ?></a></td>
-        <td data-label="Name"><?= e($item['name']) ?></td>
-        <td data-label="Contact"><?= e($item['phone']) ?><br><small style="color:#6b7280"><?= e($item['email']) ?></small></td>
-        <td data-label="Type"><?= e(['booking' => 'Booking', 'contact' => 'Message', 'custom' => 'Custom trip'][$item['kind']] ?? ucfirst((string)$item['kind'])) ?></td>
-        <td data-label="Package"><?= e($item['package_name'] ?? '—') ?><?= $item['depart_date'] ? '<br><small style="color:#6b7280">departs ' . e(date('j M Y', strtotime($item['depart_date']))) . '</small>' : '' ?></td>
-        <td data-label="Total"><?= $item['total_lkr'] ? e(App\Support\Money::format((int)$item['total_lkr'])) : '—' ?></td>
-        <td data-label="Status"><span class="a-pill <?= e($item['status']) ?>"><?= e(status_label((string)$item['status'])) ?></span></td>
-        <td data-label="Received"><?= e(date('j M, H:i', strtotime($item['created_at'] . ' UTC'))) ?>
-            <?php if (($item['status'] ?? '') === 'new' && !empty($item['package_date_id'])): ?>
-            <br><small style="color:<?= hold_hours_left((string)$item['created_at'], App\Support\Settings::int('hold_hours', 24)) < 6 ? '#b45309' : '#6b7280' ?>">
-              <?= e(hold_span((string)$item['created_at'], App\Support\Settings::int('hold_hours', 24))) ?> left</small>
-            <?php endif ?></td>
-      </tr>
-      <?php endforeach ?>
-      <?php if (!$result['items']): ?>
-      <tr><td colspan="8" class="a-note">
-        <?php if ($search !== '' || $kind !== '' || $status !== ''): ?>
-        Nothing matches those filters. <a href="<?= e(url('admin/enquiries')) ?>">Clear them</a> to see everything.
-        <?php else: ?>
-        <b>No bookings or messages yet.</b>
-        When someone books on the website they arrive here within seconds. You can also
-        <a href="<?= e(url('admin/booking/new')) ?>">take a booking by phone</a> —
-        it goes on the same departure and counts the same seats.
+  <?php
+    /**
+     * A list of people, not a table of columns.
+     *
+     * The old table asked the reader to assemble the story across eight cells,
+     * then leave the row to do anything about it. Each row here is one person:
+     * who they are, what they asked for, how long they have left, and the two
+     * things the office actually does — ring them, or open the booking.
+     */
+    $holdHours = App\Support\Settings::int('hold_hours', 24);
+  ?>
+  <div class="a-list">
+    <?php foreach ($result['items'] as $item):
+        $left = hold_hours_left((string)$item['created_at'], $holdHours);
+        $pending = ($item['status'] ?? '') === 'new';
+        $urgent = $pending && !empty($item['package_date_id']) && $left < 6;
+        $party = json_decode((string)($item['party_json'] ?: '{}'), true) ?: [];
+    ?>
+    <article class="a-item <?= $pending ? 'is-pending' : '' ?> <?= $urgent ? 'is-urgent' : '' ?>">
+      <div class="a-item-main">
+        <div class="a-item-who">
+          <a class="a-item-name" href="<?= e(url('admin/enquiry/' . (int)$item['id'])) ?>"><?= e($item['name']) ?></a>
+          <span class="a-pill <?= e($item['status']) ?>"><?= e(status_label((string)$item['status'])) ?></span>
+          <?php if ($pending && !empty($item['package_date_id'])): ?>
+          <span class="a-item-clock <?= $urgent ? 'is-urgent' : '' ?>">
+            <?= $left < 1 ? 'seats released' : e(hold_span((string)$item['created_at'], $holdHours)) . ' to reply' ?>
+          </span>
+          <?php endif ?>
+        </div>
+        <p class="a-item-what">
+          <?php if ($item['package_name']): ?>
+          <b><?= e($item['package_name']) ?></b>
+          <?php if ($item['depart_date']): ?> · departs <?= e(date('j M Y', strtotime($item['depart_date']))) ?><?php endif ?>
+          <?php if ($party): ?> · <?= e(party_words($party)) ?><?php endif ?>
+          <?php else: ?>
+          <?= e(['booking' => 'Booking request', 'contact' => 'Message', 'custom' => 'Custom trip'][$item['kind']] ?? 'Enquiry') ?>
+          <?php endif ?>
+          <?php if ($item['total_lkr']): ?> · <b><?= e(App\Support\Money::format((int)$item['total_lkr'])) ?></b><?php endif ?>
+        </p>
+        <p class="a-item-meta">
+          <?= e($item['reference']) ?> · <?= e(date('j M, H:i', strtotime($item['created_at'] . ' UTC'))) ?> UTC
+          <?php if ($item['notes'] !== ''): ?>
+          <span class="a-item-note">“<?= e(substr($item['notes'], 0, 90)) ?><?= strlen($item['notes']) > 90 ? '…' : '' ?>”</span>
+          <?php endif ?>
+        </p>
+      </div>
+      <div class="a-item-do">
+        <?php if (($item['phone'] ?? '') !== ''): ?>
+        <a class="a-iconbtn a-iconbtn-dark" href="tel:+<?= e(phone_e164($item['phone'])) ?>"
+           title="Ring <?= e($item['name']) ?>" aria-label="Ring <?= e($item['name']) ?>"><?= icon('PhoneCall', 17) ?></a>
+        <a class="a-iconbtn a-iconbtn-dark" target="_blank" rel="noreferrer"
+           href="https://wa.me/<?= e(phone_e164($item['phone'])) ?>"
+           title="WhatsApp <?= e($item['name']) ?>" aria-label="WhatsApp <?= e($item['name']) ?>"><?= icon('WhatsApp', 17) ?></a>
         <?php endif ?>
-      </td></tr>
+        <a class="a-btn small" href="<?= e(url('admin/enquiry/' . (int)$item['id'])) ?>">Open</a>
+      </div>
+    </article>
+    <?php endforeach ?>
+
+    <?php if (!$result['items']): ?>
+    <div class="a-empty">
+      <?php if ($search !== '' || $kind !== '' || $status !== ''): ?>
+      <b>Nothing matches those filters.</b>
+      <p class="a-note"><a href="<?= e(url('admin/enquiries')) ?>">Clear them</a> to see everything.</p>
+      <?php else: ?>
+      <b>No bookings or messages yet.</b>
+      <p class="a-note">When someone books on the website they arrive here within seconds. You can also
+        <a href="<?= e(url('admin/booking/new')) ?>">take a booking by phone</a> — it goes on the same
+        departure and counts the same seats.</p>
       <?php endif ?>
-    </tbody>
-  </table>
+    </div>
+    <?php endif ?>
+  </div>
 
   <?php if ($result['pages'] > 1): ?>
   <div class="a-actions">
