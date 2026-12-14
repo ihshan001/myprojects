@@ -77,30 +77,55 @@
     </div>
 
     <?php $cover = App\Support\Media::find((string)$package['cover_image']); ?>
-    <div class="a-photoin">
-      <?php if ($cover): ?>
-      <img class="a-photoin-pic" src="<?= e(App\Support\Media::url($cover['slug'], true)) ?>" alt="">
-      <?php else: ?>
-      <div class="a-photoin-pic is-empty">No photo yet</div>
-      <?php endif ?>
+    <div class="a-photo-editor" data-photo-editor>
+      <figure class="a-photo-stage<?= $cover ? ' has-image' : '' ?>" data-photo-stage>
+        <img data-photo-preview src="<?= $cover ? e(App\Support\Media::url($cover['slug'], true)) : '' ?>"
+             alt="<?= $cover ? e($cover['alt']) : '' ?>">
+        <span data-photo-placeholder>Choose a picture to preview it here.</span>
+        <figcaption data-photo-caption><?= $cover ? e($cover['alt'] ?: 'Current package photo') : 'No photo selected' ?></figcaption>
+      </figure>
       <div class="a-photoin-copy">
-        <label class="a-btn ghost small" for="f-photo"><?= $cover ? 'Replace the photo' : 'Choose a photo' ?></label>
-        <input id="f-photo" class="a-file-hidden" type="file" name="photo" accept="image/*"
-               onchange="var f=this.files[0];if(f)document.getElementById('f-photoname').textContent=f.name">
-        <p class="a-note" id="f-photoname">JPEG, PNG, GIF or WebP — phone photos are fine.</p>
-        <?php if ($media): ?>
-        <label class="a-label" for="f-cover" style="margin-top:10px">…or use one already on the site</label>
-        <select class="a-select" id="f-cover" name="cover_image">
-          <option value="">— none —</option>
-          <?php foreach ($media as $item): ?>
-          <option value="<?= e($item['slug']) ?>" <?= $package['cover_image'] === $item['slug'] ? 'selected' : '' ?>>
-            <?= e($item['alt'] !== '' ? $item['alt'] : $item['slug']) ?><?= $item['category'] !== '' ? ' · ' . e($item['category']) : '' ?></option>
-          <?php endforeach ?>
-        </select>
-        <?php else: ?>
-        <input type="hidden" name="cover_image" value="<?= e($package['cover_image']) ?>">
-        <?php endif ?>
-        <p class="a-note"><a href="<?= e(url('admin/media')) ?>">See all photos</a></p>
+        <div class="a-field">
+          <label class="a-label" for="f-photo">Add a new photo</label>
+          <label class="a-btn ghost small" for="f-photo"><?= $cover ? 'Choose a new photo' : 'Choose a photo from your device' ?></label>
+          <input id="f-photo" class="a-file-hidden" type="file" name="photo" accept="image/*" data-photo-upload>
+          <p class="a-note" data-photo-filename>JPEG, PNG, GIF or WebP — phone photos are fine. The preview appears before you save.</p>
+        </div>
+
+        <details class="a-photo-library" <?= $cover ? '' : 'open' ?>>
+          <summary>Use a photo already on the site <span><?= count($media) ?> in the library</span></summary>
+          <div class="a-photo-choice-grid" role="group" aria-label="Choose a package photo">
+            <label class="a-photo-option">
+              <input type="radio" name="cover_image" value="" data-photo-option
+                     data-preview-src="" data-preview-alt="" data-preview-label="No photo"
+                     <?= !$cover ? 'checked' : '' ?>>
+              <span class="a-photo-option-card">
+                <span class="a-photo-none"><?= icon('Images', 22) ?></span>
+                <span class="a-photo-option-label">No photo</span>
+                <small>Leave this package without a picture</small>
+              </span>
+            </label>
+            <?php foreach ($media as $photoIndex => $item):
+                $photoUrl = App\Support\Media::url((string)$item['slug'], true);
+                $photoLabel = trim((string)$item['alt']) !== '' ? trim((string)$item['alt']) : 'Untitled photo';
+            ?>
+            <label class="a-photo-option">
+              <input type="radio" name="cover_image" value="<?= e($item['slug']) ?>" data-photo-option
+                     data-preview-src="<?= e($photoUrl) ?>" data-preview-alt="<?= e($item['alt']) ?>"
+                     data-preview-label="<?= e($photoLabel) ?>"
+                     <?= $package['cover_image'] === $item['slug'] ? 'checked' : '' ?>>
+              <span class="a-photo-option-card">
+                <img src="<?= e($photoUrl) ?>" alt="" loading="lazy">
+                <span class="a-photo-option-label"><?= e($photoLabel) ?></span>
+                <small><?= e($item['category'] !== '' ? $item['category'] : 'Photo library') ?></small>
+              </span>
+            </label>
+            <?php endforeach ?>
+          </div>
+          <p class="a-note">Select a thumbnail to preview it. No file names or photo codes to remember.</p>
+          <p class="a-note"><a href="<?= e(url('admin/media')) ?>">Upload or manage the whole photo library</a></p>
+        </details>
+        <p class="a-note">The selected picture is used on the package card and its page. A new upload replaces the library choice after you save.</p>
       </div>
     </div>
   </div>
@@ -133,15 +158,53 @@
     <?php endif ?>
   </div>
 
-  <div class="a-card">
-    <h2>What's included</h2>
-    <div class="a-field">
-      <label class="a-label" for="f-inc">One per line, as <code>Icon|Label</code></label>
-      <textarea class="a-textarea" id="f-inc" name="includes" rows="5"><?php
-        foreach ($includes as $include) { echo e($include['icon'] . '|' . $include['label']) . "\n"; }
-      ?></textarea>
-      <p class="a-note">Icons come from the site's set: Plane, BusFront, Hotel, FileCheck2, Users, ShieldCheck, Star, Wallet.</p>
+  <div class="a-card a-includes-card">
+    <div class="a-cardhead">
+      <h2>What's included</h2>
+      <p class="a-note">Choose a picture for each item and write the words customers will see. You do not need to know any icon names.</p>
     </div>
+    <?php
+      $includeRows = array_values($includes);
+      // Four rows are ready for a new package, plus one spare on an existing
+      // package. The button can add more when JavaScript is available.
+      $includeSlots = max(4, count($includeRows) + 1);
+    ?>
+    <div class="a-include-list" data-include-list>
+      <?php for ($includeIndex = 0; $includeIndex < $includeSlots; $includeIndex++):
+          $includeRow = $includeRows[$includeIndex] ?? ['icon' => $includeIndex === 0 ? 'Plane' : 'Check', 'label' => ''];
+      ?>
+      <div class="a-include-row" data-include-row>
+        <?= App\Support\View::partial('icon-picker', [
+            'name' => 'include_icon[]',
+            'value' => (string)$includeRow['icon'],
+            'id' => 'package-include-icon-' . $includeIndex,
+        ]) ?>
+        <label class="a-field a-include-label">
+          <span class="a-label">What is included?</span>
+          <input class="a-input" name="include_label[]" value="<?= e($includeRow['label']) ?>"
+                 placeholder="Flights, hotel, transport…" data-include-label>
+        </label>
+        <button class="a-btn danger small a-include-remove" type="button" data-remove-include>Remove</button>
+      </div>
+      <?php endfor ?>
+    </div>
+    <div class="a-actions a-include-addbar">
+      <button class="a-btn ghost small" type="button" data-add-include><?= icon('Plus', 15) ?> Add another included item</button>
+    </div>
+    <template data-include-template>
+      <div class="a-include-row" data-include-row>
+        <?= App\Support\View::partial('icon-picker', [
+            'name' => 'include_icon[]',
+            'value' => 'Check',
+            'id' => 'package-include-icon-template',
+        ]) ?>
+        <label class="a-field a-include-label">
+          <span class="a-label">What is included?</span>
+          <input class="a-input" name="include_label[]" placeholder="Flights, hotel, transport…" data-include-label>
+        </label>
+        <button class="a-btn danger small a-include-remove" type="button" data-remove-include>Remove</button>
+      </div>
+    </template>
   </div>
 
   <div class="a-actions">
@@ -152,3 +215,4 @@
     <?php endif ?>
   </div>
 </form>
+<?= App\Support\View::partial('icon-dialog') ?>

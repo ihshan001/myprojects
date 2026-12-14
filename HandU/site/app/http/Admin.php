@@ -30,6 +30,7 @@ use App\Data\Packages;
 use App\Data\Payments;
 use App\Data\Users;
 use App\Http\Alerts;
+use App\Support\Icons;
 use App\Support\Media;
 use App\Support\Photo;
 use App\Support\Settings;
@@ -396,14 +397,36 @@ final class Admin
             audit('package.create', 'packages', $id, $name);
         }
 
-        // Inclusions: "Icon|Label" one per line.
-        $lines = array_filter(array_map('trim', explode("\n", post('includes'))));
+        // Inclusions use a picture picker and a plain label in the editor. Keep
+        // accepting the old text format for a form left open during an upgrade.
+        $includeRows = [];
+        $postedIcons = $_POST['include_icon'] ?? null;
+        $postedLabels = $_POST['include_label'] ?? null;
+        if (is_array($postedIcons) && is_array($postedLabels)) {
+            $knownIcons = Icons::names();
+            foreach (array_slice($postedLabels, 0, 30, true) as $index => $rawLabel) {
+                if (!is_string($rawLabel)) { continue; }
+                $label = trim($rawLabel);
+                if ($label === '') { continue; }
+                $rawIcon = $postedIcons[$index] ?? 'Check';
+                $iconName = is_string($rawIcon) && in_array($rawIcon, $knownIcons, true) ? $rawIcon : 'Check';
+                $includeRows[] = [$iconName, substr($label, 0, 80)];
+            }
+        } else {
+            $lines = array_filter(array_map('trim', explode("\n", post('includes'))));
+            foreach (array_values($lines) as $line) {
+                [$iconName, $label] = array_pad(explode('|', $line, 2), 2, 'Check');
+                $iconName = trim($iconName);
+                $iconName = in_array($iconName, Icons::names(), true) ? $iconName : 'Check';
+                $label = trim($label);
+                if ($label !== '') { $includeRows[] = [$iconName, substr($label, 0, 80)]; }
+            }
+        }
         q('DELETE FROM package_includes WHERE package_id = ?', [$id]);
-        foreach (array_values($lines) as $i => $line) {
-            [$icon, $label] = array_pad(explode('|', $line, 2), 2, 'Check');
+        foreach ($includeRows as $i => [$iconName, $label]) {
             q(
                 'INSERT INTO package_includes (package_id, icon, label, sort_order) VALUES (?,?,?,?)',
-                [$id, trim($icon), trim($label), $i + 1]
+                [$id, $iconName, $label, $i + 1]
             );
         }
 
@@ -461,8 +484,8 @@ final class Admin
 
     private function departures(array $user, int $packageId): void
     {
-        // No package named: the diary across every package, which is where the
-        // office starts when it asks "what is going out next?".
+        Users::requireAbility($user, 'packages.view');
+        // No package named: the office-wide board of every group leaving.
         if ($packageId === 0) {
             $filter = in_array(get('show'), ['upcoming', 'past', 'closed', 'all'], true) ? get('show') : 'upcoming';
             View::admin('departures-all', [
@@ -478,22 +501,46 @@ final class Admin
             csrf_check();
             Users::requireAbility($user, 'departures.edit');
             $action = post('action');
+            $redirectTo = 'admin/departures/' . $packageId;
+            $returnMonth = get('month');
+            if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $returnMonth)) {
+                $redirectTo .= '?month=' . rawurlencode($returnMonth);
+            }
+
+            // Every date action is scoped to the package open on screen. A
+            // copied or stale form must not edit another package's schedule.
+            $dateActions = ['close', 'offline', 'delete', 'price', 'capacity'];
+            $dateId = 0;
+            $managedDate = null;
+            if (in_array($action, $dateActions, true)) {
+                $dateId = int_post('date_id');
+                $managedDate = row('SELECT * FROM package_dates WHERE id = ? AND package_id = ?', [$dateId, $packageId]);
+                if (!$managedDate) {
+                    flash('That date is no longer in this package. Refresh the schedule and try again.', 'error');
+                    redirect($redirectTo);
+                }
+            }
 
             if ($action === 'add') {
                 $first = post('depart_date');
-                $seats = max(1, int_post('seats_total', 20));
-                $group = max(1, int_post('group_size', 40));
-                // A run, not just a date. 1 means "just this one".
-                $step = in_array(int_post('repeat', 1), [1, 7, 14, 30], true) ? int_post('repeat', 1) : 1;
+                $firstDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $first);
+                $validDate = $firstDate !== false
+                    && $firstDate->format('Y-m-d') === $first
+                    && $first >= gmdate('Y-m-d');
                 $pkg = Packages::find($packageId);
 
-                if ($pkg && preg_match('/^\d{4}-\d{2}-\d{2}$/', $first)) {
+                if (!$pkg || !$validDate) {
+                    flash('Choose a real future departure date.', 'error');
+                } else {
+                    $seats = max(1, min(65535, int_post('seats_total', 24)));
+                    $group = max(1, min(65535, int_post('group_size', (int)$pkg['group_size'])));
+                    // One date or a small run. Repeated dates are separate rows,
+                    // so a price or sales status can be changed independently.
+                    $step = in_array(int_post('repeat', 1), [1, 7, 14, 30], true) ? int_post('repeat', 1) : 1;
                     $added = 0;
                     $skipped = 0;
-                    // Four in a run: a season goes out as a block, and more than
-                    // that is easier to add with a second visit than to undo.
                     for ($i = 0; $i < ($step === 1 ? 1 : 4); $i++) {
-                        $date = date('Y-m-d', strtotime($first . ' +' . ($i * $step) . ' days'));
+                        $date = $firstDate->modify('+' . ($i * $step) . ' days')->format('Y-m-d');
                         try {
                             q(
                                 'INSERT INTO package_dates (package_id, depart_date, seats_total, seats_left, seats_held, group_size, is_open)
@@ -515,43 +562,73 @@ final class Admin
             }
 
             if ($action === 'close') {
-                $dateId = int_post('date_id');
-                q('UPDATE package_dates SET is_open = 1 - is_open WHERE id = ?', [$dateId]);
-                audit('departure.toggle', 'package_dates', $dateId);
-                flash('Departure updated.');
+                if ($managedDate['depart_date'] < gmdate('Y-m-d')) {
+                    flash('That departure has passed, so its sales status cannot be changed.', 'error');
+                } else {
+                    q('UPDATE package_dates SET is_open = 1 - is_open WHERE id = ? AND package_id = ?', [$dateId, $packageId]);
+                    audit('departure.toggle', 'package_dates', $dateId);
+                    flash((int)$managedDate['is_open'] === 1 ? 'Sales closed for this date.' : 'Sales reopened for this date.');
+                }
             }
 
             if ($action === 'offline') {
-                // Seats sold by phone: take them out of circulation.
-                $dateId = int_post('date_id');
+                // Seats sold by phone come out of the same remaining capacity.
                 $seats = max(1, int_post('seats', 1));
-                if (Packages::takeOffSale($dateId, $seats)) {
+                if ($managedDate['depart_date'] < gmdate('Y-m-d')) {
+                    flash('That departure has already passed.', 'error');
+                } elseif (Packages::takeOffSale($dateId, $seats)) {
                     audit('departure.offline_sale', 'package_dates', $dateId, (string)$seats . ' seats');
-                    flash($seats . ' seat(s) marked sold offline.');
+                    flash($seats . ' seat(s) marked sold by phone.');
                 } else {
-                    flash('Not enough seats left on that date.', 'error');
+                    flash('There are not enough places left on that date.', 'error');
                 }
             }
 
             if ($action === 'delete') {
-                $dateId = int_post('date_id');
-                q('DELETE FROM package_dates WHERE id = ?', [$dateId]);
-                audit('departure.delete', 'package_dates', $dateId);
-                flash('Departure removed.');
+                $linkedBookings = (int)scalar('SELECT COUNT(*) FROM enquiries WHERE package_date_id = ?', [$dateId], 0);
+                if ($linkedBookings > 0) {
+                    flash('This date has booking records attached. Close sales instead, so their travel details stay connected.', 'error');
+                } else {
+                    q('DELETE FROM package_dates WHERE id = ? AND package_id = ?', [$dateId, $packageId]);
+                    audit('departure.delete', 'package_dates', $dateId);
+                    flash('Departure date removed.');
+                }
             }
 
             if ($action === 'price') {
-                $dateId = int_post('date_id');
                 $override = int_post('price_override_sar');
-                q(
-                    'UPDATE package_dates SET price_override_sar = ? WHERE id = ?',
-                    [$override > 0 ? $override : null, $dateId]
-                );
-                audit('departure.price', 'package_dates', $dateId, (string)$override);
-                flash('Date price updated.');
+                if ($override < 0 || $override > 4294967295) {
+                    flash('Enter a price from 0 to 4,294,967,295 SAR.', 'error');
+                } else {
+                    q(
+                        'UPDATE package_dates SET price_override_sar = ? WHERE id = ? AND package_id = ?',
+                        [$override > 0 ? $override : null, $dateId, $packageId]
+                    );
+                    audit('departure.price', 'package_dates', $dateId, (string)$override);
+                    flash($override > 0 ? 'Date price updated.' : 'This date will use the package price.');
+                }
             }
 
-            redirect('/admin/departures/' . $packageId);
+            if ($action === 'capacity') {
+                $newTotal = int_post('seats_total');
+                $newGroup = int_post('group_size');
+                $alreadyAllocated = max(0, (int)$managedDate['seats_total'] - (int)$managedDate['seats_left']);
+                if ($newTotal < 1 || $newTotal > 65535 || $newGroup < 1 || $newGroup > 65535) {
+                    flash('Enter a total and group size between 1 and 65,535.', 'error');
+                } elseif ($newTotal < $alreadyAllocated) {
+                    flash('The total cannot be lower than the ' . $alreadyAllocated . ' places already taken or held.', 'error');
+                } else {
+                    $newLeft = $newTotal - $alreadyAllocated;
+                    q(
+                        'UPDATE package_dates SET seats_total = ?, seats_left = ?, group_size = ? WHERE id = ? AND package_id = ?',
+                        [$newTotal, $newLeft, $newGroup, $dateId, $packageId]
+                    );
+                    audit('departure.capacity', 'package_dates', $dateId, $newTotal . ' seats; group plan ' . $newGroup);
+                    flash('Capacity updated. ' . $newLeft . ' places are now available.');
+                }
+            }
+
+            redirect($redirectTo);
         }
 
         $package = Packages::find($packageId);
@@ -560,21 +637,26 @@ final class Admin
             return;
         }
 
-        // The list carries each date's booking count, so the office can see who
-        // is on a departure without leaving the page.
+        // Active booking parties are what the date board counts; all linked
+        // records are also returned so a used date cannot be deleted and orphan
+        // a customer's original travel selection.
         $dates = rows(
             'SELECT d.*,
                     (SELECT COUNT(*) FROM enquiries e
-                      WHERE e.package_date_id = d.id AND e.kind = \'booking\') AS bookings
+                      WHERE e.package_date_id = d.id AND e.kind = \'booking\'
+                        AND e.status IN (\'new\', \'contacted\', \'booked\')) AS bookings,
+                    (SELECT COUNT(*) FROM enquiries e
+                      WHERE e.package_date_id = d.id AND e.kind = \'booking\') AS linked_bookings
                FROM package_dates d
               WHERE d.package_id = ?
               ORDER BY d.depart_date',
             [$packageId]
         );
 
-        // The calendar shows one month, defaulting to this month unless the
-        // package has nothing left in it — then the soonest month with dates.
-        $month = preg_match('/^\d{4}-\d{2}$/', get('month')) ? get('month') : '';
+        // The calendar opens on the current month, or the first future month
+        // with a date if this package has nothing left in the current one.
+        $returnMonth = get('month');
+        $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $returnMonth) ? $returnMonth : '';
         if ($month === '') {
             $today = gmdate('Y-m');
             $future = array_filter($dates, fn($d) => $d['depart_date'] >= gmdate('Y-m-d'));
@@ -589,9 +671,7 @@ final class Admin
             }
         }
 
-        // Who is actually travelling on each date. The office needs names and
-        // phone numbers before it needs seat arithmetic, and this is the list
-        // it would otherwise write out by hand for the airport.
+        // The names and numbers the office needs for the traveller list.
         $passengers = [];
         foreach (rows(
             "SELECT e.id, e.reference, e.name, e.phone, e.status, e.party_json, e.package_date_id
@@ -605,7 +685,7 @@ final class Admin
         }
 
         View::admin('departures', [
-            'pageTitle' => 'Departures — ' . $package['name'],
+            'pageTitle' => 'Departure schedule',
             'user' => $user,
             'package' => $package,
             'dates' => $dates,
@@ -613,7 +693,6 @@ final class Admin
             'byDay' => $byDay,
             'prev' => gmdate('Y-m', (int)mktime(0, 0, 0, $mon - 1, 1, $year)),
             'next' => gmdate('Y-m', (int)mktime(0, 0, 0, $mon + 1, 1, $year)),
-            'openCount' => count(array_filter($dates, fn($d) => (int)$d['is_open'] === 1 && $d['depart_date'] >= gmdate('Y-m-d'))),
             'passengers' => $passengers,
         ]);
     }
@@ -1043,6 +1122,13 @@ final class Admin
         return $out;
     }
 
+    /** Keep website symbols inside the set the editor can preview. */
+    private function iconFromPost(string $fallback = 'Check'): string
+    {
+        $candidate = post('icon', $fallback);
+        return in_array($candidate, Icons::names(), true) ? $candidate : $fallback;
+    }
+
     private function saveContentSection(string $section): void
     {
         $action = post('row_action');
@@ -1088,13 +1174,13 @@ final class Admin
         if ($section === 'promises') {
             if ($action === 'save') {
                 q('UPDATE credentials SET icon=?, title=?, detail=?, sort_order=? WHERE id=?',
-                  [post('icon'), post('title'), post('detail'), int_post('sort_order'), $id]);
+                  [$this->iconFromPost('ShieldCheck'), post('title'), post('detail'), int_post('sort_order'), $id]);
                 audit('promise.update', 'credentials', $id, post('title'));
                 flash('Saved.');
             }
             if ($action === 'create') {
                 q('INSERT INTO credentials (icon, title, detail, sort_order) VALUES (?,?,?,?)',
-                  [post('icon', 'ShieldCheck'), post('title'), post('detail'), int_post('sort_order', 99)]);
+                  [$this->iconFromPost('ShieldCheck'), post('title'), post('detail'), int_post('sort_order', 99)]);
                 audit('promise.create', 'credentials', (int)db()->lastInsertId());
                 flash('Added.');
             }
@@ -1108,12 +1194,12 @@ final class Admin
         if ($section === 'reasons') {
             if ($action === 'save') {
                 q('UPDATE reasons SET icon=?, label=?, sort_order=? WHERE id=?',
-                  [post('icon'), post('label'), int_post('sort_order'), $id]);
+                  [$this->iconFromPost('Check'), post('label'), int_post('sort_order'), $id]);
                 flash('Saved.');
             }
             if ($action === 'create') {
                 q('INSERT INTO reasons (icon, label, sort_order) VALUES (?,?,?)',
-                  [post('icon', 'Check'), post('label'), int_post('sort_order', 99)]);
+                  [$this->iconFromPost('Check'), post('label'), int_post('sort_order', 99)]);
                 flash('Added.');
             }
             if ($action === 'delete') {
@@ -1126,12 +1212,12 @@ final class Admin
         if ($section === 'steps') {
             if ($action === 'save') {
                 q('UPDATE how_steps SET icon=?, title=?, body=?, sort_order=? WHERE id=?',
-                  [post('icon'), post('title'), post('body'), int_post('sort_order'), $id]);
+                  [$this->iconFromPost('Plane'), post('title'), post('body'), int_post('sort_order'), $id]);
                 flash('Saved.');
             }
             if ($action === 'create') {
                 q('INSERT INTO how_steps (icon, title, body, sort_order) VALUES (?,?,?,?)',
-                  [post('icon', 'Plane'), post('title'), post('body'), int_post('sort_order', 99)]);
+                  [$this->iconFromPost('Plane'), post('title'), post('body'), int_post('sort_order', 99)]);
                 flash('Added.');
             }
             if ($action === 'delete') {
@@ -1168,13 +1254,13 @@ final class Admin
         if ($section === 'benefits') {
             if ($action === 'save') {
                 q('UPDATE benefits SET icon=?, title=?, body=?, sort_order=? WHERE id=?',
-                  [post('icon'), post('title'), post('body'), int_post('sort_order'), $id]);
+                  [$this->iconFromPost('BadgeCheck'), post('title'), post('body'), int_post('sort_order'), $id]);
                 audit('benefit.update', 'benefits', $id);
                 flash('Saved.');
             }
             if ($action === 'create') {
                 q('INSERT INTO benefits (icon, title, body, sort_order) VALUES (?,?,?,?)',
-                  [post('icon', 'BadgeCheck'), post('title'), post('body'), int_post('sort_order', 99)]);
+                  [$this->iconFromPost('BadgeCheck'), post('title'), post('body'), int_post('sort_order', 99)]);
                 flash('Added.');
             }
             if ($action === 'delete') {

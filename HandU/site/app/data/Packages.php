@@ -165,9 +165,12 @@ final class Packages
             default  => ['d.depart_date >= :today', ['today' => gmdate('Y-m-d')]],
         };
         return rows(
-            'SELECT d.*, p.name, p.slug, p.trip_type, p.days, p.stars,
+            'SELECT d.*, p.name, p.slug, p.trip_type, p.days, p.stars, p.price_sar,
                     (SELECT COUNT(*) FROM enquiries e
-                      WHERE e.package_date_id = d.id AND e.kind = \'booking\') AS bookings
+                      WHERE e.package_date_id = d.id AND e.kind = \'booking\'
+                        AND e.status IN (\'new\', \'contacted\', \'booked\')) AS bookings,
+                    (SELECT COUNT(*) FROM enquiries e
+                      WHERE e.package_date_id = d.id AND e.kind = \'booking\') AS linked_bookings
                FROM package_dates d
                JOIN packages p ON p.id = d.package_id
               WHERE ' . $where . '

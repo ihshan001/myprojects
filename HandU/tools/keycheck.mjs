@@ -26,8 +26,8 @@ const local = new Set([
   'new', 'contacted', 'booked', 'lost', 'expired', 'cancelled', 'total', 'count', 'n',
   // SQL aliases and fields the data layer computes
   'package_name', 'package_slug', 'next_date', 'tier_id', 'note', 'pages', 'items',
-  // counts the data layer adds with a sub-select (Packages::departuresForAdmin)
-  'bookings',
+  // counts the data layer adds with sub-selects for the departure board
+  'bookings', 'linked_bookings',
   // Packages::monthGrid() returns these alongside its cells
   'year', 'month', 'cells', 'days',
   'required', 'seeded', 'adminUrl', 'siteUrl',

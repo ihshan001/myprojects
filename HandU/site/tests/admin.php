@@ -66,20 +66,91 @@ check('  prices in LKR', str_contains($list, 'LKR 459,908'));
 ob_start(); $admin->handle('admin/package/1'); $form = ob_get_clean();
 check('package form renders', str_contains($form, 'Classic Umrah'));
 check('  fields present', str_contains($form, 'name="price_sar"') && str_contains($form, 'name="days"'));
-check('  includes editable', str_contains($form, 'Plane|Flight'));
+check('  existing photos can be chosen by looking at previews',
+    str_contains($form, 'data-photo-option') && str_contains($form, 'data-photo-preview')
+    && str_contains($form, 'Use a photo already on the site'));
+check('  inclusions use a visible icon picker and plain words',
+    str_contains($form, 'name="include_icon[]"') && str_contains($form, 'name="include_label[]"')
+    && str_contains($form, 'Browse picture choices') && str_contains($form, 'Flight'));
 
 ob_start(); $admin->handle('admin/package/0'); $new = ob_get_clean();
 check('new package form renders', str_contains($new, 'A new journey') || str_contains($new, 'Save package'));
 
 ob_start(); $admin->handle('admin/departures/1'); $deps = ob_get_clean();
-check('departures screen renders', str_contains($deps, 'Add dates'));
+check('departures schedule renders', str_contains($deps, 'Add departure dates'));
 check('  the month calendar is drawn', str_contains($deps, 'a-cal-day'));
-check('  real dates listed', substr_count($deps, 'price_override_sar') > 0);
-check('  the booking count is per date', str_contains($deps, 'data-label="Bookings"'));
+check('  calendar chips jump to date cards', str_contains($deps, 'href="#d-'));
+check('  each date opens into simple controls', str_contains($deps, 'data-date-card')
+    && str_contains($deps, 'value="capacity"') && str_contains($deps, 'name="seats_total"'));
+check('  price and phone-sale actions remain available', str_contains($deps, 'name="price_override_sar"')
+    && str_contains($deps, 'Record sale'));
+check('  booking records are shown in the date details', str_contains($deps, 'active booking'));
 
 ob_start(); $admin->handle('admin/departures'); $diary = ob_get_clean();
-check('the diary lists every package\'s dates', str_contains($diary, 'Every date, across every package'));
+check('the office departure board renders', str_contains($diary, 'Every departure, in one place'));
+check('  the board uses readable cards rather than a dense date table', str_contains($diary, 'a-dep-row')
+    && !str_contains($diary, '<table class="a-table"'));
 check('  and filters by what is coming up', str_contains($diary, 'Coming up'));
+
+// The live sign-in gate is currently off, so exercise the controller's ability
+// check directly with a phone-staff role that cannot view package schedules.
+$departureAction = new ReflectionMethod(App\Http\Admin::class, 'departures');
+$departureAction->setAccessible(true);
+$oldGet = $_GET;
+$_GET = [];
+$staffBlocked = false;
+ob_start();
+// The harness has already emitted output, so silence only the expected header
+// warning produced by the controller's redirect.
+set_error_handler(static fn(int $severity, string $message): bool => str_contains($message, 'Cannot modify header information'));
+try {
+    $departureAction->invoke($admin, ['id' => $userId, 'role' => 'staff'], 0);
+} catch (App\Support\ResponseEnd $end) {
+    $staffBlocked = true;
+} finally {
+    restore_error_handler();
+    $guardOutput = ob_get_clean();
+    $_GET = $oldGet;
+}
+check('staff without package access is redirected away from departures', $staffBlocked && $guardOutput === '');
+
+// Changing capacity keeps every already-allocated seat accounted for. A date
+// with a booking record cannot be deleted out from under that customer's trip.
+$capacityDate = row('SELECT * FROM package_dates WHERE package_id = 1 ORDER BY depart_date LIMIT 1');
+$capacityDateId = (int)$capacityDate['id'];
+$alreadyAllocated = max(0, (int)$capacityDate['seats_total'] - (int)$capacityDate['seats_left']);
+$capacityPost = static function (array $fields) use ($admin): void {
+    $oldMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    $oldPost = $_POST;
+    $oldGet = $_GET;
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_GET = [];
+    $_POST = array_merge(['_token' => csrf_token()], $fields);
+    ob_start();
+    try {
+        try { $admin->handle('admin/departures/1'); } catch (App\Support\ResponseEnd $end) { /* redirect complete */ }
+    } finally {
+        ob_end_clean();
+        $_SERVER['REQUEST_METHOD'] = $oldMethod;
+        $_POST = $oldPost;
+        $_GET = $oldGet;
+    }
+};
+$capacityPost(['action' => 'capacity', 'date_id' => (string)$capacityDateId,
+    'seats_total' => (string)((int)$capacityDate['seats_total'] + 5),
+    'group_size' => (string)((int)$capacityDate['group_size'] + 2)]);
+$capacityAfter = row('SELECT * FROM package_dates WHERE id = ?', [$capacityDateId]);
+check('capacity change preserves places already taken or held',
+    (int)$capacityAfter['seats_left'] === (int)$capacityAfter['seats_total'] - $alreadyAllocated
+    && (int)$capacityAfter['seats_total'] === (int)$capacityDate['seats_total'] + 5);
+$linkedRef = 'QA-' . strtoupper(bin2hex(random_bytes(4)));
+q('INSERT INTO enquiries (reference, kind, status, name, phone, package_id, package_date_id, depart_date, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+   [$linkedRef, 'booking', 'new', 'Departure test', '000', 1, $capacityDateId, $capacityDate['depart_date'], now()]);
+$capacityPost(['action' => 'delete', 'date_id' => (string)$capacityDateId]);
+check('a departure with a booking stays attached to its record',
+    (int)scalar('SELECT COUNT(*) FROM package_dates WHERE id = ?', [$capacityDateId], 0) === 1);
+q('DELETE FROM enquiries WHERE reference = ?', [$linkedRef]);
 
 ob_start(); $admin->handle('admin/enquiries'); $inbox = ob_get_clean();
 check('enquiries inbox renders', str_contains($inbox, 'Export'));
@@ -108,6 +179,12 @@ foreach (['pages', 'faqs', 'benefits', 'reviews', 'policies'] as $section) {
     check('content/' . $section . ' renders', str_contains($html, 'a-card'), strlen($html) . ' bytes');
     check('  no PHP notices', !str_contains($html, 'Warning:'));
 }
+ob_start(); $admin->handle('admin/content/benefits'); $benefitIcons = ob_get_clean();
+check('content icons have a picture browser with human names',
+    str_contains($benefitIcons, 'a-icon-dialog') && str_contains($benefitIcons, 'data-icon-choice')
+    && str_contains($benefitIcons, 'Shield Check'));
+check('  icon selection is not a raw text field',
+    preg_match('/<input[^>]+name="icon"/', $benefitIcons) !== 1);
 
 ob_start(); $admin->handle('admin/settings'); $settings = ob_get_clean();
 // Settings is now one destination at a time, so these check the two things
@@ -164,6 +241,9 @@ foreach ($screens as $screen) {
 
 ob_start(); $admin->handle('admin/media'); $media = ob_get_clean();
 check('media library renders', str_contains($media, 'Upload a photo'));
+check('  a new upload can be previewed before it is sent',
+    str_contains($media, 'data-photo-upload') && str_contains($media, 'data-photo-preview'));
+check('  the existing library displays actual thumbnails', str_contains($media, '<img src="/images/') || str_contains($media, '<img src="/uploads/'));
 // Every photograph on disk should be a row: the point of the migration is
 // that no image path lives in code.
 $mediaRows = (int)scalar('SELECT COUNT(*) FROM media', [], 0);
@@ -189,7 +269,7 @@ $_POST = ['name' => 'Classic Umrah Deluxe', 'slug' => 'classic-umrah', 'price_sa
           'days' => '13', 'stars' => '4', 'trip_type' => 'Umrah', 'route' => 'Jeddah · Makkah · Madinah',
           'description' => 'A revised stay.', 'group_size' => '44', 'is_published' => '1',
           'is_featured' => '1', 'featured_label' => 'Most Popular', 'sort_order' => '1',
-          'cover_image' => 'kaaba-detail', 'includes' => "Plane|Flights\nHotel|Hotels"];
+          'cover_image' => 'kaaba-detail', 'include_icon' => ['Plane', 'Hotel'], 'include_label' => ['Flights', 'Hotels']];
 $method = new ReflectionMethod(App\Http\Admin::class, 'savePackage');
 $method->setAccessible(true);
 $errors = $method->invoke($admin, 1);

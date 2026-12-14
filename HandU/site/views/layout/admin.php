@@ -116,6 +116,7 @@ $here = $pageTitle ?? 'Admin';
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="<?= e(url('emblem.svg')) ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= e(url('assets/site.css')) ?>">
+<script src="<?= e(url('assets/admin-ui.js')) ?>" defer></script>
 <style>
   /* Admin chrome. Layout only — colours come from the theme tokens, so a
      rebrand restyles this screen too. */
@@ -488,6 +489,81 @@ $here = $pageTitle ?? 'Admin';
     white-space: nowrap; }
   .a-photogrid-item input:checked + img { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
   .a-photogrid-item:hover img { border-color: rgba(15,118,110,.4); }
+  /* Package photos are selected by looking at them. The little stage mirrors the
+     selection (or a local upload) before the office commits the form. */
+  .a-photo-editor { display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .a-photo-stage { position: relative; min-height: 170px; overflow: hidden; border: 1px solid rgba(0,0,0,.1);
+    border-radius: 13px; background: linear-gradient(135deg, #f4f1ea, #e8e5df); display: grid; place-items: center; }
+  .a-photo-stage img { display: none; width: 100%; height: 100%; min-height: 170px; aspect-ratio: 4 / 3; object-fit: cover; }
+  .a-photo-stage.has-image img { display: block; }
+  .a-photo-stage [data-photo-placeholder] { padding: 18px; color: #6b7280; text-align: center; font-size: 13px; }
+  .a-photo-stage.has-image [data-photo-placeholder] { display: none; }
+  .a-photo-stage figcaption { position: absolute; right: 8px; bottom: 8px; left: 8px; padding: 6px 9px;
+    border-radius: 7px; background: rgba(17,24,39,.72); color: #fff; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .a-photo-stage:not(.has-image) figcaption { display: none; }
+  .a-photo-library { margin-top: 12px; }
+  .a-photo-library > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: 8px;
+    align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid rgba(0,0,0,.1);
+    border-radius: 10px; background: #fff; font-size: 13px; font-weight: 650; }
+  .a-photo-library > summary::-webkit-details-marker { display: none; }
+  .a-photo-library > summary::after { content: 'Browse'; color: #0c6b4f; font-size: 12px; }
+  .a-photo-choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px;
+    max-height: 390px; overflow: auto; padding: 2px; margin-top: 10px; }
+  .a-photo-option { position: relative; display: block; cursor: pointer; min-width: 0; }
+  .a-photo-option > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .a-photo-option-card { display: grid; gap: 6px; height: 100%; padding: 6px; border: 2px solid transparent;
+    border-radius: 11px; background: #f8f7f4; color: inherit; }
+  .a-photo-option img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 7px; background: #e7e5e4; }
+  .a-photo-option-label { font-size: 11.5px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+  .a-photo-option-card small { color: #6b7280; font-size: 10.5px; }
+  .a-photo-option input:checked + .a-photo-option-card { border-color: #0f766e; background: #f0f8f4; box-shadow: 0 0 0 2px rgba(15,118,110,.12); }
+  .a-photo-option:focus-within .a-photo-option-card { outline: 3px solid rgba(15,118,110,.35); outline-offset: 2px; }
+  .a-photo-none { display: grid; place-items: center; min-height: 96px; border-radius: 7px;
+    background: linear-gradient(135deg, #f0eee9, #e5e1d8); color: #78716c; }
+  .a-upload-preview { margin-top: 10px; }
+  .a-upload-preview .a-photo-stage { max-width: 360px; min-height: 145px; }
+  .a-upload-preview .a-photo-stage img { min-height: 145px; }
+  @media (max-width: 680px) { .a-photo-editor { grid-template-columns: 1fr; } }
+  /* Icon values used to be typed as code. Here the saved value has a picture,
+     a readable name, and one shared searchable catalogue for every editor. */
+  .a-icon-picker { display: grid; gap: 7px; }
+  .a-icon-preview { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 8px 11px;
+    border: 1px solid rgba(0,0,0,.09); border-radius: 10px; background: #fafaf9; }
+  .a-icon-glyph { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px;
+    color: #0c6b4f; background: rgba(12,107,79,.09); flex: 0 0 auto; }
+  .a-icon-preview b { display: block; font-size: 12.5px; }
+  .a-icon-preview small { display: block; margin-top: 2px; color: #6b7280; font-size: 11px; }
+  .a-icon-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .a-icon-tools .a-select { flex: 1 1 170px; min-width: 0; }
+  .a-icon-browse { display: none; }
+  .has-icon-dialog .a-icon-browse { display: inline-flex; }
+  .a-icon-dialog { width: min(760px, calc(100vw - 24px)); max-height: min(82vh, 760px); padding: 18px;
+    border: 1px solid rgba(0,0,0,.13); border-radius: 17px; color: inherit; background: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.24); }
+  .a-icon-dialog::backdrop { background: rgba(17,24,39,.48); backdrop-filter: blur(3px); }
+  .a-icon-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .a-icon-dialog-head h2 { margin: 0; font-size: 18px; }
+  .a-icon-dialog-head p { margin: 4px 0 0; color: #6b7280; font-size: 12.5px; }
+  .a-icon-search { margin-bottom: 12px; }
+  .a-icon-catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px;
+    max-height: 54vh; overflow: auto; padding: 2px; }
+  .a-icon-choice { display: grid; justify-items: center; gap: 8px; min-height: 76px; padding: 10px 6px;
+    border: 1px solid rgba(0,0,0,.09); border-radius: 11px; background: #fff; color: #292524; cursor: pointer; font: inherit; }
+  .a-icon-choice:hover, .a-icon-choice[aria-pressed="true"] { border-color: #0c6b4f; background: #f0f8f4; color: #0c6b4f; }
+  .a-icon-choice:focus-visible { outline: 3px solid rgba(15,118,110,.35); outline-offset: 2px; }
+  .a-icon-choice span { font-size: 10.5px; text-align: center; line-height: 1.2; }
+  .a-icon-choice[hidden] { display: none; }
+  .a-icon-empty { padding: 18px; text-align: center; color: #6b7280; }
+  .a-includes-card { margin-bottom: 16px; }
+  .a-include-list { display: grid; gap: 9px; }
+  .a-include-row { display: grid; grid-template-columns: minmax(210px, 1.1fr) minmax(180px, 1fr) auto;
+    gap: 12px; align-items: end; padding: 12px; border: 1px solid rgba(0,0,0,.08); border-radius: 12px; background: #fafaf9; }
+  .a-include-row .a-field { margin: 0; min-width: 0; }
+  .a-include-label { min-width: 0; }
+  .a-include-row .a-icon-preview { min-height: 42px; }
+  .a-include-remove, .a-include-addbar { display: none; }
+  .has-admin-ui .a-include-remove { display: inline-flex; }
+  .has-admin-ui .a-include-addbar { display: flex; }
+  @media (max-width: 700px) { .a-include-row { grid-template-columns: 1fr; } }
   /* A row you can open in place. Editing four fields should not cost a page
      load and a back button, so the row itself is the form. */
   .a-journey > summary { display: flex; gap: 12px; align-items: flex-start;

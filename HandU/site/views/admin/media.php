@@ -5,8 +5,18 @@
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="upload">
     <div class="a-field"><label class="a-label" for="m-file">Photo</label>
-      <input class="a-input" id="m-file" type="file" name="photo" accept="image/*" required>
-      <p class="a-note">Any picture — JPEG, PNG, GIF or WebP, straight from a phone is fine. It is shrunk and saved as WebP automatically. Limit: <?= e($uploadMax) ?>.</p></div>
+      <div data-photo-editor>
+        <input class="a-input" id="m-file" type="file" name="photo" accept="image/*" required data-photo-upload>
+        <p class="a-note" data-photo-filename>Choose an image to see it before uploading. JPEG, PNG, GIF or WebP are fine.</p>
+        <div class="a-upload-preview">
+          <figure class="a-photo-stage" data-photo-stage>
+            <img data-photo-preview src="" alt="">
+            <span data-photo-placeholder>Your photo preview will appear here.</span>
+            <figcaption data-photo-caption></figcaption>
+          </figure>
+        </div>
+      </div>
+      <p class="a-note">We shrink it and save it as a fast-loading WebP automatically. Limit: <?= e($uploadMax) ?>.</p></div>
     <div class="a-field"><label class="a-label" for="m-alt">What is in the photo?</label>
       <input class="a-input" id="m-alt" name="alt" placeholder="The Haram at night">
       <p class="a-note">A few words. Helps people who cannot see the picture.</p></div>

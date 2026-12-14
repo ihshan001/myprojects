@@ -108,7 +108,7 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
     <input type="hidden" name="row_action" value="save">
     <input type="hidden" name="id" value="<?= (int)$benefit['id'] ?>">
     <div class="a-grid2">
-      <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="<?= e($benefit['icon']) ?>"></div>
+      <?= App\Support\View::partial('icon-picker', ['name' => 'icon', 'value' => (string)$benefit['icon'], 'id' => 'benefit-icon-' . (int)$benefit['id']]) ?>
       <div class="a-field"><label class="a-label">Title</label><input class="a-input" name="title" value="<?= e($benefit['title']) ?>"></div>
     </div>
     <div class="a-field"><label class="a-label">Description</label><input class="a-input" name="body" value="<?= e($benefit['body']) ?>"></div>
@@ -156,9 +156,7 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
     <input type="hidden" name="row_action" value="save">
     <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
     <div class="a-grid2">
-      <div class="a-field"><label class="a-label">Icon</label>
-        <input class="a-input" name="icon" value="<?= e($item['icon']) ?>">
-        <p class="a-note"><?= icon($item['icon'], 20) ?></p></div>
+      <?= App\Support\View::partial('icon-picker', ['name' => 'icon', 'value' => (string)$item['icon'], 'id' => 'promise-icon-' . (int)$item['id']]) ?>
       <div class="a-field"><label class="a-label">Order</label>
         <input class="a-input" type="number" name="sort_order" value="<?= (int)$item['sort_order'] ?>"></div>
     </div>
@@ -179,7 +177,7 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
       <input type="hidden" name="section" value="promises">
       <input type="hidden" name="row_action" value="create">
       <div class="a-grid2">
-        <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="ShieldCheck"></div>
+        <?= App\Support\View::partial('icon-picker', ['name' => 'icon', 'value' => 'ShieldCheck', 'id' => 'promise-icon-new']) ?>
         <div class="a-field"><label class="a-label">Title</label><input class="a-input" name="title" required></div>
       </div>
       <div class="a-field"><label class="a-label">Detail</label><textarea class="a-textarea" name="detail" rows="2"></textarea></div>
@@ -196,8 +194,7 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
     <input type="hidden" name="row_action" value="save">
     <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
     <div class="a-grid2">
-      <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="<?= e($item['icon']) ?>">
-        <p class="a-note"><?= icon($item['icon'], 20) ?></p></div>
+      <?= App\Support\View::partial('icon-picker', ['name' => 'icon', 'value' => (string)$item['icon'], 'id' => 'reason-icon-' . (int)$item['id']]) ?>
       <div class="a-field"><label class="a-label">Words</label><input class="a-input" name="label" value="<?= e($item['label']) ?>"></div>
       <div class="a-field"><label class="a-label">Order</label><input class="a-input" type="number" name="sort_order" value="<?= (int)$item['sort_order'] ?>"></div>
     </div>
@@ -211,7 +208,7 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
       <input type="hidden" name="section" value="reasons">
       <input type="hidden" name="row_action" value="create">
       <div class="a-grid2">
-        <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="Check"></div>
+        <?= App\Support\View::partial('icon-picker', ['name' => 'icon', 'value' => 'Check', 'id' => 'reason-icon-new']) ?>
         <div class="a-field"><label class="a-label">Words</label><input class="a-input" name="label" required></div>
       </div>
       <div class="a-actions"><button class="a-btn" type="submit">Add</button></div>
@@ -227,8 +224,7 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
     <input type="hidden" name="row_action" value="save">
     <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
     <div class="a-grid2">
-      <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="<?= e($item['icon']) ?>">
-        <p class="a-note"><?= icon($item['icon'], 20) ?></p></div>
+      <?= App\Support\View::partial('icon-picker', ['name' => 'icon', 'value' => (string)$item['icon'], 'id' => 'step-icon-' . (int)$item['id']]) ?>
       <div class="a-field"><label class="a-label">Title</label><input class="a-input" name="title" value="<?= e($item['title']) ?>"></div>
       <div class="a-field"><label class="a-label">Order</label><input class="a-input" type="number" name="sort_order" value="<?= (int)$item['sort_order'] ?>"></div>
     </div>
@@ -243,7 +239,7 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
       <input type="hidden" name="section" value="steps">
       <input type="hidden" name="row_action" value="create">
       <div class="a-grid2">
-        <div class="a-field"><label class="a-label">Icon</label><input class="a-input" name="icon" value="Plane"></div>
+        <?= App\Support\View::partial('icon-picker', ['name' => 'icon', 'value' => 'Plane', 'id' => 'step-icon-new']) ?>
         <div class="a-field"><label class="a-label">Title</label><input class="a-input" name="title" required></div>
       </div>
       <div class="a-field"><label class="a-label">What happens</label><textarea class="a-textarea" name="body" rows="2"></textarea></div>
@@ -321,3 +317,6 @@ $active = $section !== '' && isset($tabs[$section]) ? $section : 'pages';
   <?php endforeach ?>
   <?php endif ?>
 </div>
+<?php if (in_array($active, ['benefits', 'promises', 'reasons', 'steps'], true)): ?>
+<?= App\Support\View::partial('icon-dialog') ?>
+<?php endif ?>
