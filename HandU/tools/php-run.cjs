@@ -37,7 +37,17 @@ if (!script) {
   await php.isReady
 
   let failed = false
-  php.addEventListener('output', e => process.stdout.write(e.detail.join('')))
+  // A test suite that prints FAIL has failed, even though PHP itself is happy.
+  // Without this the exit code was 0 for failing suites, so `test-all.sh` — which
+  // trusts the exit code — reported "All suites passed" over a red run.
+  let saidFail = false
+  php.addEventListener('output', e => {
+    const text = e.detail.join('')
+    if (/^FAIL|←|\bFAIL\b/m.test(text)) {
+      saidFail = true
+    }
+    process.stdout.write(text)
+  })
   php.addEventListener('error', e => {
     process.stderr.write('PHP: ' + e.detail.join('') + '\n')
     failed = true
@@ -109,7 +119,7 @@ ${testSource}
   await php.run(`<?php require '/run.php';`)
 
   await new Promise(r => setTimeout(r, 400))
-  process.exit(failed ? 1 : 0)
+  process.exit(failed || saidFail ? 1 : 0)
 })().catch(err => {
   console.error('harness:', err?.message || err)
   process.exit(1)

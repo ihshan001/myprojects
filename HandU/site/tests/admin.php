@@ -39,7 +39,7 @@ $user = App\Data\Users::current();
 check('session resolves to a user', $user !== null);
 
 ob_start(); $admin->handle('admin'); $dash = ob_get_clean();
-check('dashboard renders', str_contains($dash, 'Dashboard'));
+check('dashboard renders', str_contains($dash, 'Pending — get back to them'));
 check('  counts shown', str_contains($dash, 'Pending — get back to them'));
 check('  admin nav present', str_contains($dash, 'a-nav'));
 
@@ -53,7 +53,7 @@ check('  fields present', str_contains($form, 'name="price_sar"') && str_contain
 check('  includes editable', str_contains($form, 'Plane|Flight'));
 
 ob_start(); $admin->handle('admin/package/0'); $new = ob_get_clean();
-check('new package form renders', str_contains($new, 'New package') || str_contains($new, 'Save package'));
+check('new package form renders', str_contains($new, 'A new journey') || str_contains($new, 'Save package'));
 
 ob_start(); $admin->handle('admin/departures/1'); $deps = ob_get_clean();
 check('departures screen renders', str_contains($deps, 'Add dates'));

@@ -143,7 +143,7 @@ final class Admin
         $released = Packages::releaseExpiredHolds(Settings::int('hold_hours', 24));
 
         View::admin('dashboard', [
-            'pageTitle' => 'Dashboard',
+            'pageTitle' => 'Today',
             'user' => $user,
             'counts' => Enquiries::counts(),
             'recent' => Enquiries::paginate('', '', 1, 6)['items'],
@@ -565,6 +565,10 @@ final class Admin
             }
             redirect('/admin/enquiries');
         }
+
+        // The dock needs to know which inbox it is on; the layout cannot read
+        // the view's own variables.
+        \App\Support\View::share('inboxKind', $kind);
 
         View::admin('enquiries', [
             'pageTitle' => $kind === 'booking' ? 'Bookings' : ($kind === 'contact' ? 'Messages' : 'Everything'),

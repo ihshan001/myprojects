@@ -13,7 +13,7 @@
 // allows, and the controller refuses the action anyway if they type the URL —
 // hiding a link is courtesy, not security.
 $nav = [
-  ['Dashboard', 'admin', 'House', 'dashboard.view'],
+  ['Today', 'admin', 'House', 'dashboard.view'],
   ['Bookings', 'admin/enquiries?kind=booking', 'Mail', 'bookings.view'],
   ['Messages', 'admin/enquiries?kind=contact', 'CircleHelp', 'bookings.view'],
   ['Journeys', 'admin/packages', 'Store', 'packages.view'],
@@ -433,7 +433,7 @@ $here = $pageTitle ?? 'Admin';
       <button class="a-iconbtn" type="button" id="a-search-open" title="Search (press /)"
               aria-label="Search"><?= icon('Search', 18) ?></button>
       <a class="a-iconbtn" href="<?= e(url('home')) ?>" target="_blank" rel="noreferrer"
-         title="View the website" aria-label="View the website"><?= icon('ArrowUpRight', 18) ?></a>
+         title="See the website as a visitor does" aria-label="See the website"><?= icon('ArrowUpRight', 18) ?></a>
     </div>
   </header>
 
@@ -476,7 +476,23 @@ $here = $pageTitle ?? 'Admin';
   <nav class="a-dock" aria-label="Main sections">
     <?php foreach ($dock as [$href, $label, $glyph, $ability]): ?>
     <?php if (!App\Data\Users::can($role, $ability)) { continue; } ?>
-    <?php $on = $href === 'admin/menu' ? false : ($current === rtrim($href, '/') || ($href === 'admin' && $isHome)); ?>
+    <?php
+      // Compare paths, not the whole link: Bookings and Messages are the same
+      // screen with a different filter, so the query string decides which tab
+      // is lit, not whether any tab is lit at all.
+      $dockPath = explode('?', $href, 2)[0];
+      $dockKind = '';
+      if (preg_match('/kind=([a-z]+)/', $href, $km)) { $dockKind = $km[1]; }
+      $on = false;
+      if ($href !== 'admin/menu') {
+          if ($dockPath === 'admin') {
+              $on = $isHome;
+          } elseif ($current === $dockPath || str_starts_with($current, rtrim($dockPath, '/') . '/')) {
+              // On the inbox, the filter decides: Bookings or Messages.
+              $on = $dockKind === '' ? true : ($dockKind === ($inboxKind ?? ''));
+          }
+      }
+    ?>
     <a href="<?= e(url($href)) ?>" <?= $on ? 'aria-current="page"' : '' ?>>
       <?= icon($glyph, 21) ?><span><?= e($label) ?></span></a>
     <?php endforeach ?>

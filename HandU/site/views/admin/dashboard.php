@@ -29,8 +29,8 @@ $alertProblem = ($alertCounts['failed'] ?? 0) > 0 || (($alertCounts['queued'] ??
 <div class="a-stats">
   <div class="a-stat"><b><?= (int)($counts['new'] ?? 0) ?></b><span>Pending — get back to them</span></div>
   <div class="a-stat"><b><?= (int)($counts['contacted'] ?? 0) ?></b><span>Awaiting reply</span></div>
-  <div class="a-stat"><b><?= (int)($counts['booked'] ?? 0) ?></b><span>Confirmed bookings</span></div>
-  <div class="a-stat"><b><?= e(App\Support\Money::format($revenue)) ?></b><span>Value of confirmed bookings</span></div>
+  <div class="a-stat"><b><?= (int)($counts['booked'] ?? 0) ?></b><span>Confirmed</span></div>
+  <div class="a-stat"><b><?= e(App\Support\Money::format($revenue)) ?></b><span>Confirmed, on the books</span></div>
   <div class="a-stat"><b><?= $packageCount ?></b><span>Packages</span></div>
   <div class="a-stat"><b><?= $departureCount ?></b><span>Open departures</span></div>
 </div>
