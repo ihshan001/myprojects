@@ -46,6 +46,11 @@ body::before { content: ''; inset: 0; position: fixed; background: url(/pattern.
 .brand small { font-size: .5em; font-weight: 700; line-height: 1.3; letter-spacing: .23em; margin: .45em 0 0 .23em; }
 
 .menu-screen { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; color: var(--on-dark); isolation: isolate; background: var(--night-7) url(/images/splash-night.webp) 56% center / cover; }
+/* The top bar, the links and the contact bar live in one section, and the stage
+   itself is a flex column: both have to be told to fill it, or the dark sheet
+   stops at content height and leaves a white band under the menu. */
+.screen > .menu-screen { flex: 1; }
+.menu-screen > section { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .menu-screen::before { z-index: -1; content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--film-night-94), var(--film-night-94) 76%, var(--film-night-20) 76%); }
 .menu-top { padding: calc(var(--safe-top) + 14px) 10px 12px; display: flex; justify-content: space-between; align-items: flex-start; }
 .brand-menu { --mark: clamp(52px, 7.5cqh, 68px); font-size: clamp(16px, 4.65cqw, 22px); margin-left: -18%; }

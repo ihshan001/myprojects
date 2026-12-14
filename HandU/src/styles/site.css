@@ -311,7 +311,14 @@
   .d-section-head h2, .d-guide-copy h2, .d-how h2, .d-cta h2 { margin-top: 12px; font-size: clamp(29px, 3vw, 40px); line-height: 1.14; letter-spacing: -.028em; }
   .d-section-head p:not(.d-eyebrow), .d-guide-copy > p:not(.d-eyebrow), .d-how-lede, .d-cta p { margin-top: 10px; font-size: 15.5px; line-height: 1.65; max-width: 58ch; color: var(--muted); }
   .d-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-  .d-pkg-card { border-radius: var(--radius-panel); overflow: hidden; background: var(--on-dark); border: 1px solid var(--sand-4); box-shadow: var(--shadow-card); transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base); }
+  /* Why groups, said once above the list. */
+  .d-group-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 auto 22px; max-width: 1180px; padding: 0 24px; }
+  .d-group-why li { display: grid; gap: 4px; padding: 16px 18px; border-radius: var(--radius-panel); background: var(--surface-cream); border: 1px solid var(--accent-line-soft); }
+  .d-group-why svg { color: var(--accent-text); margin-bottom: 4px; }
+  .d-group-why b { font-size: 13.5px; font-weight: 650; color: var(--ink); }
+  .d-group-why small { font-size: 12px; line-height: 1.45; color: var(--slate-7); }
+  .d-seats { font-size: 12px; font-weight: 600; color: var(--accent-text); }
+  .d-pkg-card { border-radius: var(--radius-panel); overflow: hidden; background: var(--on-dark); border: 1px solid var(--line-card); box-shadow: var(--shadow-card); transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base); }
   .d-pkg-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-float); }
   .d-pkg-photo { position: relative; height: 186px; overflow: hidden; }
   .d-pkg-photo img { transition: transform var(--dur-slow) var(--ease-out); }
@@ -335,7 +342,7 @@
      the phone card, so the two never look like different products. */
   .d-pkg-foot {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line-soft);
+    margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line-card);
     font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--slate-6);
   }
   .d-pkg-foot > span { white-space: nowrap; }

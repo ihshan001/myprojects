@@ -158,8 +158,8 @@ almost always to name the value in `theme.css` and ask for it by role.
 
 | File | What it shows |
 | --- | --- |
-| `preview/home-frame-01..05.png` | phone home in scroll order, default brand |
-| `preview/home-mobile-full.png`, `home-mobile-sheet.png` | the whole phone home, stitched |
-| `preview/desk-home.png` | desktop home at 1440 × 900 |
-| `preview/pkg-frame-01..02.png`, `contact-frame-01.png` | other phone screens after migration |
-| `preview/brand-default-*.png` / `brand-emerald-*.png` | the same screens under two brands, one attribute apart |
+| `preview/home-frame-01..05.webp` | phone home in scroll order, default brand |
+| `preview/home-mobile-full.webp`, `home-mobile-sheet.webp` | the whole phone home, stitched |
+| `preview/desk-home.webp` | desktop home at 1440 × 900 |
+| `preview/pkg-frame-01..02.webp`, `contact-frame-01.webp` | other phone screens after migration |
+| `preview/brand-default-*.webp` / `brand-emerald-*.webp` | the same screens under two brands, one attribute apart |

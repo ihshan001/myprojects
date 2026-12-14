@@ -138,7 +138,8 @@
   [data-photo="makkah-hero"] { object-position: 80% center; }
   [data-photo="journey"] { object-position: 74% center; }
   .surface { background-color: var(--surface); border-radius: var(--radius-panel); }
-  .surface-1 { border: 1px solid var(--line-soft); box-shadow: var(--shadow-card); }
+  .surface-1 { border: 1px solid var(--line-card); box-shadow: var(--shadow-card); }
+  .surface-1:focus-visible, .surface-1:has(:focus-visible) { border-color: var(--line-card-focus); }
   .surface-2 { box-shadow: var(--shadow-float); }
   .surface-3 { background-color: var(--surface-cream); }
   .empty-state { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 75px 20px; text-align: center; }
@@ -184,10 +185,14 @@
   .counter-dot { position: absolute; top: 0; right: 0; font-weight: 700; font-size: 11px; line-height: 17px; text-align: center; min-width: 17px; border-radius: 50%; background: var(--accent-bright); color: var(--ink); }
 
   .segments { display: flex; width: 100%; align-items: center; gap: 8px; }
-  .segments button { font-size: clamp(13px, 3.8cqw, 16px); font-weight: 550; line-height: 1.35; transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast); }
-  .segments-1 button { flex: 1; min-height: 40px; padding: 8px 4px; border-radius: var(--radius-pill); color: var(--ink); background: var(--on-dark); box-shadow: var(--shadow-chip); border: 1px solid var(--slate-1); }
-  .segments-1 button:hover { background: var(--surface-cream); }
-  .segments-1 button[aria-pressed=true] { color: var(--on-dark); background: var(--gold-fill); font-weight: 700; border-color: transparent; }
+  .segments button,
+  .segments a { font-size: clamp(13px, 3.8cqw, 16px); font-weight: 550; line-height: 1.35; transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast); }
+  .segments-1 button,
+  .segments-1 a { flex: 1; min-height: 40px; padding: 8px 4px; border-radius: var(--radius-pill); color: var(--ink); background: var(--on-dark); box-shadow: var(--shadow-chip); border: 1px solid var(--slate-1); display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .segments-1 button:hover,
+  .segments-1 a:hover { background: var(--surface-cream); }
+  .segments-1 button[aria-pressed=true],
+  .segments-1 a[aria-pressed=true] { color: var(--on-dark); background: var(--gold-fill); font-weight: 700; border-color: transparent; }
   /* Variant 2 is the detail page's tab row: a contained track of pills rather
      than loose words over a rule, so the active section is unmistakable and the
      row reads as one control. */
@@ -263,7 +268,8 @@
   .radio-card { padding: 11px; gap: 9px; }
   .radio-card strong { font-size: 13px; }
   .segments { gap: 6px; }
-  .segments button { font-size: 13px; }
+  .segments button,
+  .segments a { font-size: 13px; }
   .btn-sm { --button-padding: 12px; --button-font: 13px; }
 }
 
@@ -337,7 +343,7 @@
    here with the reveal's own tokens and only the colour/shadow feedback is
    added. Declaring a bare `transition` would replace the reveal's list and the
    block would snap instead of fading in. */
-.radio-card, .segments-1 button, .icon-btn { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast); }
+.radio-card, .segments-1 button, .segments-1 a, .icon-btn { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast); }
 .contact-row, .departure-row, .package-card, .promo-card {
   transition:
     opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
@@ -358,4 +364,81 @@
 @media (prefers-reduced-motion: reduce) {
   .screen-head, .screen-actions, .catalog-tools, .promo-card, .gallery-grid > *, .menu-screen nav a, .detail-photo img, .btn-1::after { animation: none !important; }
   .package-card:hover, .departure-row:hover, .contact-row:hover { transform: none; }
+}
+
+/* --------------------------------------------------------- whatsapp button */
+/* The mark alone, always in the same corner: a question can be asked the moment
+   it comes up, and a circle reads as an affordance where a labelled pill reads
+   as another button competing with the page. */
+/* The home screen raises a sticky booking dock along the bottom as you scroll.
+   The button steps up over it rather than landing on its Book action: the dock
+   is about the journey on screen, the button is about asking anything else. */
+.wa-fab {
+  /* Anchored to the stage it belongs to, like the home bar: in the framed view a
+     window-pinned button sits outside the frame. */
+  position: absolute; z-index: 40;
+  right: calc(15 * var(--u, 1px)); bottom: calc(16 * var(--u, 1px));
+  display: grid; place-items: center;
+  width: 50px; height: 50px; padding: 0;
+  border: 0; border-radius: 50%;
+  background: var(--green-4); color: var(--on-dark);
+  box-shadow: var(--shadow-lift), 0 2px 8px var(--film-night-20);
+  cursor: pointer;
+  transition: transform var(--dur-base) var(--ease-out), bottom var(--dur-base) var(--ease-out);
+}
+/* When the booking dock is up, the button lifts clear of it. */
+.wa-fab.is-lifted { bottom: calc(62 * var(--u, 1px)); }
+.wa-fab > svg { width: 27px; height: 27px; }
+.wa-fab:hover { transform: translateY(-2px); }
+.wa-fab:active { transform: scale(var(--press-scale)); }
+.wa-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* The sheet: the questions, then one way to send. */
+.wa-sheet { display: grid; gap: 0; text-align: left; }
+.wa-sheet-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
+.wa-sheet-icon {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px;
+  border-radius: var(--radius-pill); background: var(--green-4); color: var(--on-dark);
+}
+.wa-sheet-head h2 { font-size: 17px; font-weight: 650; letter-spacing: -.015em; color: var(--ink); }
+.wa-sheet-head p { margin-top: 3px; font-size: 12.5px; line-height: 1.5; color: var(--slate-7); }
+
+.wa-ask { display: grid; gap: 14px; }
+.wa-q { border: 0; padding: 0; margin: 0; min-width: 0; }
+.wa-q legend {
+  padding: 0; margin-bottom: 7px;
+  font-size: 11px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--slate-6);
+}
+.wa-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.wa-opt {
+  padding: 8px 13px; border-radius: var(--radius-pill);
+  border: 1px solid var(--line-card); background: var(--surface-cream);
+  font: 600 12.5px/1 var(--font-sans); color: var(--slate-8);
+  cursor: pointer; transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+.wa-opt:hover { border-color: var(--line-card-focus); color: var(--ink); }
+.wa-opt.is-on {
+  background: var(--green-4); border-color: var(--green-4); color: var(--on-dark);
+}
+
+.wa-send {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  margin-top: 20px; height: 48px; border-radius: var(--radius-pill);
+  background: var(--green-4); color: var(--on-dark);
+  font-weight: 650; font-size: 14.5px; text-decoration: none;
+  box-shadow: var(--shadow-chip);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.wa-send:active { transform: scale(var(--press-scale)); }
+.wa-send > svg:last-child { margin-left: auto; opacity: .85; }
+.wa-skip {
+  display: block; margin-top: 11px; text-align: center;
+  font-size: 12px; color: var(--slate-6); text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wa-skip:hover { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-fab, .wa-fab:hover, .wa-fab:active { transform: none; transition: none; }
 }

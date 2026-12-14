@@ -5,56 +5,53 @@
 .catalog-tools { padding: 3px var(--gutter) 12px; }
 .package-results { background: linear-gradient(var(--surface), var(--sand-0)); padding-top: 9px; }
 .package-list { display: grid; gap: 16px; }
-/* One card, three bands. The photograph and its night badge say what and how
-   long; the head says where and when; the pills say what is included; the foot
-   anchors the price with the action beside it. The bands are separated by
-   hairlines so the eye has a path through the card rather than a list of facts.
-   The narrow stage stacks the photograph on top, which gives the name room to
-   breathe at 386px. */
+/* A card is a photograph on the left and three short bands on the right: where
+   and when, what is included, what it costs. Side by side rather than stacked,
+   because the listing is a comparison — you want to see several journeys at
+   once, not one large one at a time. */
 .package-card {
   position: relative; display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: clamp(118px, 34cqw, 156px) auto;
+  grid-template-columns: 34% minmax(0, 1fr);
+  min-height: clamp(158px, 45cqw, 206px);
   overflow: hidden; text-align: left;
 }
 .card-image { position: relative; display: block; overflow: hidden; }
 .card-image img { position: absolute; inset: 0; transition: transform var(--dur-slow) var(--ease-out); }
-.package-card:hover .card-image img { transform: scale(1.045); }
-/* How long the journey is, set on the photograph. */
+.package-card:hover .card-image img { transform: scale(1.05); }
+/* How long the journey is, set at the foot of the photograph. */
 .card-nights {
   position: absolute; left: 0; bottom: 0; z-index: 1;
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 5px 12px 5px 10px;
-  font-size: clamp(10.5px, 2.95cqw, 12.5px); font-weight: 650; letter-spacing: .01em;
+  display: inline-flex; align-items: center;
+  padding: 4px 9px; font-size: clamp(9px, 2.5cqw, 10.5px);
+  font-weight: 650; letter-spacing: .02em; white-space: nowrap;
   color: var(--on-dark); background: var(--film-night-66);
   border-radius: var(--radius-notch-sm);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 .card-image .icon-btn, .package-card > .icon-btn {
-  height: 32px; width: 32px; position: absolute; right: 10px; top: 10px; z-index: 2;
+  height: 30px; width: 30px; position: absolute; right: 9px; top: 9px; z-index: 2;
   background: var(--film-paper-92);
 }
 .card-body {
-  min-width: 0; padding: 11px 3.8cqw 12px;
-  display: flex; flex-direction: column; gap: 9px;
+  min-width: 0; padding: 11px 3.6cqw 11px 3.8cqw;
+  display: flex; flex-direction: column; gap: 8px;
+  justify-content: space-between;
 }
-.card-head { display: grid; gap: 3px; }
-.card-head h2 { font-size: clamp(17px, 4.7cqw, 22px); font-weight: 650; letter-spacing: -.012em; }
+.card-head { display: grid; gap: 2px; }
+.card-head h2 { font-size: clamp(15.5px, 4.3cqw, 20px); font-weight: 650; letter-spacing: -.015em; line-height: 1.2; }
 .card-route {
-  display: flex; align-items: center; gap: 7px;
-  font-size: clamp(11px, 3.05cqw, 13px); font-weight: 500; color: var(--slate-7);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: clamp(10px, 2.8cqw, 12px); font-weight: 500; color: var(--slate-7);
 }
-.card-route i { height: 11px; width: 1px; background: var(--line); }
+.card-route i { height: 10px; width: 1px; background: var(--line); }
 .card-body .upcoming {
-  justify-self: start; margin-bottom: 1px;
-  display: inline-flex; align-items: center; gap: 5px;
-  font-weight: 650; font-size: clamp(9.5px, 2.65cqw, 11px);
-  letter-spacing: .06em; text-transform: uppercase;
+  justify-self: start; margin-bottom: 2px;
+  display: inline-flex; align-items: center;
+  font-weight: 700; font-size: clamp(8.5px, 2.4cqw, 10px);
+  letter-spacing: .07em; text-transform: uppercase;
   color: var(--accent-text); background: var(--accent-line-soft);
-  padding: 4px 9px; border-radius: var(--radius-pill);
+  padding: 3px 8px; border-radius: var(--radius-pill);
 }
-/* The four inclusions as pills, so "Flight / Hotel / Visa / Transport" reads as
-   a set of promises rather than a row of tiny words. */
 /* The shared inclusion set: a small circled icon over its label. The card
    restyles these into pills further down; the detail page keeps this form, so
    both are the same component seen at two scales. */
@@ -65,35 +62,46 @@
   border-radius: var(--radius-panel); color: var(--accent-text); background: var(--surface-cream);
   width: clamp(42px, 12cqw, 55px); height: clamp(42px, 12cqw, 55px);
 }
+/* Four pills in one row, so the inclusions stay legible without stealing the
+   height the photograph needs. The span is reset to a bare box: the circled
+   tile above belongs to the detail page, where there is room for it. */
 .package-card .included-icons {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-  margin: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(3px, 1cqw, 5px); margin: 0;
+  align-items: start; align-content: center;
 }
 .package-card .included-icons > div {
-  display: grid; justify-items: center; gap: 5px;
-  padding: 7px 2px 6px; border-radius: var(--radius-chip);
+  display: grid; justify-items: center; align-content: center; gap: 3px;
+  padding: 5px 1px 4px; border-radius: var(--radius-chip);
   background: var(--surface-cream); border: 1px solid var(--accent-line-soft);
-  font-size: clamp(9px, 2.5cqw, 11px); font-weight: 600; color: var(--slate-7);
+  font-size: clamp(8px, 2.25cqw, 10px); font-weight: 600; color: var(--slate-7);
 }
-.package-card .included-icons span { display: block; color: var(--accent-text); line-height: 0; }
-.package-card .included-icons svg { height: 17px; width: 17px; stroke-width: 1.7; }
-/* The foot: price is the anchor, the circled arrow is the way in. */
+.package-card .included-icons span {
+  display: block; width: auto; height: auto; border-radius: 0; background: none;
+  color: var(--accent-text); line-height: 0;
+}
+.package-card .included-icons svg { height: clamp(14px, 4.2cqw, 17px); width: clamp(14px, 4.2cqw, 17px); stroke-width: 1.7; }
+/* The foot: the price is the anchor, the circled arrow the way in. */
 .card-foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding-top: 9px; border-top: 1px solid var(--line-soft);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-top: 8px; border-top: 1px solid var(--line-soft);
 }
-.card-price { display: grid; gap: 0; line-height: 1.25; }
-.card-price .from-price { color: var(--slate-6); font-size: clamp(10px, 2.75cqw, 12px); white-space: normal; }
-.card-price .from-price strong { display: block; font-size: clamp(16px, 4.4cqw, 19px); color: var(--accent-text); letter-spacing: -.01em; white-space: nowrap; }
-.card-price small { font-size: clamp(9px, 2.4cqw, 10.5px); color: var(--muted); }
+.card-price { display: grid; gap: 0; line-height: 1.2; min-width: 0; }
+.card-price .from-price { color: var(--slate-6); font-size: clamp(9px, 2.4cqw, 10.5px); white-space: normal; }
+.card-price .from-price strong {
+  display: block; font-size: clamp(14px, 3.9cqw, 17.5px);
+  color: var(--accent-text); letter-spacing: -.015em; white-space: nowrap;
+}
+.card-price small { font-size: clamp(8.5px, 2.2cqw, 10px); color: var(--muted); }
 .card-go {
   display: grid; place-items: center; flex: none;
-  width: 38px; height: 38px; border-radius: var(--radius-pill);
+  width: clamp(30px, 8.5cqw, 36px); height: clamp(30px, 8.5cqw, 36px);
+  border-radius: var(--radius-pill);
   background: var(--accent); color: var(--on-dark);
   box-shadow: var(--shadow-chip);
   transition: transform var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out);
 }
-.card-go svg { width: 17px; height: 17px; }
+.card-go svg { width: 16px; height: 16px; }
 .package-card:hover .card-go { transform: translateX(2px); }
 .package-card:active .card-go { transform: scale(var(--press-scale)); }
 .from-price { color: var(--muted); font-size: clamp(12px, 3.4cqw, 15px); white-space: nowrap; }
@@ -102,11 +110,66 @@
 .search-options h2 { padding-top: 16px; border-top: 1px solid var(--line-soft); }
 .filter-actions { display: flex; align-items: center; gap: 24px; }
 .filter-actions .btn-6 { flex: 1; text-decoration: underline; text-underline-offset: 3px; color: var(--accent-text); font-size: 14px; }
+/* The group page: one lead departure worth taking, the reason groups are how
+   people travel, then the full list with its group size. */
+.group-lead {
+  display: grid; gap: 0; padding: 16px 16px 15px;
+  margin-bottom: 6px; border-radius: var(--radius-panel);
+  background: linear-gradient(160deg, var(--accent-0), var(--surface-cream) 62%);
+}
+.group-lead-tag {
+  justify-self: start; display: inline-flex; align-items: center; gap: 5px;
+  margin-bottom: 8px; padding: 4px 9px; border-radius: var(--radius-pill);
+  background: var(--accent-line-soft); color: var(--accent-text);
+  font-size: clamp(9px, 2.5cqw, 10.5px); font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase;
+}
+.group-lead-tag svg { width: 13px; height: 13px; }
+.group-lead h2 { font-size: clamp(19px, 5.2cqw, 24px); font-weight: 650; letter-spacing: -.02em; }
+.group-lead-when { margin-top: 3px; font-size: clamp(11.5px, 3.15cqw, 13px); color: var(--slate-7); }
+/* The two numbers a pilgrim weighs: how many travel with them, and how many
+   places are still open. */
+.group-lead-facts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--line-card);
+}
+.group-lead-facts div { display: grid; gap: 1px; }
+.group-lead-facts b { font-size: clamp(17px, 4.7cqw, 21px); font-weight: 700; color: var(--ink); letter-spacing: -.02em; line-height: 1.1; }
+.group-lead-facts small { font-size: clamp(9.5px, 2.6cqw, 11px); color: var(--slate-6); }
+.group-lead-cta { margin-top: 14px; }
+
+.group-head {
+  margin: clamp(18px, 2.7cqh, 24px) 2px 9px;
+  font-size: clamp(10px, 2.7cqw, 11px); font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--slate-6);
+}
+.group-why { display: grid; gap: 8px; }
+.group-why li {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 11px 13px; border-radius: var(--radius-panel);
+  background: var(--surface-cream); border: 1px solid var(--accent-line-soft);
+}
+.group-why-icon {
+  flex: none; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: var(--radius-pill);
+  background: var(--on-dark); color: var(--accent-text);
+  box-shadow: var(--shadow-hairline);
+}
+.group-why-icon svg { width: 17px; height: 17px; }
+.group-why b { display: block; font-size: clamp(12px, 3.25cqw, 13.5px); font-weight: 650; color: var(--ink); }
+.group-why small { display: block; margin-top: 2px; font-size: clamp(10.5px, 2.85cqw, 12px); line-height: 1.45; color: var(--slate-7); }
+
 .departure-row { display: grid; grid-template-columns: 22% minmax(0, 1fr) auto; align-items: center; gap: 12px; overflow: hidden; padding-right: 12px; margin-bottom: 12px; }
 .departure-row .cover { height: 96px; }
-.departure-row h2 { font-size: clamp(15px, 4.25cqw, 20px); }
-.departure-row p { font-size: clamp(11px, 3.1cqw, 14px); margin-block: 4px; }
-.departure-row .from-price { font-size: 12px; }
+.departure-row h3 { font-size: clamp(14px, 3.95cqw, 18px); font-weight: 650; letter-spacing: -.015em; }
+.departure-text { display: grid; gap: 2px; min-width: 0; }
+.departure-when { font-size: clamp(10.5px, 2.85cqw, 12px); color: var(--slate-7); }
+.departure-group {
+  display: flex; align-items: center; gap: 4px;
+  font-size: clamp(10px, 2.7cqw, 11.5px); font-weight: 600; color: var(--accent-text);
+}
+.departure-group svg { width: 12px; height: 12px; }
+.departure-row .from-price { font-size: 12px; margin-top: 2px; }
 .departure-row .btn { --button-padding: 11px; --button-height: 36px; }
 
 /* 04 · Photo, package sheet and a persistent booking action. */
@@ -116,6 +179,10 @@
 .photo-tools .icon-btn:first-child { margin-right: auto; }
 .photo-tools .icon-btn[aria-pressed=true] { color: var(--red-4); }
 .detail-panel { position: relative; margin-top: -22px; border-radius: var(--radius-cap); background: var(--on-dark); padding: clamp(17px, 2.55cqh, 25px) var(--gutter) 10px; }
+/* Only the first panel rides up over the photograph. Later panels are stacked
+   sections of the same sheet, so they must not climb over the one above them. */
+.detail-panel + .detail-panel { margin-top: 0; }
+.detail-panel + .detail-panel h2:first-child { margin-top: clamp(8px, 1.6cqh, 16px); }
 /* The head is two stacked bands instead of two competing columns: the journey on
    the left, the price on its own tinted plate at the right, so neither has to
    shrink to make room for the other. */
@@ -142,12 +209,37 @@
   letter-spacing: -.02em; text-transform: none; white-space: nowrap;
 }
 .detail-price small { font-size: clamp(9px, 2.5cqw, 11px); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+/* Stated on the package itself, not buried in a booking step: this journey
+   travels with a group, and here is what that means for you. */
+.group-note {
+  display: flex; gap: 11px; align-items: flex-start;
+  margin-top: 12px; padding: 12px 13px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-cream); border: 1px dashed var(--line-card);
+}
+.group-note > svg { flex: none; margin-top: 1px; color: var(--accent-text); }
+.group-note b { display: block; font-size: clamp(11.5px, 3.1cqw, 13px); font-weight: 650; color: var(--ink); }
+.group-note span { display: block; margin-top: 2px; font-size: clamp(10.5px, 2.85cqw, 12px); line-height: 1.45; color: var(--slate-7); }
+
 .detail-panel .included-icons { margin-block: clamp(16px, 2.4cqh, 24px); }
 .detail-panel .included-icons svg { height: 24px; width: 24px; stroke-width: 2; }
-.trip-rows { margin-bottom: 7px; }
-.trip-rows .data-rows > div { padding: clamp(8px, 1.32cqh, 12px) 3cqw; gap: 6px; }
-.trip-rows dt { color: var(--ink); display: flex; align-items: center; gap: 7px; }
-.trip-rows dd { text-align: left; width: 54%; font-weight: 500; }
+/* The three facts a pilgrim checks before booking: when it leaves, where it
+   goes, how many places are left. Each is a row with its own icon, and the rules
+   between them are drawn at card weight rather than hairline weight so the block
+   reads as a table of facts rather than as loose text. */
+.trip-rows { margin-bottom: 7px; overflow: hidden; border-radius: var(--radius-panel); }
+.trip-rows .data-rows > div { padding: clamp(9px, 1.45cqh, 13px) 3.2cqw; gap: 10px; align-items: center; }
+.trip-rows .data-rows > div + div { border-top: 1px solid var(--line-card); }
+.trip-rows dt {
+  color: var(--slate-7); display: flex; align-items: center; gap: 9px;
+  font-size: clamp(11.5px, 3.15cqw, 13px); font-weight: 600;
+  letter-spacing: .02em; text-transform: uppercase; flex: none;
+}
+.trip-rows dt svg { flex: none; color: var(--accent-text); }
+.trip-rows dd {
+  text-align: right; margin-left: auto; width: auto;
+  font-weight: 650; color: var(--ink); font-size: clamp(13px, 3.6cqw, 15.5px);
+}
 .tab-content { margin-top: 15px; }
 .tab-content h2, .tab-content h3 { margin-bottom: 13px; }
 .tab-content p { margin-bottom: 11px; color: var(--slate-8); font-size: clamp(14px, 3.9cqw, 18px); line-height: 1.55; }

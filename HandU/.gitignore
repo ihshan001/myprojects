@@ -2,3 +2,9 @@ node_modules/
 dist/
 .env*
 *.log
+
+# The PHP product's runtime artefacts.
+site/config.local.php
+site/storage/
+site/public/uploads/*
+!site/public/uploads/.gitkeep

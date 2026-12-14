@@ -15,11 +15,73 @@
 .lightbox-top { font-size: 14px; }
 .lightbox-bottom h2 { font-size: 17px; }
 .lightbox img { width: 100%; max-height: calc(var(--frame-height) - 206px); object-fit: contain; }
-.contact-row { display: flex; align-items: center; gap: 20px; padding: clamp(11px, 2.35cqh, 19px) 2cqw; font-size: clamp(15px, 4.25cqw, 18px); }
-.contact-row .tile { color: var(--green-4); background: var(--sand-2); width: 47px; height: 47px; }
-.contact-row b { display: block; font-weight: 700; }
-.contact-row span { overflow-wrap: anywhere; }
-a.contact-row:hover { color: var(--accent-text); }
+/* Contact reads in one order: the thing most people want (a WhatsApp chat) is
+   the biggest object on the page, the slower routes are a tidy list under it,
+   and the office hours answer the question the phone number cannot. */
+.contact-panel { padding-inline: var(--gutter); }
+.contact-lead {
+  max-width: 34ch; margin: 0 auto clamp(16px, 2.6cqh, 22px);
+  text-align: center; font-size: clamp(12.5px, 3.4cqw, 14px);
+  line-height: 1.55; color: var(--slate-7);
+}
+.contact-cta-main {
+  display: flex; align-items: center; gap: 13px;
+  padding: clamp(13px, 2.1cqh, 17px) 16px;
+  border-radius: var(--radius-panel);
+  background: var(--green-4); color: var(--on-dark);
+  box-shadow: var(--shadow-lift);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.contact-cta-main:active { transform: scale(var(--press-scale)); }
+.contact-cta-main > svg:first-child { flex: none; width: 26px; height: 26px; }
+.contact-cta-main > svg:last-child { flex: none; width: 18px; height: 18px; opacity: .8; margin-left: auto; }
+.contact-cta-main div { display: grid; gap: 1px; min-width: 0; }
+.contact-cta-main b { font-size: clamp(14.5px, 4cqw, 16.5px); font-weight: 700; letter-spacing: -.01em; }
+.contact-cta-main span { font-size: clamp(10.5px, 2.9cqw, 12px); opacity: .85; }
+.contact-cta-note {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  margin-top: 9px; font-size: clamp(10.5px, 2.85cqw, 12px); color: var(--muted);
+}
+.contact-cta-note svg { width: 13px; height: 13px; }
+.contact-head {
+  margin: clamp(20px, 2.9cqh, 26px) 2px 9px;
+  font-size: clamp(10px, 2.7cqw, 11px); font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--slate-6);
+}
+.contact-list { display: grid; gap: 8px; }
+.contact-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: clamp(10px, 1.7cqh, 14px) 14px;
+  border-radius: var(--radius-panel);
+  font-size: clamp(13.5px, 3.7cqw, 15.5px);
+}
+.contact-row .tile { flex: none; color: var(--green-4); background: var(--surface-cream); width: 40px; height: 40px; }
+.contact-text { display: grid; gap: 1px; min-width: 0; }
+.contact-row b { font-weight: 650; color: var(--ink); }
+.contact-row span { color: var(--slate-7); font-size: clamp(11.5px, 3.15cqw, 13px); overflow-wrap: anywhere; }
+.contact-go { flex: none; margin-left: auto; color: var(--slate-5); display: grid; place-items: center; }
+.contact-go svg { width: 17px; height: 17px; }
+/* The closing nudge on the FAQ screen: copy above the button on a phone. */
+.faq-cta { margin-top: 22px; padding: 18px; border: 1px solid var(--line-card); border-radius: var(--radius-panel); background: var(--surface-cream); }
+.faq-cta h2 { font-size: clamp(17px, 4.8cqw, 21px); }
+.faq-cta p { margin-block: 4px 14px; font-size: clamp(12.5px, 3.4cqw, 14px); }
+a.contact-row:hover b { color: var(--accent-text); }
+a.contact-row:hover .contact-go { color: var(--accent-text); }
+.contact-hours {
+  display: flex; align-items: center; gap: 11px;
+  margin-top: 14px; padding: 12px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-cream); border: 1px dashed var(--line-card);
+}
+.contact-hours > svg { flex: none; width: 16px; height: 16px; color: var(--accent-text); }
+.contact-hours div { display: grid; gap: 1px; }
+.contact-hours b { font-size: clamp(11.5px, 3.1cqw, 13px); font-weight: 650; color: var(--ink); }
+.contact-hours span { font-size: clamp(10.5px, 2.85cqw, 12px); color: var(--slate-6); }
+.contact-foot {
+  margin-top: 16px; text-align: center;
+  font-size: clamp(9.5px, 2.6cqw, 11px); letter-spacing: .03em;
+  text-transform: uppercase; color: var(--muted);
+}
 
 /* 12, 23 & 24 · Receipt and full-bleed photographic screens. */
 .success { text-align: center; padding-top: calc(var(--safe-top) + 2.8cqh); }
@@ -32,6 +94,39 @@ a.contact-row:hover { color: var(--accent-text); }
 .success p:not(.caption) { font-size: clamp(15px, 4.15cqw, 18px); margin: 19px 11px; line-height: 1.65; color: var(--slate-8); }
 .reference-line { margin: 17px auto 10px; font-size: 15px; }
 .reference-line strong { margin-left: 7px; }
+
+/* The booking number is the thing the customer must keep. It gets its own
+   card, in the receipt's own voice, with a copy button that never needs a
+   keyboard and a line about screenshotting the page. */
+.reference-card {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px;
+  margin: 20px 0 12px; padding: 16px 18px; text-align: left;
+  border: 1px dashed var(--accent); border-radius: var(--radius-panel);
+  background: var(--surface-cream);
+}
+.reference-card-label {
+  grid-column: 1 / -1; font-size: 11.5px; font-weight: 650; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--accent-text);
+}
+.reference-card-number {
+  font-family: var(--font-mono); font-size: clamp(19px, 5.2cqw, 23px); font-weight: 700;
+  letter-spacing: .04em; color: var(--ink); -webkit-user-select: all; user-select: all;
+}
+.reference-card-copy {
+  border: 1px solid var(--accent); color: var(--ink); background: var(--on-dark);
+  border-radius: var(--radius-pill); padding: 8px 14px; font-size: 12.5px; font-weight: 650;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.reference-card-copy:hover { background: var(--accent); color: var(--on-dark); }
+.reference-card-done { font-size: 12px; font-weight: 650; color: var(--pine); }
+.reference-advice {
+  display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start;
+  text-align: left; margin: 0 0 8px; padding: 13px 15px;
+  border-radius: var(--radius-control); background: var(--surface-mist);
+}
+.reference-advice svg { color: var(--accent-text); margin-top: 1px; }
+.reference-advice p { font-size: 13px; line-height: 1.55; color: var(--slate-8); margin: 0; }
+.reference-advice strong { color: var(--ink); }
 .madinah { position: relative; height: 100%; }
 .madinah .icon-btn, .thank-you .icon-btn { position: absolute; top: calc(var(--safe-top) + 3cqh); left: 4cqw; }
 .madinah .brand { position: absolute; top: max(calc(var(--safe-top) + 8px), 6cqh); left: 50%; transform: translateX(-50%); --mark: min(20cqw, 10cqh); font-size: min(6cqw, 3cqh); }

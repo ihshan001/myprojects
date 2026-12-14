@@ -154,6 +154,10 @@
   --type-display: 'Playfair Display', Georgia, serif;
   --font-sans: var(--type-sans);
   --font-display: var(--type-display);
+  /* The booking number reads best in figures that cannot be confused: I, 1 and
+     l all look different. Declared here so it is an app token, not a value
+     borrowed from the utility layer. */
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   --type-heading-weight: 600;
   --type-heading-track: -.025em;
   --type-eyebrow-track: .17em;
@@ -342,6 +346,11 @@
   --line-motif: var(--sand-6);
   --line-pale: var(--sand-1);
   --line-strong: var(--sand-5);
+  /* The edge a card or panel draws on paper. Deliberately darker than
+     --line-soft: a hairline that is only just visible reads as a smudge on a
+     phone screen, and a card needs a definite edge to hold its shape. */
+  --line-card: var(--sand-4);
+  --line-card-focus: var(--sand-5);
 
   /* Photographs */
   --photo-placeholder: var(--brand-photo);
@@ -387,9 +396,19 @@
   --film-accent-23: color-mix(in srgb, var(--brand-accent) 23%, transparent);
   --film-cream-0: transparent;
   --film-cream-40: color-mix(in srgb, var(--film-cream-tone) 40%, transparent);
+  --film-cream-64: color-mix(in srgb, var(--film-cream-tone) 64%, transparent);
   --film-cream-91: color-mix(in srgb, var(--film-cream-tone) 91%, transparent);
   --film-ivory-54: color-mix(in srgb, var(--brand-ivory) 54%, transparent);
   --film-ivory-80: color-mix(in srgb, var(--brand-ivory) 80%, transparent);
+  /* The top bar is translucent so the photograph reads through it while the
+     controls stay legible — it is chrome over the page, not a band beside it. */
+  --h-top-bg: color-mix(in srgb, var(--brand-paper) 86%, transparent);
+  /* The top bar's own timing, and the instantaneous move it makes when the
+     visitor has asked for reduced motion. Kept here so the bar's behaviour is
+     retimed with the rest of the motion rather than in page CSS. */
+  --h-top-duration: var(--dur-base);
+  --h-top-duration-reduced: 1ms;
+  --h-top-delay-reduced: 0ms;
   --film-wash-20: color-mix(in srgb, var(--hero-wash) 20%, transparent);
   --film-wash-54: color-mix(in srgb, var(--hero-wash) 54%, transparent);
   --film-wash-80: color-mix(in srgb, var(--hero-wash) 80%, transparent);

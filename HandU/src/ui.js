@@ -11,7 +11,7 @@ import {
   Globe, BadgeCheck, Headset, HandHeart, BadgeDollarSign, Compass, PencilLine, Send,
   ExternalLink, Copy, Images, House, CircleHelp, Info, MoonStar, CircleAlert, Tag, ClipboardPenLine, PhoneCall,
   ShieldCheck, Clock, Star, Quote, ArrowUpRight, Building2,
-  Diamond, Link, ClipboardList, Briefcase, Play, Store, Box,
+  Diamond, Link, ClipboardList, Briefcase, Play, Store, Box, Wallet,
 } from 'lucide'
 
 const icons = {
@@ -21,7 +21,7 @@ const icons = {
   Globe, BadgeCheck, Headset, HandHeart, BadgeDollarSign, Compass, PencilLine, Send,
   ExternalLink, Copy, Images, House, CircleHelp, Info, MoonStar, CircleAlert, Tag, ClipboardPenLine, PhoneCall,
   ShieldCheck, Clock, Star, Quote, ArrowUpRight, Building2,
-  Diamond, Link, ClipboardList, Briefcase, Play, Store, Box,
+  Diamond, Link, ClipboardList, Briefcase, Play, Store, Box, Wallet,
 }
 export function icon(name, size = 20, fill = false) {
   if (!name) return nothing

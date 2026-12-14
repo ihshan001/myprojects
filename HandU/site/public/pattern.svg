@@ -1,0 +1,12 @@
+<!-- Neutral stencil: the colour comes from --pattern in theme.css, so a
+     rebrand recolours the texture without touching this file. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width=".85">
+  <defs>
+    <g id="star">
+      <path d="M-18-18h10L0-26l8 8h10v10l8 8-8 8v10H8L0 26l-8-8h-10V8l-8-8 8-8Z"/>
+      <path d="m0-60 18 42 42 18-42 18L0 60l-18-42-42-18 42-18Z"/>
+      <path d="M-42-42h24L0-60l18 18h24v24L60 0 42 18v24H18L0 60l-18-18h-24V18L-60 0l18-18Z"/>
+    </g>
+  </defs>
+  <use href="#star" x="60" y="60"/><use href="#star"/><use href="#star" x="120"/><use href="#star" y="120"/><use href="#star" x="120" y="120"/>
+</svg>

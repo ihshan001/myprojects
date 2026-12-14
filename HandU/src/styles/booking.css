@@ -37,6 +37,7 @@
 .tier-options .radio-card + .radio-card { margin-top: 6px; }
 .traveler-options .caption { margin: 13px 0; font-size: 12px; }
 .estimate { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+
 .estimate strong { font-size: 18px; }
 .personal-info h2:not(:first-child) { padding-top: 2.25cqh; border-top: 1px solid var(--line-soft); }
 .compact { gap: 2px; }

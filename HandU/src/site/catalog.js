@@ -213,15 +213,20 @@ export function siteDepartures() {
     ${siteHeader('/departures')}
     <div class="d-listing">
       <div class="d-listing-head"><div><p class="d-eyebrow"><span></span>Scheduled Groups</p><h1>Group Departures</h1>
-        <p>Travel with a guided group and a coordinator who knows the route.</p></div></div>
+        <p>Every journey here travels as a group — one coach, one hotel block, one guide. It is how pilgrimage is affordable, and how it is normally done.</p></div></div>
       ${segments('Group type', ['All', 'Umrah', 'Hajj'], type, value => go(value === 'All' ? '/departures' : `/departures?type=${value}`, true))}
     </div>
+    <ul class="d-group-why">
+      <li>${icon('BusFront', 20)}<b>One coach</b><small>Airport to hotel and back, with the whole party.</small></li>
+      <li>${icon('Users', 20)}<b>A guide throughout</b><small>Someone with the group through every rite, in your language.</small></li>
+      <li>${icon('Wallet', 20)}<b>Shared cost</b><small>Shared transport and rooms keep the package affordable.</small></li>
+    </ul>
     <div class="d-table">
-      ${trips.map(({ pkg, date }) => html`<div class="d-table-row">
+      ${trips.map(({ pkg, date, returns, seats, group }) => html`<div class="d-table-row">
         <span class="d-table-photo">${photo(pkg.cover, pkg.name, true)}</span>
-        <div><b>${pkg.name}</b><small>${pkg.type} · ${pkg.stars}-star · ${pkg.days} days</small></div>
-        <span>${icon('CalendarDays', 16)}${shortDate(date)}</span>
-        <span>${icon('Users', 16)}${pkg.type === 'Hajj' ? 'Guided group' : 'Group of 24'}</span>
+        <div><b>${pkg.name}</b><small>${shortDate(date)} – ${shortDate(returns)} · ${pkg.days} days</small></div>
+        <span>${icon('Users', 16)}${group} travelling</span>
+        <span class="d-seats">${seats} places left</span>
         <strong>${money(priceOf(pkg))}</strong>
         ${button('View', { href: detailUrl(pkg, date), size: 'sm' })}
       </div>`)}

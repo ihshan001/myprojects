@@ -205,7 +205,7 @@ export function home() {
   return html`<div class="screen-scroll h-home">
     <h1 class="sr-only">Nur Al-Haram Hajj &amp; Umrah journeys</h1>
 
-    <header class="h-top" data-reveal>
+    <header class="h-top">
       <button type="button" class="h-burger" aria-label="Open navigation" @click=${() => go('/menu')}>
         <span></span><span></span><span></span>
       </button>
@@ -233,6 +233,13 @@ export function home() {
     </section>
 
     ${quickLinks()}
+
+    <a class="h-group" href="/departures" data-reveal>
+      <span class="h-group-icon">${icon('Users', 20)}</span>
+      <div><b>Everyone travels as a group</b>
+        <small>One coach, shared hotels and a guide for the whole party — that is what keeps the price down and the rites simple.</small></div>
+      ${icon('ArrowRight', 15)}
+    </a>
 
     <ul class="h-credentials" data-reveal aria-label="Credentials">
       ${credentials.map(([glyph, title, detail]) => html`<li>

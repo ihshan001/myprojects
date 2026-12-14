@@ -93,6 +93,106 @@ Icon buttons (`.icon-btn-1` to `-4`), panels (`.surface-1` to `-3`), badges, ico
 
 Below 960 px, or in portrait, the stage fills the window (`--frame-width: 100vw`, `--frame-height: 100dvh`). From 600 px up it becomes the centred rounded frame from the references, capped at `462 px` wide and `100dvh - 32px` tall. `#app` is a size container, so the stage type scales with `cqw`/`cqh` tokens in `src/styles/system.css` and stays legible from a small phone to the framed view. `src/styles/site.css` never applies there; add phone changes to the stage sheets, and desktop changes to `site.css` under its media query.
 
+## The same design on a desktop
+
+The PHP product ships the phone design and one wide-screen layer:
+`src/styles/desktop.css`, imported last and wrapped in
+`@media (min-width: 960px) and (orientation: landscape)`. Nothing in it restyles
+a component — the colours, type, radii and spacing scale are the phone sheets'.
+
+It exists because the stage is measured in artboard units: `--u` is one pixel of
+the 352-wide reference, calculated from the stage width. At 462 px that is right.
+Widen the frame to a desktop and the same multiplication makes the page four
+times too big — a 750 px hero and 114 px shortcut icons. The wide layer therefore
+
+- widens the frame to 1120 px but holds `--u` near its phone value, and restates
+  the handful of home-page sizes in pixels for a desktop type scale;
+- spends the extra width on arrangement: card grids instead of drifting
+  carousels, the photograph beside the about copy, the WhatsApp card beside the
+  other ways to contact the office, the next group beside the reasons for
+  travelling in one, one reading measure on the policy pages and the forms;
+- turns the pieces that were pinned to the window (the home bar, the chat
+  button, the toast) into children pinned to the frame, and gives the menu the
+  `.screen` wrapper the stage's flex column needs.
+
+The phone screenshots are unchanged by any of it: every rule is inside the wide
+query. When adding a screen, build it for the stage first; only add wide rules
+where a full-width phone layout reads badly across 1120 px.
+
+Every route as it renders at 1440×900 is in `docs/desktop/` — one WebP per
+screen, taken from the PHP templates with the built stylesheet.
+
+## Photographs
+
+Every image the office adds, and every image already in this repository, is
+WebP. The admin converts anything it is given — JPEG, PNG, GIF, BMP, a phone
+photo with the rotation flag set — into two WebP files: one full width (1600 px,
+quality 82) and one small one (600 px) for cards and thumbnails. A 4 MB phone
+photo lands at roughly 200 kB. The conversion lives in
+`site/app/support/Photo.php` and needs PHP's `gd` extension with WebP support;
+on a host without it the upload still succeeds and the original is kept, with a
+plain note on screen saying so.
+
+## Where a booking goes
+
+A web request is never a confirmed booking. The server validates the party,
+the date and the options, re-prices it, writes one row to `enquiries` with
+status `new` — which the office sees as **Pending**, "we'll get back to you" —
+and only then tries to tell somebody. The customer is shown their reference with
+a copy button and told to screenshot the page.
+
+Telling the office is a queue, not a single mail call. On every booking the site
+writes one row per channel to the `alerts` table and attempts each in turn:
+
+| Channel | What it does | Set up in |
+|---|---|---|
+| `sms` | Texts the number within seconds. Works on any phone, no app. | Settings → How bookings reach you |
+| `whatsapp` | Left queued for a worker with the Meta token. | same |
+| `email` | `mail()` to the office address — the backstop that always works. | same |
+
+A failed channel stays in the queue with the reason, and the dashboard shows it,
+so a dead gateway can never cost the office a booking. Point a cron job at
+`/cron-alerts?key=<cron_key>` every five minutes and the queue retries each row by
+its own channel. `site/tests/alerts.php` covers the whole path.
+
+**Which channel to buy first.** For an office of a few people, a text message is
+the right first choice: it needs no app, no smartphone, and no staff member
+watching a screen. Dialog and Mobitel both sell a simple HTTPS send API to Sri
+Lankan businesses at a few rupees a message; Twilio works too, and is already
+supported by name. WhatsApp is the better *second* channel if staff already live
+in WhatsApp, but the Cloud API needs a Meta business account and a verified
+number, which is a fortnight of paperwork. The email backstop means bookings
+reach the office from day one, before either is wired up.
+
+## Running the PHP product
+
+The shippable product is the PHP one, in `site/`. It needs PHP 8.2+, one MySQL
+database and a cPanel-style host; there is no build step on the server.
+
+**Locally, without a web server:** `node tools/php-dev-server.cjs` serves
+`site/public` on <http://localhost:8080> through php-wasm, seeds the demo
+database from `site/database/`, and prints a demo login for the back office. What
+you click is the real front controller, not a mock. Edits made there are written
+back to `site/storage/demo.sqlite`, so they survive a restart; `--fresh` rebuilds
+the demo. Photographs uploaded in the back office are copied to
+`site/public/uploads/`.
+
+**On the host:** upload `site/`, point the domain at `site/public`, then open
+`/install` and give it the database details. The installer writes
+`site/config.local.php`, creates the tables, seeds the content and asks for the
+first admin account. It refuses to run twice.
+
+**Back office** at `/admin`: dashboard, packages and their departures, enquiries
+(exportable as CSV), every piece of copy on the public site, settings, photos,
+staff accounts and an activity log. Nothing a visitor reads is hard-coded — if
+it appears on the site, it is a row the office can edit.
+
+**Tests:** `./tools/test-all.sh` runs the pricing, booking, route, admin and
+install suites plus the template guards. They run against SQLite through
+`tools/php-run.cjs`, because that is the driver this sandbox has; MySQL is the
+deployment target and `site/tests/install.php --sqlite` covers the installer's
+SQL translation.
+
 ## Requests & going live
 
 The website accepts **requests**, not immediate reservations. The server validates traveler counts, dates and selected options, recalculates the total and writes one private JSON file per request to `~/.local/share/handu/requests` by default. A successful write returns a reference such as `NAH-1A2B3C4D`. No public endpoint lists or reads these files. Set `HANDU_DATA_DIR` to a private, writable, persistent directory outside the site when deploying. Preview storage is temporary; use test data only.
