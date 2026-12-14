@@ -53,6 +53,7 @@ $notes = [
            row would be a long scroll for no reason. */ ?>
   <div class="a-grid2 a-settings">
   <?php foreach ($grouped as $group => $items): ?>
+  <?php $printedHeading = null;   // each card starts with its own first heading ?>
   <div class="a-card"<?= $group === 'alerts' ? ' id="alerts"' : '' ?>>
     <h2><?= e($group === 'alerts' ? 'How bookings reach you' : ucfirst($group)) ?></h2>
     <?php if ($group === 'alerts'): ?>
@@ -65,12 +66,14 @@ $notes = [
     <?php endif ?>
     <?php foreach ($items as $item): ?>
     <?php /* A small heading whenever the subject changes, so 26 fields read as
-             half a dozen short groups rather than one wall. */ ?>
+             half a dozen short groups rather than one wall. Tracked per
+             destination: `$printedHeading` starts empty because each column
+             prints its own first heading. */ ?>
     <?php
       $heading = self_setting_heading($item['key']);
-      if ($heading !== $lastHeading) { $lastHeading = $heading; }
+      $printedHeading = $printedHeading ?? null;
     ?>
-    <?php if ($heading !== '' && $heading !== ($printedHeading ?? null)): $printedHeading = $heading; ?>
+    <?php if ($heading !== '' && $heading !== $printedHeading): $printedHeading = $heading; ?>
     <h3 class="a-subhead"><?= e($heading) ?></h3>
     <?php endif ?>
     <?php /* A masked field for the provider key: it is a secret, and showing it

@@ -98,6 +98,35 @@ foreach (array_keys($areas) as $area) {
 }
 check('  and between them they cover every setting', $total >= count($stored), true);
 
+// Every screen, opened, with its output read for warnings. A notice is how a
+// template bug shows up before anybody notices the layout is wrong — the
+// settings page shipped an "Undefined variable" for a while because nothing
+// looked at what a rendered page contained.
+$screens = ['admin', 'admin/menu', 'admin/enquiries', 'admin/enquiries?kind=contact',
+    'admin/enquiry/1', 'admin/booking/new', 'admin/packages', 'admin/package/1',
+    'admin/package/0', 'admin/departures', 'admin/departures/1', 'admin/content',
+    'admin/content/pages', 'admin/content/hotels', 'admin/content/policies',
+    'admin/media', 'admin/users', 'admin/audit'];
+foreach ($screens as $screen) {
+    ob_start(); $admin->handle($screen); $page = ob_get_clean();
+    // Only template-level problems count. "PHP Request Startup" warnings are the
+    // harness talking to itself: this script has already printed results by the
+    // time a later screen asks PHP to set a header, and PHP says so.
+    $quiet = true;
+    $why = '';
+    if (preg_match_all('/^\s*(Warning|Notice|Fatal error):\s*(.+)$/m', $page, $all, PREG_SET_ORDER)) {
+        foreach ($all as $one) {
+            if (str_contains($one[2], 'PHP Request Startup')) {
+                continue;
+            }
+            $quiet = false;
+            $why = substr(preg_replace('/\s+/', ' ', $one[0]), 0, 160);
+            break;
+        }
+    }
+    check('no warnings from ' . $screen, $quiet, $quiet ? '' : ($why ?? 'a warning'));
+}
+
 ob_start(); $admin->handle('admin/media'); $media = ob_get_clean();
 check('media library renders', str_contains($media, 'Upload a photo'));
 // Every photograph on disk should be a row: the point of the migration is

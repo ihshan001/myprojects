@@ -200,7 +200,20 @@ function rate_limit(string $bucket, int $max, int $seconds): bool
  */
 function self_setting_heading(string $key): string
 {
+    // Seeded under `splash` but stored as title_1 / sub_1, so the key alone
+    // cannot say where they belong. Listed here rather than guessed.
+    $splash = ['title_1', 'title_2', 'sub_1', 'sub_2'];
+    if (in_array($key, $splash, true)) {
+        return 'The screen shown while the site loads';
+    }
+
+    // Longest prefix first: 'about_photo' must win over 'about', or the photo
+    // fields get filed under the About page and the heading prints twice.
     $families = [
+        'about_photo' => 'The photograph on the About page',
+        'stat_rating_label' => 'The numbers we quote',
+        'question' => 'The quiz on WhatsApp',
+        'opening' => 'The first WhatsApp message',
         'screen' => 'What the page calls itself',
         'hero' => 'The headline at the top',
         'group_strip' => 'The strip under the headline',
@@ -214,9 +227,7 @@ function self_setting_heading(string $key): string
         'cta' => 'The call to action',
         'about' => 'The About page',
         'stat' => 'The numbers we quote',
-        'splash' => 'The splash screen',
-        'question' => 'The quiz on WhatsApp',
-        'opening' => 'The first WhatsApp message',
+        'splash' => 'The screen shown while the site loads',
     ];
     foreach ($families as $prefix => $heading) {
         if ($key === $prefix || str_starts_with($key, $prefix . '_')) {
