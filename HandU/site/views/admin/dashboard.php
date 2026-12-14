@@ -13,6 +13,7 @@
  * @var int   $departureCount
  * @var int   $released
  * @var int   $revenue
+ * @var int   $collected
  * @var array $alertCounts
  * @var array $alertFailures
  * @var array $alertTargets
@@ -55,7 +56,10 @@ foreach ($nextDepartures as $d) {
   <a class="a-tile" href="<?= e(url('admin/departures')) ?>">
     <span class="a-tile-label">Confirmed on the books</span>
     <b class="a-tile-num"><?= $confirmed ?></b>
-    <span class="a-tile-foot"><?= e(App\Support\Money::format($revenue)) ?></span>
+    <span class="a-tile-foot">
+      <?= e(App\Support\Money::format($collected)) ?> received
+      <?php if ($revenue > $collected): ?>· <?= e(App\Support\Money::format($revenue - $collected)) ?> still to come<?php endif ?>
+    </span>
   </a>
   <a class="a-tile <?= $nearlyFull > 0 ? 'nearly' : '' ?>" href="<?= e(url('admin/departures')) ?>">
     <span class="a-tile-label">Dates nearly full</span>

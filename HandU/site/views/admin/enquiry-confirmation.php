@@ -22,7 +22,9 @@ foreach (['adults' => 'Adult', 'children' => 'Child', 'infants' => 'Infant'] as 
     }
 }
 $total = (int)($enquiry['total_lkr'] ?? 0);
-$paidSoFar = 0;   // no payments module yet; the sheet says so honestly
+// Read from the ledger on the booking screen, so the sheet the customer is
+// handed matches what the office recorded.
+$paidSoFar = (int) ($paid ?? 0);
 $outstanding = max(0, $total - $paidSoFar);
 ?>
 <!doctype html>
@@ -155,7 +157,12 @@ $outstanding = max(0, $total - $paidSoFar);
 
 <footer>
   <?= e($company) ?><?php if (!empty($offices['licence'])): ?> · <?= e($offices['licence']) ?><?php endif ?>.
-  This sheet confirms a booking, not a payment. Keep it safe.
+  <?php if ($paidSoFar === 0): ?>
+    This sheet confirms your booking, not a payment. Keep it safe.
+  <?php else: ?>
+    This sheet confirms your booking and the payments received so far.
+    It is not a tax invoice; the office gives a receipt for each payment. Keep it safe.
+  <?php endif ?>
 </footer>
 </body>
 </html>

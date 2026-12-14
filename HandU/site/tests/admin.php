@@ -43,6 +43,9 @@ check('dashboard renders', str_contains($dash, 'Waiting for a call back'));
 check('  the three decisions are shown',
     str_contains($dash, 'Waiting for a call back') && str_contains($dash, 'Confirmed on the books')
     && str_contains($dash, 'Dates nearly full'));
+// The owner's first question is money: the dashboard must say what has come
+// in, not just what has been promised.
+check('  it says what has been received', str_contains($dash, 'received'), true);
 check('  admin nav present', str_contains($dash, 'a-nav'));
 
 ob_start(); $admin->handle('admin/packages'); $list = ob_get_clean();

@@ -51,6 +51,30 @@ final class Migrations
                 ],
             ],
         ],
+        [
+            3,
+            'Start recording money received against a booking',
+            [],
+            [
+                // The same DDL as schema.sql, so a fresh install and an upgrade
+                // end up with tables that match instead of merely similar.
+                // "IF NOT EXISTS" is what makes re-running safe on a database
+                // that already came from schema.sql (a seeded demo install).
+                "CREATE TABLE IF NOT EXISTS payments (
+                   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                   enquiry_id INT UNSIGNED NOT NULL,
+                   amount_lkr INT UNSIGNED NOT NULL,
+                   method VARCHAR(30) NOT NULL DEFAULT 'cash',
+                   reference VARCHAR(60) NOT NULL DEFAULT '',
+                   note VARCHAR(200) NOT NULL DEFAULT '',
+                   received_on DATE NOT NULL,
+                   recorded_by INT UNSIGNED DEFAULT NULL,
+                   created_at DATETIME NOT NULL,
+                   PRIMARY KEY (id),
+                   KEY idx_payment_enquiry (enquiry_id)
+                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+            ],
+        ],
     ];
 
     /**
@@ -60,9 +84,18 @@ final class Migrations
     public static function run(): void
     {
         try {
+            // A database with no schema at all is not an old install, it is one
+            // the installer is about to build. Migrating first would create
+            // tables that schema.sql then tries to create again, and the import
+            // would die halfway. Let the installer own a blank database.
+            if (!self::hasSchema()) {
+                return;
+            }
             self::ensureVersionTable();
             $current = self::current();
-            foreach (self::STEPS as [$version, $label, $tables]) {
+            foreach (self::STEPS as $step) {
+                [$version, $label, $tables] = $step;
+                $statements = $step[3] ?? [];
                 if ($version <= $current) {
                     continue;
                 }
@@ -70,6 +103,9 @@ final class Migrations
                     foreach ($columns as $column => $definition) {
                         self::addColumn($table, $column, $definition);
                     }
+                }
+                foreach ($statements ?? [] as $statement) {
+                    q(self::dialect($statement));
                 }
                 q('INSERT INTO schema_version (version, note, applied_at) VALUES (?,?,?)',
                     [$version, $label, gmdate('Y-m-d H:i:s')]);
@@ -81,6 +117,17 @@ final class Migrations
             // that still works beats one that explains itself with a stack trace.
             error_log('migration: ' . $e->getMessage());
         }
+    }
+
+    /** Has schema.sql been imported here already? */
+    private static function hasSchema(): bool
+    {
+        $sqlite = db()->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'sqlite';
+        $sql = $sqlite
+            ? "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'enquiries'"
+            : "SELECT COUNT(*) FROM information_schema.tables
+                WHERE table_schema = DATABASE() AND table_name = 'enquiries'";
+        return (int) scalar($sql, [], 0) > 0;
     }
 
     public static function current(): int
@@ -154,6 +201,19 @@ final class Migrations
         } catch (\Throwable $e) {
             return false;
         }
+    }
+
+    /**
+     * Put a statement into the dialect this database speaks.
+     */
+    private static function dialect(string $sql): string
+    {
+        $sqlite = db()->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'sqlite';
+        // Statements are written once, in MySQL's spelling, because that is what
+        // ships. The demo and the tests run on SQLite and reuse the same
+        // translator the schema file goes through, so there is still only one
+        // description of this table.
+        return $sqlite ? SqlDialect::toSqlite($sql) : $sql;
     }
 
     private static function quote(string $name): string

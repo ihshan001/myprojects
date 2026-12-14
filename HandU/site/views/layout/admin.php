@@ -408,6 +408,31 @@ $here = $pageTitle ?? 'Admin';
   @media (pointer: coarse) { .a-call { min-height: 44px; } }
   /* The padlock on a customer's booking. Two states, said in words: the office
      should never have to guess whether they are editing the customer's words. */
+  /* Screen-reader only: an icon button still needs a name spoken aloud. */
+  .a-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  /* Money: the figure the office is asked about on the phone, then the
+     receipts, then the smallest possible form to add one. */
+  .a-money { border-left: 3px solid #0f766e; }
+  .a-moneyhead { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start;
+    justify-content: space-between; margin-bottom: 16px; }
+  .a-moneyfigure { text-align: right; line-height: 1.2; }
+  .a-moneyfigure span { display: block; font-size: 11.5px; text-transform: uppercase;
+    letter-spacing: .04em; color: #6b7280; }
+  .a-moneyfigure b { font-size: 24px; color: #111; font-variant-numeric: tabular-nums; }
+  .a-receipts { list-style: none; margin: 0 0 18px; padding: 0; }
+  .a-receipt { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between;
+    padding: 11px 0; border-top: 1px solid rgba(0,0,0,.08); }
+  .a-receipt b { font-variant-numeric: tabular-nums; }
+  .a-receiptmeta { display: block; font-size: 12.5px; color: #6b7280; margin-top: 2px; }
+  .a-receiptnote { margin: 4px 0 0; font-size: 13px; color: #374151; }
+  .a-moneyform { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0 12px; align-items: end; border-top: 1px solid rgba(0,0,0,.08); padding-top: 14px; }
+  .a-moneyform .a-field { margin-bottom: 12px; }
+  .a-moneyform .a-field span { font-size: 12.5px; font-weight: 600; color: #374151; }
+  .a-moneyform .a-field span em { font-style: normal; font-weight: 400; color: #9ca3af; }
+  .a-field-wide { grid-column: 1 / -1; }
+  @media (min-width: 720px) { .a-moneyfigure b { font-size: 30px; } }
   .a-lock.is-locked { border-left: 3px solid #0f766e; }
   .a-lock.is-open { border-left: 3px solid #b45309; background: #fffbf3; }
   .a-lockrow { display: flex; gap: 12px; align-items: flex-start; }

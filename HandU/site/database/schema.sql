@@ -363,6 +363,28 @@ CREATE TABLE schema_meta (
   PRIMARY KEY (`key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- ---------------------------------------------------------------- payments
+-- Money received against a booking.
+--
+-- Deliberately a ledger, not a boolean: "paid" is not true or false in this
+-- business, it is a deposit now and the balance before the flight. Each row is
+-- one receipt, so the total received is the sum of the rows and a mistake is
+-- corrected by adding a note rather than overwriting history.
+CREATE TABLE payments (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  enquiry_id    INT UNSIGNED NOT NULL,
+  amount_lkr    INT UNSIGNED NOT NULL,
+  method        VARCHAR(30)  NOT NULL DEFAULT 'cash',   -- cash|bank|card|other
+  reference     VARCHAR(60)  NOT NULL DEFAULT '',       -- receipt no or slip
+  note          VARCHAR(200) NOT NULL DEFAULT '',
+  received_on   DATE         NOT NULL,
+  recorded_by   INT UNSIGNED DEFAULT NULL,
+  created_at    DATETIME     NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_payment_enquiry (enquiry_id, received_on),
+  CONSTRAINT fk_payment_enquiry FOREIGN KEY (enquiry_id) REFERENCES enquiries (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 INSERT INTO schema_meta (`key`, value) VALUES ('version', '1');
 INSERT INTO schema_meta (`key`, value) VALUES ('installed_at', '');
 -- Filled in by the installer if the sample data fails to load, so the state is

@@ -162,9 +162,49 @@ foreach (['NAH-DEMO0001', 'Amina Farook', 'Classic Umrah', 'Still to pay'] as $w
 }
 check('  it is a document, not a screen', str_contains($letter, 'a-nav'), false);
 check('  and it prints', str_contains($letter, '@media print'), true);
+// The claim has to be absent in substance, not just in wording: no figure was
+// received for this booking, so the sheet says so in the footer and shows zero.
 check('  it does not claim money was received',
-    str_contains($letter, 'confirms a booking, not a payment'), true);
+    str_contains($letter, 'not a payment'), true);
+check('  and shows nothing received', str_contains($letter, 'LKR 0'), true);
 q("UPDATE enquiries SET status = 'new' WHERE id = 1");
+
+// --- Money received -------------------------------------------------------
+// "Has this person paid?" has no yes/no answer in this business: a deposit
+// arrives when they book, the balance before the flight. So the ledger is the
+// record, and what is owed is the total minus what the ledger holds.
+$total = (int) scalar('SELECT total_lkr FROM enquiries WHERE id = 1', [], 0);
+check('a fresh booking has received nothing', App\Data\Payments::totalFor(1), 0);
+check('  and refuses an amount of nothing',
+    App\Data\Payments::record(1, ['amount' => '0'], 1) !== null, true);
+check('  and reads a receipt typed with commas',
+    App\Data\Payments::record(1, ['amount' => '1,50,000', 'method' => 'bank', 'reference' => 'SLIP-9'], 1), null);
+check('  the ledger holds what was received', App\Data\Payments::totalFor(1), 150000);
+App\Data\Payments::record(1, ['amount' => '25000', 'method' => 'cash'], 1);
+check('  a second receipt adds to it', App\Data\Payments::totalFor(1), 175000);
+check('  a receipt in the future is dated today',
+    App\Data\Payments::record(1, ['amount' => '1000', 'received_on' => '2999-01-01'], 1), null);
+$last = row('SELECT received_on FROM payments ORDER BY id DESC LIMIT 1', []);
+check('    with today\'s date', (string)$last['received_on'], gmdate('Y-m-d'));
+$receipt = App\Data\Payments::find((int)row('SELECT MAX(id) AS id FROM payments', [])['id'], 1);
+App\Data\Payments::delete((int)$receipt['id'], 1);
+check('  removing a mistaken receipt corrects the total', App\Data\Payments::totalFor(1), 175000);
+check('  one booking cannot lose another\'s receipt',
+    App\Data\Payments::find((int)$receipt['id'], 999) === null, true);
+
+// The letter the customer keeps must show the same figure the office recorded.
+q("UPDATE enquiries SET status = 'booked' WHERE id = 1");
+ob_start();
+try { $admin->handle('admin/confirmation/1'); } catch (App\Support\ResponseEnd $e) { /* done */ }
+$letter = ob_get_clean();
+check('the letter shows what was received',
+    str_contains($letter, e(App\Support\Money::format(App\Data\Payments::totalFor(1)))), true);
+check('  and the balance still owed',
+    str_contains($letter, e(App\Support\Money::format(max(0, $total - 175000)))), true);
+q("UPDATE enquiries SET status = 'new' WHERE id = 1");
+foreach (App\Data\Payments::forEnquiry(1) as $paidRow) {
+    App\Data\Payments::delete((int)$paidRow['id'], 1);
+}
 
 // --- Finding one booking among many --------------------------------------
 // The inbox joins `packages`, which also has a `name` column. A bare `name` in

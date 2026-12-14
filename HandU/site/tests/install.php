@@ -68,8 +68,11 @@ check('  lock file written', is_file(nah_path('storage/installed.lock')));
 
 echo "\nWhat landed in the database\n";
 
-check('schema has 26 tables', (int)scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], 0) === 26,
-    (string)scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], 0));
+// SQLite adds `sqlite_sequence` to any database that uses AUTOINCREMENT; it is
+// the engine's own bookkeeping, not one of our tables.
+$tableCount = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'";
+check('schema has 26 tables', (int)scalar($tableCount, [], 0) === 26,
+    (string)scalar($tableCount, [], 0));
 
 $expected = [
     'packages' => 7, 'package_dates' => 18, 'package_includes' => 28,

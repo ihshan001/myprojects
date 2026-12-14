@@ -26,6 +26,7 @@ namespace App\Http;
 use App\Data\Content;
 use App\Data\Enquiries;
 use App\Data\Packages;
+use App\Data\Payments;
 use App\Data\Users;
 use App\Http\Alerts;
 use App\Support\Media;
@@ -163,6 +164,12 @@ final class Admin
             ),
             'released' => $released,
             'revenue' => (int)scalar("SELECT COALESCE(SUM(total_lkr),0) FROM enquiries WHERE status = 'booked'", [], 0),
+            // What has actually been collected. A booking's total is a promise;
+            // this is the money. The two together are the first thing the
+            // owner asks, so both are on the dashboard.
+            'collected' => (int)scalar(
+                "SELECT COALESCE(SUM(p.amount_lkr),0) FROM payments p
+                 JOIN enquiries e ON e.id = p.enquiry_id WHERE e.status = 'booked'", [], 0),
             // The next six departures, with how full each is — the first thing
             // the office asks at the start of a day.
             'nextDepartures' => array_slice(Packages::departuresForAdmin('upcoming'), 0, 6),
@@ -660,6 +667,28 @@ final class Admin
                     flash('A booking needs a name.', 'error');
                 }
             }
+            if ($action === 'payment') {
+                // Money is recorded against the booking, never by editing the
+                // booking. The lock protects what the customer submitted; this
+                // is the office's own record and stays open either way.
+                $problem = Payments::record($id, $_POST, (int)$user['id']);
+                if ($problem !== null) {
+                    flash($problem, 'error');
+                } else {
+                    audit('enquiry.payment', 'enquiries', $id,
+                        (string)preg_replace('/[^0-9.]/', '', post('amount')) . ' LKR ' . post('method'));
+                    flash('Payment recorded. The confirmation letter now shows it.');
+                }
+            }
+            if ($action === 'payment_delete') {
+                $payment = Payments::find((int)post('payment_id'), $id);
+                if ($payment) {
+                    Payments::delete((int)$payment['id'], $id);
+                    audit('enquiry.payment_delete', 'enquiries', $id,
+                        $payment['amount_lkr'] . ' LKR received ' . $payment['received_on']);
+                    flash('That receipt was removed. The correction is in the history.');
+                }
+            }
             if ($action === 'notes') {
                 Enquiries::setAdminNotes($id, post('admin_notes'));
                 audit('enquiry.notes', 'enquiries', $id);
@@ -699,6 +728,9 @@ final class Admin
             'enquiry' => $enquiry,
             'party' => json_decode($enquiry['party_json'] ?: '{}', true) ?: [],
             'date' => $enquiry['package_date_id'] ? Packages::date((int)$enquiry['package_date_id']) : null,
+            'payments' => Payments::forEnquiry($id),
+            'paid' => Payments::totalFor($id),
+            'paymentMethods' => Payments::METHODS,
         ]);
     }
 
@@ -869,6 +901,7 @@ final class Admin
             'package' => $package ?: [],
             'date' => $date ?: [],
             'party' => json_decode((string)($enquiry['party_json'] ?: '{}'), true) ?: [],
+            'paid' => Payments::totalFor((int)$enquiry['id']),
             'company' => (string)setting('company_name', 'Nur Al-Haram'),
             'offices' => [
                 'address' => (string)setting('address', ''),

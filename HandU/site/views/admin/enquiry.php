@@ -90,6 +90,94 @@
 </div>
 <?php endif ?>
 
+<?php
+  // Money, kept as a ledger rather than a "paid" tick. What is owed is the
+  // booking total minus everything received, so a deposit leaves a visible
+  // balance instead of guessing.
+  $stillToPay = max(0, (int)($enquiry['total_lkr'] ?? 0) - (int)$paid);
+  $overpaid = max(0, (int)$paid - (int)($enquiry['total_lkr'] ?? 0));
+?>
+<div class="a-card a-money">
+  <div class="a-moneyhead">
+    <div>
+      <h2 style="margin:0">Money</h2>
+      <p class="a-note" style="margin:.25rem 0 0">
+        <?php if (!$enquiry['total_lkr']): ?>
+          This request has no price yet, so payments are recorded but nothing can be balanced against them.
+        <?php elseif ($stillToPay === 0 && $overpaid === 0): ?>
+          Paid in full. Nothing is owed on this booking.
+        <?php elseif ($overpaid > 0): ?>
+          <?= e(App\Support\Money::format($overpaid)) ?> more than the total has been received — check the receipts.
+        <?php else: ?>
+          <?= e(App\Support\Money::format((int)$paid)) ?> of <?= e(App\Support\Money::format((int)$enquiry['total_lkr'])) ?> received.
+        <?php endif ?>
+      </p>
+    </div>
+    <?php if ($enquiry['total_lkr']): ?>
+      <div class="a-moneyfigure">
+        <span><?= $stillToPay > 0 ? 'Still to pay' : 'Balance' ?></span>
+        <b><?= e(App\Support\Money::format($stillToPay)) ?></b>
+      </div>
+    <?php endif ?>
+  </div>
+
+  <?php if ($payments): ?>
+  <ul class="a-receipts">
+    <?php foreach ($payments as $payment): ?>
+    <li class="a-receipt">
+      <div>
+        <b><?= e(App\Support\Money::format((int)$payment['amount_lkr'])) ?></b>
+        <span class="a-receiptmeta">
+          <?= e($paymentMethods[$payment['method']] ?? 'Other') ?> ·
+          <?= e(date('j M Y', strtotime((string)$payment['received_on']))) ?>
+          <?php if ($payment['reference'] !== ''): ?>· <?= e($payment['reference']) ?><?php endif ?>
+        </span>
+        <?php if ($payment['note'] !== ''): ?><p class="a-receiptnote"><?= e($payment['note']) ?></p><?php endif ?>
+      </div>
+      <form method="post" onsubmit="return confirm('Remove this receipt? The correction is recorded in the history.')">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="payment_delete">
+        <input type="hidden" name="payment_id" value="<?= (int)$payment['id'] ?>">
+        <button class="a-iconbtn" type="submit" title="Remove this receipt"><?= icon('Trash2', 16) ?><span class="a-sr">Remove</span></button>
+      </form>
+    </li>
+    <?php endforeach ?>
+  </ul>
+  <?php endif ?>
+
+  <form method="post" class="a-moneyform">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="payment">
+    <label class="a-field">
+      <span>Amount received (LKR)</span>
+      <input class="a-input" type="text" inputmode="numeric" name="amount" placeholder="<?= $stillToPay > 0 ? (int)$stillToPay : '50000' ?>" required>
+    </label>
+    <label class="a-field">
+      <span>How</span>
+      <select class="a-select" name="method">
+        <?php foreach ($paymentMethods as $key => $label): ?>
+        <option value="<?= e($key) ?>"><?= e($label) ?></option>
+        <?php endforeach ?>
+      </select>
+    </label>
+    <label class="a-field">
+      <span>Date</span>
+      <input class="a-input" type="date" name="received_on" value="<?= e(gmdate('Y-m-d')) ?>" max="<?= e(gmdate('Y-m-d')) ?>">
+    </label>
+    <label class="a-field">
+      <span>Receipt no. <em>(optional)</em></span>
+      <input class="a-input" type="text" name="reference" maxlength="60">
+    </label>
+    <label class="a-field a-field-wide">
+      <span>Note <em>(optional)</em></span>
+      <input class="a-input" type="text" name="note" maxlength="200" placeholder="Deposit, balance, who took it">
+    </label>
+    <div class="a-actions" style="margin:0">
+      <button class="a-btn" type="submit">Record payment</button>
+    </div>
+  </form>
+</div>
+
 <?php if (($enquiry['kind'] ?? '') === 'booking' && $enquiry['status'] === 'booked'): ?>
 <div class="a-card">
   <h2>This booking is confirmed</h2>

@@ -110,6 +110,9 @@ $db->exec($schema);
 $seedSql = App\\Support\\SqlDialect::toSqlite(file_get_contents('/site/database/seed.sql'));
 $seedSql = str_replace('NOW()', "'" . date('Y-m-d H:i:s') . "'", $seedSql);
 $db->exec($seedSql);
+// The schema arrives after bootstrap has already looked, so bring the database
+// up to date now. On a real host this is simply the next page request.
+App\\Support\\Migrations::run();
 `
     : ''
 
